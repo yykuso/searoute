@@ -9,6 +9,7 @@ import { createRouteListRepository } from '../adapters/data/routeListRepository'
 import { assertRouteListHasDetailPages, buildLlmsFullText, buildRouteListJsonLd } from '../application/routeListPublication';
 import { buildRouteDetailHead } from '../application/routeDetailPublication';
 import { serializeRouteListSnapshot } from '../application/routeListSnapshot';
+import { buildSitemapXml } from '../application/sitemap';
 import { loadRouteListTables } from '../application/useCases/loadRouteListTables';
 import { ROUTE_DATA_BASE_URL } from '../config/routeData';
 import { getRelatedRoutes, normalizeRoutePages } from '../domain/routePage';
@@ -24,6 +25,8 @@ import type { MapPageServices } from '../presentation/map/mapPageServices';
 import { RouteDetailPage } from '../presentation/routeDetail/RouteDetailPage';
 import { RouteListPage } from '../presentation/routeList/RouteListPage';
 import { ROUTE_LIST_TABLE_CONFIGS } from './routeListServices';
+
+export { buildSitemapXml };
 
 const FETCH_TIMEOUT_MS = 30_000;
 export const SITE_URL = 'https://searoute.info';

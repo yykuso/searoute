@@ -720,7 +720,7 @@ JS を実行しない AI クローラー・AI エージェント・検索エン�
 - route/<routeId>/（航路詳細ページ。title・description・canonical・構造化データ付きの静的 HTML。sitemap.xml にも含まれる）
 - llms.txt / llms-full.txt
 - 404.html
-- sitemap.xml / robots.txt（.cloudflare/build.sh が main ブランチのビルドでのみ生成）
+- sitemap.xml / robots.txt（main ブランチのビルドでのみ公開。sitemap.xml はプリレンダリングで生成し（`src/application/sitemap.ts`）、URL はプリレンダリングしたページと航路詳細ページ。lastmod は航路詳細の情報確認日（`lastChecked`、YYYY-MM-DD）だけに付け、トップ・一覧などには付けない。ビルド時刻を全ページに付けると検索エンジンに無視されるため。robots.txt は .cloudflare/build.sh が生成）
 
 期待動作。
 

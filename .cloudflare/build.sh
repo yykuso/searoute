@@ -60,20 +60,9 @@ if [ -d "deploy/css" ]; then
   done
 fi
 
-# 7. サイトマップとrobots.txtの生成 (Production のみ)
+# 7. robots.txt（Production のみ）。sitemap.xml は Vite のプリレンダリングで生成済み（lastmod は航路詳細の情報確認日）で、Production 以外では公開しない
 if [ "${CF_PAGES_BRANCH}" = "main" ]; then
-  BASE_URL="https://searoute.info"
-  echo "<?xml version=\"1.0\" encoding=\"UTF-8\"?><urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">" > deploy/sitemap.xml
-  find deploy -name "*.html" | while read filepath; do
-    [ "$(basename "$filepath")" = "404.html" ] && continue
-    relative_path="${filepath#deploy/}"
-    # Cloudflare Pages の正規形に合わせる（index.html → ディレクトリ、foo.html → foo。.html 付きは 308 でリダイレクトされる）
-    url_path="${relative_path%index.html}"
-    url_path="${url_path%.html}"
-    mod_time=$(date -u +"%Y-%m-%dT%H:%M:%SZ")
-    echo "  <url><loc>${BASE_URL}/${url_path}</loc><lastmod>${mod_time}</lastmod></url>" >> deploy/sitemap.xml
-  done
-  echo "</urlset>" >> deploy/sitemap.xml
-
-  echo -e "User-agent: *\nAllow: /\n\nSitemap: ${BASE_URL}/sitemap.xml" > deploy/robots.txt
+  printf 'User-agent: *\nAllow: /\n\nSitemap: https://searoute.info/sitemap.xml\n' > deploy/robots.txt
+else
+  rm -f deploy/sitemap.xml
 fi

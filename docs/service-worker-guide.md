@@ -9,26 +9,21 @@ searoute は PWA（Progressive Web App）として動作し、Service Worker を
 ## キャッシュ戦略
 
 ### キャッシュ対象
-- 静的アセット：favicon, apple-touch-icon, icons（`./img/` 配下）
-- 初期化用 style：`./style/empty.json`
-- HTML は install キャッシュから除外（Network-first のため）
-- Vite のビルド成果物（`/assets/<name>-<hash>.js|css`）は、初回アクセス時に fetch 経由でキャッシュされる（同一オリジン）。オフライン時はこのキャッシュから画面を表示する
+扱うのは同一オリジンの GET のうち、次のものだけ（`getCacheKey`）。それ以外の同一オリジン（`sitemap.xml` など）と別オリジン（地図タイル・航路データ・Nominatim など）は `respondWith` せず、ブラウザの通常の通信に任せる。
+- 静的ファイル：`/assets/`・`/img/`・`/style/`・`/css/`・`/data/` 配下、`/manifest.json`、`/apple-touch-icon.png`（`STATIC_PATH_PATTERN`）
+- ページ（`request.mode === 'navigate'`）：クエリを除いた URL をキーにする（`/?share=route&...` の共有リンクごとに別々に保存しない）。直近に開いた **10 件**（`MAX_CACHED_PAGES`）だけ残し、古いものから消す。開き直したページは入れ直して最新扱いにする
+- install 時の先読み：favicon, apple-touch-icon, icons（`./img/` 配下）と `./style/empty.json`。HTML は先読みしない
+- Vite のビルド成果物（`/assets/<name>-<hash>.js|css`）は、初回アクセス時に保存される。オフライン時はこのキャッシュから画面を表示する
 
 ### キャッシュ戦略：Network-First with Cache Fallback
-1. リクエスト時はまずネットワークを試す
-2. ネットワーク失敗時のみ、キャッシュから取得
-3. ネットワーク成功時はそのレスポンスをキャッシュに保存（同一オリジンのみ）
-4. GET リクエストのみキャッシュ対象
-
-**HTML（index.html）の特別取扱**
-- `install` 時には先読みキャッシュしない（アセットのみ）
-- `fetch` では Network-first なので、ネットワークが利用可能なら常に最新 HTML を取得
-- 理由：HTML は頻繁に更新されるため、install キャッシュに含めると stale になる可能性
+1. 上の対象はまずネットワークを試す
+2. ネットワーク失敗時のみ、キャッシュ（ページはクエリを除いたキー）から返す
+3. ネットワーク成功時はそのレスポンスを保存する（`event.waitUntil` で保存の完了まで Service Worker を生かす）
 
 **メリット**
 - 常に最新の HTML・データを取得できる
-- 新機能を追加したとき、ユーザーに即座に反映される
-- オフライン時も静的リソースと最後のアクセス済みキャッシュで基本動作
+- 航路詳細ページ（数百件）や共有リンクを開いても、キャッシュが際限なく増えない
+- オフライン時も静的リソースと直近に開いたページで基本動作
 
 ---
 
@@ -60,6 +55,7 @@ searoute は PWA（Progressive Web App）として動作し、Service Worker を
 2. 新バージョンで activate 時、旧バージョンのキャッシュが自動削除される
 
 **履歴**
+- `searoute-v2.1`：キャッシュ対象を静的ファイルと直近 10 件のページに限定（それまでは同一オリジンの GET をすべて保存しており、航路詳細ページや共有リンクの分だけ増え続けた）。旧キャッシュを破棄するため更新
 - `searoute-v2.0`：React + TypeScript 化（Vite のハッシュ付きアセット配信に変更）に合わせて更新。旧 `js/`・`lib/` の個別ファイルキャッシュを破棄し、古いハッシュアセットの掃除を追加
 - `searoute-v1.3`：旧 Vanilla JS 版
 
