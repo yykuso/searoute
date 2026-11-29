@@ -35,7 +35,7 @@ export function SiteHeader({ rootHref, current, variant = 'page' }: {
             <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-2 px-2.5">
                 <Title className="m-0 min-w-0 text-base font-bold sm:text-lg">
                     {/* 入りきらないときはサイト名が 2 行目へ折り返し、高さ（h-10）で切れて見えなくなる（アイコンだけ残る。読み上げは残る） */}
-                    <a href={rootHref} className="flex h-10 max-w-full flex-wrap items-center gap-x-1 overflow-hidden rounded-md hover:opacity-90">
+                    <a href={rootHref} className="flex h-10 max-w-full flex-wrap items-center gap-x-1.5 overflow-hidden rounded-md hover:opacity-90">
                         <img src={`${rootHref}img/icon-mark.svg`} alt="" width={40} height={40} className="size-10 shrink-0" />
                         <span className="leading-10 whitespace-nowrap">おでかけ航路マップ</span>
                     </a>
