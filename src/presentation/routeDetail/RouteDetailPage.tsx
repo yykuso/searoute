@@ -81,7 +81,7 @@ export function RouteDetailPage({ record, related }: { record: RoutePageRecord; 
     return (
         <div className="route-detail-page min-h-screen bg-white text-sm text-slate-800">
             <SiteHeader rootHref="/" current={null} />
-            <main className="mx-auto max-w-[960px] px-3 pt-3 pb-10">
+            <main className="mx-auto max-w-240 px-3 pt-3 pb-10">
                 <Breadcrumbs
                     trail={[{ label: '航路一覧', href: '/routeList' }, { label: layer.label, href: `/routeList#${layer.anchorId}` }]}
                     current={routeName}
