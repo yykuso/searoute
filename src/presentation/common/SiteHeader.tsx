@@ -1,5 +1,6 @@
 /**
- * 地図以外のページ（航路一覧・航路詳細・プライバシーポリシー・サイト情報）共通のヘッダー（サイト名＋マップ・航路一覧・サイト情報へのリンク。ボタンのラベルは短く「マップ・航路・ご案内」）
+ * 全ページ共通のヘッダー（サイト名＋マップ・航路一覧・サイト情報へのリンク。ボタンのラベルは短く「マップ・航路・ご案内」）
+ * - 地図画面（variant="map"）は画面に固定し、PWA でステータスバーの裏に入る分（safe-area）だけ下げる。サイト名を h1 にする
  * - rootHref：一覧（ルート直下）は './'、詳細（/route/<id>/ 配下）は '/'（相対リンクが壊れるため）
  * - current：現在ページのリンクに aria-current="page" と強調表示を付ける（該当なしは null）
  * - 背景は favicon の青（--rl-header-bg）。サイト名の横に favicon の絵柄（背景なしの icon-mark.svg）を並べ、マップへのリンクにする
@@ -7,27 +8,38 @@
  */
 import { Icon } from './Icon';
 
-const LINK_CLASS = 'flex w-10 flex-col items-center rounded-md px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white hover:bg-white/15';
-const CURRENT_LINK_CLASS = 'flex w-10 flex-col items-center rounded-md bg-white/20 px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white';
+const LINK_CLASS = 'flex w-10 flex-col items-center gap-0.5 rounded-md px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white hover:bg-white/15';
+const CURRENT_LINK_CLASS = 'flex w-10 flex-col items-center gap-0.5 rounded-md bg-white/20 px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white';
 
 type SiteHeaderPage = 'map' | 'routeList' | 'about';
 
-export function SiteHeader({ rootHref, current }: { rootHref: './' | '/'; current: SiteHeaderPage | null }) {
+const HEADER_CLASS = {
+    page: 'sticky top-0',
+    // 地図の位置（public/css/common.css の #map）はこの高さ（ヘッダー＋safe-area）に合わせている
+    map: 'site-header-map fixed inset-x-0 top-0 box-content pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]',
+};
+
+export function SiteHeader({ rootHref, current, variant = 'page' }: {
+    rootHref: './' | '/';
+    current: SiteHeaderPage | null;
+    variant?: 'page' | 'map';
+}) {
+    const Title = variant === 'map' ? 'h1' : 'p';
     const items: Array<{ page: SiteHeaderPage; href: string; label: string; icon: string }> = [
         { page: 'map', href: rootHref, label: 'マップ', icon: 'fas fa-map text-base' },
         { page: 'routeList', href: `${rootHref}routeList`, label: '航路', icon: 'fas fa-ship text-base' },
         { page: 'about', href: `${rootHref}about`, label: 'ご案内', icon: 'fas fa-circle-info text-base' },
     ];
     return (
-        <header className="sticky top-0 z-30 h-(--rl-header-h) bg-(--rl-header-bg) text-white">
-            <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-2 px-3">
-                <p className="min-w-0 text-base font-bold sm:text-lg">
+        <header className={`${HEADER_CLASS[variant]} z-30 h-(--rl-header-h) bg-(--rl-header-bg) text-white`}>
+            <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-2 px-2.5">
+                <Title className="m-0 min-w-0 text-base font-bold sm:text-lg">
                     {/* 入りきらないときはサイト名が 2 行目へ折り返し、高さ（h-10）で切れて見えなくなる（アイコンだけ残る。読み上げは残る） */}
-                    <a href={rootHref} className="flex h-10 max-w-full flex-wrap items-center gap-x-1.5 overflow-hidden rounded-md hover:opacity-90">
+                    <a href={rootHref} className="flex h-10 max-w-full flex-wrap items-center gap-x-1 overflow-hidden rounded-md hover:opacity-90">
                         <img src={`${rootHref}img/icon-mark.svg`} alt="" width={40} height={40} className="size-10 shrink-0" />
                         <span className="leading-10 whitespace-nowrap">おでかけ航路マップ</span>
                     </a>
-                </p>
+                </Title>
                 <nav className="shrink-0">
                     <ul className="flex gap-0.5">
                         {items.map(({ page, href, label, icon }) => (

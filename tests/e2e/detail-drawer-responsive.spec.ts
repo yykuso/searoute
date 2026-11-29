@@ -17,7 +17,8 @@ test('表示中の詳細ドロワーが画面幅に合わせて全体を切り�
     // 共有URLのクエリは復元後に取り除かれる
     await expect.poll(() => new URL(page.url()).search).toBe('');
 
-    await expect.poll(() => drawer.evaluate((element) => element.getBoundingClientRect().height)).toBe(720);
+    // PC のサイドバーは共通ヘッダー（48px）の下から画面下端まで
+    await expect.poll(() => drawer.evaluate((element) => element.getBoundingClientRect().height)).toBe(720 - 48);
     await expect.poll(() => drawer.evaluate((element) => element.getBoundingClientRect().left)).toBe(0);
 
     await page.setViewportSize({ width: 600, height: 800 });
@@ -25,7 +26,8 @@ test('表示中の詳細ドロワーが画面幅に合わせて全体を切り�
     await expect.poll(() => drawer.evaluate((element) => Math.round(element.getBoundingClientRect().width))).toBe(600);
 
     await page.setViewportSize({ width: 1024, height: 720 });
-    await expect.poll(() => drawer.evaluate((element) => element.getBoundingClientRect().height)).toBe(720);
+    // PC のサイドバーは共通ヘッダー（48px）の下から画面下端まで
+    await expect.poll(() => drawer.evaluate((element) => element.getBoundingClientRect().height)).toBe(720 - 48);
     await expect.poll(() => drawer.evaluate((element) => element.getBoundingClientRect().width)).toBe(384);
 
     // 閉じるとPCでは左へスライドアウトする

@@ -1,9 +1,9 @@
 /**
- * モーダル（サイト情報・プライバシーポリシー）の開閉状態
+ * モーダル（プライバシーポリシー）の開閉状態
  * - 開いた要素（トリガー）を記録し、閉じたらフォーカスを戻す
  * - 閉じたことを購読できる（旧 modalclose イベント相当）
  */
-export type ModalId = 'info' | 'privacy';
+export type ModalId = 'privacy';
 
 export interface ModalState {
     open: boolean;
@@ -33,10 +33,10 @@ export interface ModalController {
 const INITIAL_STATE: ModalState = { open: false, version: 0, focusCloseButton: false };
 
 export function createModalController({ documentRef = globalThis.document }: { documentRef?: Document } = {}): ModalController {
-    const states: Record<ModalId, ModalState> = { info: INITIAL_STATE, privacy: INITIAL_STATE };
+    const states: Record<ModalId, ModalState> = { privacy: INITIAL_STATE };
     const triggers = new Map<ModalId, Element | null>();
     const listeners = new Set<() => void>();
-    const closeListeners: Record<ModalId, Set<() => void>> = { info: new Set(), privacy: new Set() };
+    const closeListeners: Record<ModalId, Set<() => void>> = { privacy: new Set() };
 
     function emit(): void {
         listeners.forEach((listener) => listener());
