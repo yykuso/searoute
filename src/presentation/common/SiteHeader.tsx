@@ -14,9 +14,9 @@ const CURRENT_LINK_CLASS = 'flex w-10 flex-col items-center gap-0.5 rounded-md b
 type SiteHeaderPage = 'map' | 'routeList' | 'about';
 
 const HEADER_CLASS = {
-    // iOS Safari（ツールバーが小さくなった状態など）でヘッダーより上に本文の白が見えないよう、上方向へ画面の高さぶん同じ青を伸ばす。
-    // ページの先頭ではこの帯は画面の外（ページの上）に出るので見えない
-    page: "sticky top-0 before:pointer-events-none before:absolute before:inset-x-0 before:bottom-full before:h-screen before:bg-(--rl-header-bg) before:content-['']",
+    // iOS Safari で URL バーが伸び縮みする一瞬、ヘッダーの上に白い帯が見えることがある（ページ外側の領域で、html の背景色でしか消せない）。
+    // html を青にすると高速スクロール時やフッターの下まで青くなるので、白い帯は受け入れている
+    page: 'sticky top-0',
     // 地図の位置（public/css/common.css の #map）はこの高さ（ヘッダー＋safe-area）に合わせている
     map: 'site-header-map fixed inset-x-0 top-0 box-content pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]',
 };

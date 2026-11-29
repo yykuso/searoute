@@ -10,7 +10,7 @@
 /*
  * スマホで一番上から下に引っ張ったとき、固定ヘッダーごとページがずれないようにする（地図画面は common.css で指定済み）
  * html の背景は白のまま。青にすると iOS Safari で高速スクロール時やフッターの下まで青く見える。
- * ヘッダーより上に見える隙間は SiteHeader の上方向の青い帯（::before）で埋める
+ * iOS Safari で URL バーが伸び縮みする一瞬、ヘッダーの上に白い帯が見えるのは受け入れている（SiteHeader のコメント参照）
  */
 html:has(.route-list-page, .route-detail-page, .privacy-page, .about-page) {
     overscroll-behavior-y: none;
