@@ -57,4 +57,39 @@ describe('mapViewModel', () => {
         expect(removeOverLayer).toHaveBeenCalledWith('geojson_sea_route');
         expect(viewModel.getState().enabledLayers).toEqual(['tile_openseamap']);
     });
+
+    it('追加の完了前にオフにしても、最終的にレイヤーが外れる', async () => {
+        let finishAdd: () => void = () => {};
+        const addOverLayer = vi.fn(() => new Promise<void>((resolve) => { finishAdd = resolve; }));
+        const removeOverLayer = vi.fn(async () => {});
+        const viewModel = createMapViewModel({
+            getCookieImpl: (name) => (name === 'currentLayer' ? 'geojson_sea_route' : null),
+            addOverLayer,
+            removeOverLayer,
+        });
+
+        const on = viewModel.setLayerEnabled('tile_openseamap', true);
+        const off = viewModel.setLayerEnabled('tile_openseamap', false);
+        await vi.waitFor(() => expect(addOverLayer).toHaveBeenCalled());
+        finishAdd();
+        await Promise.all([on, off]);
+
+        expect(removeOverLayer).toHaveBeenCalledWith('tile_openseamap');
+        expect(viewModel.getState().enabledLayers).toEqual(['geojson_sea_route']);
+    });
+
+    it('オン・オフ・オンと連打したら、最終的にオンで終わる', async () => {
+        const addOverLayer = vi.fn(() => new Promise<void>((resolve) => setTimeout(resolve, 5)));
+        const removeOverLayer = vi.fn(async () => {});
+        const viewModel = createMapViewModel({ getCookieImpl: () => null, addOverLayer, removeOverLayer });
+
+        await Promise.all([
+            viewModel.setLayerEnabled('tile_openseamap', true),
+            viewModel.setLayerEnabled('tile_openseamap', false),
+            viewModel.setLayerEnabled('tile_openseamap', true),
+        ]);
+
+        expect(viewModel.getState().enabledLayers).toContain('tile_openseamap');
+        expect(addOverLayer.mock.calls.length - removeOverLayer.mock.calls.length).toBe(1);
+    });
 });
