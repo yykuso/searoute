@@ -192,11 +192,16 @@ html:has(.route-list-page, .route-detail-page, .privacy-page, .about-page) {
             padding: 0.125rem 0;
             border: 0;
         }
+        /* 項目名の幅だけ字下げし、値が折り返しても 2 行目以降が値の先頭にそろうようにする（ぶら下げインデント） */
+        .route-list-page td[data-label] {
+            padding-left: 3.875rem;
+        }
         .route-list-page td[data-label]::before {
             content: attr(data-label);
             display: inline-block;
-            min-width: 4.5em;
+            width: 3.375rem;
             margin-right: 0.5rem;
+            margin-left: -3.875rem;
             color: var(--color-slate-500);
             font-size: 0.75rem;
         }
@@ -249,7 +254,8 @@ html:has(.route-list-page, .route-detail-page, .privacy-page, .about-page) {
             text-align: right;
         }
         .route-list-page td[data-column="routeId"]::before {
-            min-width: 0;
+            width: auto;
+            margin-left: 0;
             margin-right: 0.25rem;
             font-size: inherit;
         }
