@@ -8,7 +8,10 @@ import MaplibreGeocoder from '@maplibre/maplibre-gl-geocoder';
 import { PMTiles, Protocol } from 'pmtiles';
 // バンドル後は import.meta.url 基準のワーカー解決が効かないため、ワーカーを別途バンドルして URL を指定する
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
-import type { GeocodingService, LngLat, MarkerPort, SettingsStore } from '../../application/ports';
+import type { GeocoderFeature, GeocodingService, LngLat, MarkerPort, SettingsStore } from '../../application/ports';
+import { getRouteSearchTarget } from '../../application/useCases/placeSearchUseCases';
+import { renderGeocoderSuggestion } from './geocoderSuggestion';
+import type { RouteSearchTarget } from '../../application/useCases/placeSearchUseCases';
 import { bindGeolocateTrackingZoom, getInitialMapView, getMapRenderScale } from '../../application/useCases/mapUseCases';
 import type { GeolocateControlLike, ZoomableMapLike } from '../../application/useCases/mapUseCases';
 import { addResetClickEvent } from './geoJsonLayerAdapter';
@@ -82,19 +85,29 @@ export function createSearouteMap({ container, settings, onBackgroundClick }: Cr
     return map;
 }
 
+export interface GeocoderControlOptions {
+    /** 航路の候補が選ばれたとき */
+    onRouteSelected?: (target: RouteSearchTarget) => void;
+}
+
+const SEARCH_RESULT_ZOOM = 12;
+
 /**
  * 検索バー（MapLibreGeocoder）を生成する
+ * 候補を選んだときの移動とピンは自前で行う（航路の候補は位置を持たず、ライブラリに任せると (0, 0) へ移動するため）
  */
-export function createGeocoderControl(geocoding: Pick<GeocodingService, 'forwardGeocode'>): IControl {
+export function createGeocoderControl(
+    geocoding: Pick<GeocodingService, 'forwardGeocode'>,
+    { onRouteSelected }: GeocoderControlOptions = {},
+): IControl {
     const geocoderApi = {
         forwardGeocode: async (config: { query?: string | number[] }) => geocoding.forwardGeocode(config.query as string),
     };
 
     const geocoder = new MaplibreGeocoder(geocoderApi as never, {
         maplibregl: maplibregl as never,
-        marker: {
-            color: 'red'
-        } as never,
+        flyTo: false,
+        marker: false,
         placeholder: 'Search',
         collapsed: true,
         limit: 10,
@@ -102,8 +115,35 @@ export function createGeocoderControl(geocoding: Pick<GeocodingService, 'forward
         showResultsWhileTyping: false,
         // Enter での検索時に全候補へマーカーを立てて地図を動かさない（候補を選んだときだけ移動する）
         showResultMarkers: false,
-        zoom: 12
+        render: renderGeocoderSuggestion,
     } as never);
+
+    let resultMarker: maplibregl.Marker | null = null;
+    const clearResultMarker = () => {
+        resultMarker?.remove();
+        resultMarker = null;
+    };
+
+    geocoder.on('result', (event) => {
+        // 候補は geocoderApi.forwardGeocode が返した GeocoderFeature
+        const result = event.result as unknown as GeocoderFeature;
+        clearResultMarker();
+        const route = getRouteSearchTarget(result);
+        if (route) {
+            // 航路はドロワーで見せるので検索欄は空に戻す（ライブラリの選択処理が終わってから。キーボードも閉じる）
+            setTimeout(() => {
+                geocoder.clear();
+                (document.activeElement as HTMLElement | null)?.blur();
+            }, 0);
+            onRouteSelected?.(route);
+            return;
+        }
+        const center = result.center ?? result.geometry?.coordinates;
+        if (!center) return;
+        map.flyTo({ center, zoom: SEARCH_RESULT_ZOOM });
+        resultMarker = new maplibregl.Marker({ color: 'red' }).setLngLat(center).addTo(map);
+    });
+    geocoder.on('clear', clearResultMarker);
 
     // geocoderにクラスを追加
     geocoder.onAdd = function(this: MaplibreGeocoder, mapRef: MapLibreMap) {
@@ -118,11 +158,15 @@ export function createGeocoderControl(geocoding: Pick<GeocodingService, 'forward
 /**
  * 初期表示後に遅延登録してジオコーダーの起動コストをずらす
  */
-export function addGeocoderControlWhenIdle(geocoding: Pick<GeocodingService, 'forwardGeocode'>): void {
+export function addGeocoderControlWhenIdle(
+    geocoding: Pick<GeocodingService, 'forwardGeocode'>,
+    options: GeocoderControlOptions = {},
+): void {
+    const add = () => map.addControl(createGeocoderControl(geocoding, options), 'top-left');
     if (typeof requestIdleCallback === 'function') {
-        requestIdleCallback(() => map.addControl(createGeocoderControl(geocoding), 'top-left'));
+        requestIdleCallback(add);
     } else {
-        setTimeout(() => map.addControl(createGeocoderControl(geocoding), 'top-left'), 100);
+        setTimeout(add, 100);
     }
 }
 

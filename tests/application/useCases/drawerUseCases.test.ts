@@ -129,4 +129,30 @@ describe('drawerUseCases', () => {
         expect(deps.routeDetails.loadRouteDetails).not.toHaveBeenCalled();
         expect(deps.navigation.replaceState).not.toHaveBeenCalled();
     });
+
+    it('openRoute は航路へ移動して詳細ドロワーを開き、URL は変えない', async () => {
+        const show = vi.fn(() => true);
+        configureDrawerPresenter({ show });
+        const { deps, viewModel } = createDeps();
+
+        const opened = await createDrawerUseCases(deps).openRoute('42', 'geojson_sea_route');
+
+        expect(opened).toBe(true);
+        expect(deps.routeMap.focusSharedRoute).toHaveBeenCalledWith({
+            routeId: 42, sourceId: 'geojson_sea_route', lat: undefined, lng: undefined, zoom: undefined,
+        });
+        expect(viewModel.getState().context).toMatchObject({ type: 'route', routeId: '42', sourceId: 'geojson_sea_route' });
+        expect(show).toHaveBeenCalledWith(expect.objectContaining({ kind: 'route' }), '船社', '支社');
+        expect(deps.navigation.replaceState).not.toHaveBeenCalled();
+    });
+
+    it('openRoute は航路が見つからなければ false を返しドロワーを開かない', async () => {
+        const show = vi.fn(() => true);
+        configureDrawerPresenter({ show });
+        const { deps } = createDeps();
+        deps.routeMap.focusSharedRoute.mockResolvedValue([]);
+
+        expect(await createDrawerUseCases(deps).openRoute('42', 'geojson_sea_route')).toBe(false);
+        expect(show).not.toHaveBeenCalled();
+    });
 });

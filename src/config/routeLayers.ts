@@ -65,6 +65,13 @@ export const ROUTE_LAYER_CONFIGS: Record<RouteLayerId, RouteLayerConfig> = {
     },
 };
 
+/** 一覧用 JSON（lightweight）。航路一覧ページと地図の検索欄で使う（期間限定航路は含まない） */
+export const ROUTE_LIST_DATA_SOURCES: Array<{ sourceId: RouteLayerId; dataPath: string }> = [
+    { sourceId: 'geojson_sea_route', dataPath: `${ROUTE_DATA_BASE_URL}/lightweight/seaRoute.json` },
+    { sourceId: 'geojson_international_sea_route', dataPath: `${ROUTE_DATA_BASE_URL}/lightweight/seaRoute_international.json` },
+    { sourceId: 'geojson_KR_sea_route', dataPath: `${ROUTE_DATA_BASE_URL}/lightweight/seaRoute_KR.json` },
+];
+
 /** 任意の文字列キーで航路レイヤー設定を引く（未定義なら undefined） */
 export function getRouteLayerConfig(sourceId: string | null | undefined): RouteLayerConfig | undefined {
     return (ROUTE_LAYER_CONFIGS as Record<string, RouteLayerConfig | undefined>)[sourceId as string];
