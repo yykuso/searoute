@@ -90,7 +90,8 @@ const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
     [mapStyle.GSI_RELIEF_MAP]: {
         id: 'tile_gsi_relief',
         tiles: ['https://cyberjapandata.gsi.go.jp/xyz/relief/{z}/{x}/{y}.png'],
-        attribution: "<a href='https://maps.gsi.go.jp/development/ichiran.html' target='_blank' rel='noopener noreferrer'>国土地理院</a>",
+        // 地理院タイル一覧の指定により、海域部の出典も明示する
+        attribution: "<a href='https://maps.gsi.go.jp/development/ichiran.html' target='_blank' rel='noopener noreferrer'>国土地理院</a>（海域部は海上保安庁海洋情報部の資料を使用して作成）",
         minzoom: 5,
         maxzoom: 15,
         paint: { 'raster-opacity': 0.7 },
