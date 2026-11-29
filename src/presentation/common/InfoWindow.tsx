@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import type { MouseEvent } from 'react';
 import { useModalController, useModalElement } from './ModalContext';
 import { Icon } from './Icon';
+import { CONTACT_FORM_URL, OPERATOR_HANDLE, OPERATOR_NAME } from './siteInfo';
 
 export function InfoWindow({ buildNumber }: { buildNumber: string }) {
     const modals = useModalController();
@@ -55,7 +56,7 @@ export function InfoWindow({ buildNumber }: { buildNumber: string }) {
                 </ul>
                 <p className="pl-3">
                     航路データの追加・修正依頼や機能要望は、{' '}
-                    <a href="https://forms.gle/xXyqvDkZKNwEXPv27" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">
+                    <a href={CONTACT_FORM_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">
                         <Icon className="fa-solid fa-pen-to-square" /> 専用フォーム{' '}
                     </a>
                     からお送りください。
@@ -86,12 +87,24 @@ export function InfoWindow({ buildNumber }: { buildNumber: string }) {
                 </p>
                 <h3 className="mt-3 flex w-full border-l-4 border-sky-500 bg-slate-100 px-2 py-1 font-semibold text-slate-700">プライバシーポリシー</h3>
                 <p className="pl-3">
-                    Cookieの利用、Googleアナリティクス、個人情報の取り扱いについては、以下のプライバシーポリシーをご確認ください。
+                    Cookieの利用、アクセス解析、外部サービスへの情報送信、個人情報の取り扱いについては、以下のプライバシーポリシーをご確認ください。
                 </p>
                 <button type="button" id="info-privacy-policy-btn" className="pl-3 flex cursor-pointer items-center gap-1 border-0 bg-transparent p-0 font-bold text-sky-600 hover:underline" onClick={openPrivacyPolicy}>
                     <Icon className="fa-solid fa-lock" />
                     プライバシーポリシーを読む
                 </button>
+                <h3 className="mt-3 flex w-full border-l-4 border-sky-500 bg-slate-100 px-2 py-1 font-semibold text-slate-700">運営者・お問い合わせ</h3>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 pl-3">
+                    <dt className="font-semibold text-slate-700">運営者</dt>
+                    <dd>{OPERATOR_NAME}（{OPERATOR_HANDLE}）</dd>
+                    <dt className="font-semibold text-slate-700">お問い合わせ</dt>
+                    <dd>
+                        <a href={CONTACT_FORM_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">
+                            <Icon className="fa-solid fa-pen-to-square" /> お問い合わせフォーム
+                        </a>
+                        <span className="block text-slate-500">データの修正依頼・ご意見・その他のお問い合わせも、こちらから受け付けています。</span>
+                    </dd>
+                </dl>
                 <h3 className="mt-3 flex w-full border-l-4 border-sky-500 bg-slate-100 px-2 py-1 font-semibold text-slate-700">免責事項</h3>
                 <div className="space-y-2 pl-3">
                     <p>
@@ -107,7 +120,7 @@ export function InfoWindow({ buildNumber }: { buildNumber: string }) {
             <h2 className="heading-tag">開発者について</h2>
             <div className="space-y-2 px-2 text-slate-600">
                 <p>
-                    当サイトは、<strong className="font-semibold text-slate-700">ゎぃゎぃ @yy_kuso</strong> が個人で開発・運営しています。
+                    当サイトは、<strong className="font-semibold text-slate-700">{OPERATOR_NAME} {OPERATOR_HANDLE}</strong> が個人で開発・運営しています。
                 </p>
                 {/* 旧 HTML の <p><ul></ul></p> はパーサーにより「空の p・ul・空の p」に分解されていたため、同じ DOM を再現する */}
                 <p></p>
