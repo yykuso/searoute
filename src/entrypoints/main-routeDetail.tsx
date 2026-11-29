@@ -4,10 +4,10 @@
  * 埋め込み地図（MapLibre）は初回描画後に遅延読み込みする
  */
 import '../styles/tailwind.css';
-import { loadGoogleAnalytics } from '../adapters/analytics/googleAnalyticsLoader';
 import { afterFirstPaint } from './afterFirstPaint';
+import { startStaticPageAnalytics } from './staticPageAnalytics';
 
-loadGoogleAnalytics();
+startStaticPageAnalytics();
 
 afterFirstPaint(() => {
     const element = document.getElementById('route-detail-map');

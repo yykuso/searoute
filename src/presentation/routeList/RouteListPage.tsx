@@ -10,6 +10,7 @@ import { createRouteSearchPattern, matchesRouteSearchText } from '../../domain/r
 import { buildRouteDetailPath } from '../../domain/routePage';
 import type { RouteColumn, RouteRow } from '../../domain/route';
 import { useViewModelState } from '../hooks/useViewModelState';
+import { SiteFooter } from '../common/SiteFooter';
 import { SiteHeader } from '../common/SiteHeader';
 import { CONTACT_FORM_URL } from '../common/siteInfo';
 
@@ -268,6 +269,7 @@ export function RouteListPage({ viewModel }: {
                     </Fragment>
                 ))}
             </div>
+            <SiteFooter />
         </div>
     );
 }

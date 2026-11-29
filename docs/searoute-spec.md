@@ -17,6 +17,7 @@
 
 - マップ画面: index.html
 - 航路一覧画面: routeList.html
+- プライバシーポリシーページ: privacy.html
 - PWA 関連: public/manifest.json, public/service-worker.js
 - データ表示ロジック: src 配下の React + TypeScript モジュール群
 - 航路データ: `https://pmtiles.searoute.info/` から配信する PMTiles と JSON
@@ -110,6 +111,25 @@
 - 航路情報（事業者・航路名・船名・運航情報・公式サイトなど）と寄港地
 - 埋め込み地図（初回描画後に遅延読み込み。MapLibre と既存の pmtiles を routeId で絞って描画し、範囲は bbox（無ければ寄港地）に合わせる）
 - 地図ページ・一覧ページへのリンク
+
+### 4.4 プライバシーポリシーページ
+
+`/privacy` の静的ページ。本文は地図画面のプライバシーポリシーモーダルと共用する（src/presentation/common/PrivacyPolicyContent.tsx）。
+
+対象ファイル。
+
+- privacy.html
+- src/entrypoints/main-privacy.tsx
+- src/presentation/privacy/PrivacyPolicyPage.tsx
+
+### 4.5 地図以外のページの Cookie 同意とアクセス解析
+
+航路一覧・航路詳細・プライバシーポリシーページも、地図画面と同じ Cookie 同意（`cookieConsent` Cookie）でアクセス解析を読み込む。
+
+- 同意済みなら Google アナリティクスを遅延読み込みする。未同意なら読み込まず、Cookie バナーを閉じた時点で同意を保存して読み込む（src/entrypoints/staticPageAnalytics.ts）
+- バナー（src/presentation/common/StaticCookieBanner.tsx）はビルド時に body 末尾へ置き、React ではハイドレーションしない。プライバシーポリシーへのリンクは `/privacy`
+- 表示判定は head のインライン CSS・スクリプトで HTML 解析中に決める（vite.config.ts が `searoute:cookie-banner-head` を置き換える）
+- 航路一覧・航路詳細ページのフッターに `/privacy` へのリンクを置く
 
 ## 5. データモデル
 

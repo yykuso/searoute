@@ -8,6 +8,7 @@
  */
 import { useState } from 'react';
 import { useModalController } from './ModalContext';
+import { COOKIE_BANNER_ATTRIBUTE } from './cookieBannerBinding';
 
 export interface CookieConsentPort {
     hasConsent(): boolean;
@@ -15,7 +16,7 @@ export interface CookieConsentPort {
     accept(): void;
 }
 
-export const COOKIE_BANNER_ATTRIBUTE = 'data-cookie-banner';
+export { COOKIE_BANNER_ATTRIBUTE };
 
 export function CookieBanner({ consent }: { consent: CookieConsentPort }) {
     const modals = useModalController();

@@ -8,6 +8,7 @@ import { buildRouteMapPath, getRouteInfoFromNote } from '../../domain/route';
 import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, getVehicleLabels } from '../../domain/routePage';
 import type { RoutePageRecord } from '../../domain/routePage';
 import { Icon } from '../common/Icon';
+import { SiteFooter } from '../common/SiteFooter';
 import { SiteHeader } from '../common/SiteHeader';
 
 const VEHICLE_ICONS: Record<string, string> = {
@@ -159,6 +160,7 @@ export function RouteDetailPage({ record, related }: { record: RoutePageRecord; 
 
                 <p className="mt-5 rounded-lg bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-slate-500">{ROUTE_NOTICE}</p>
             </main>
+            <SiteFooter />
         </div>
     );
 }
