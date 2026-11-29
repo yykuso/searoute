@@ -11,6 +11,7 @@ import { buildRouteDetailPath } from '../../domain/routePage';
 import type { RouteColumn, RouteRow } from '../../domain/route';
 import { useViewModelState } from '../hooks/useViewModelState';
 import { SiteHeader } from '../common/SiteHeader';
+import { CONTACT_FORM_URL } from '../common/siteInfo';
 
 const SEARCH_HIGHLIGHT_CLASS = 'route-search-highlight';
 
@@ -251,7 +252,7 @@ export function RouteListPage({ viewModel }: {
                 <div className="feedback-callout mb-4 w-fit max-w-full border-l-4 border-(--rl-sea-deep) bg-(--rl-sea-tint) px-3 py-2">
                     <p className="leading-relaxed">
                         データの追加・修正依頼や機能要望は{' '}
-                        <a href="https://forms.gle/xXyqvDkZKNwEXPv27" target="_blank" rel="noopener noreferrer" className="font-bold text-(--rl-sea-ink) hover:underline">専用フォーム</a>{' '}
+                        <a href={CONTACT_FORM_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-(--rl-sea-ink) hover:underline">専用フォーム</a>{' '}
                         から送れます。
                     </p>
                 </div>

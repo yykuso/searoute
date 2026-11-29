@@ -31,12 +31,14 @@ test.describe('JavaScript 無効でもプリレンダリングした静的コン
         await expect(page.locator('#privacy-policy-window h3')).toHaveText([
             'Cookieの利用について',
             'Googleアナリティクス',
-            '地図・外部サービス',
+            '外部サービスへの情報送信',
             '個人情報の取り扱い',
+            '運営者・お問い合わせ',
+            '改定',
         ]);
         await expect(page.locator('#site-build-number')).toHaveText(/^(local|[0-9a-f]{7})$/);
         await expect(page.locator('#detail-drawer-title')).toHaveText('詳細情報');
-        await expect(page.locator('#cookie-banner')).toContainText('当サイトはCookieを使用しております。');
+        await expect(page.locator('#cookie-banner')).toContainText('このバナーを閉じると、Cookieの利用に同意いただいたものとみなします。');
     });
 
     test('航路一覧ページ', async ({ page }) => {

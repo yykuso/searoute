@@ -179,8 +179,10 @@ test('サイト情報からプライバシーポリシーを開ける', async ({
     await expect(privacyDialog.getByRole('heading', { level: 3 })).toHaveText([
         'Cookieの利用について',
         'Googleアナリティクス',
-        '地図・外部サービス',
+        '外部サービスへの情報送信',
         '個人情報の取り扱い',
+        '運営者・お問い合わせ',
+        '改定',
     ]);
 });
 
@@ -199,6 +201,7 @@ test('サイト情報にGitHubリポジトリとビルド番号を表示する',
         'GitHubリポジトリ',
         '地図スタイル',
         'プライバシーポリシー',
+        '運営者・お問い合わせ',
         '免責事項',
     ]);
     await expect(infoWindow.getByText('当サイトでは、船による人の移動を目的とした定期航路を主な掲載対象としています。')).toBeVisible();
