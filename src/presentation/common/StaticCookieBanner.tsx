@@ -13,7 +13,7 @@ export function StaticCookieBanner() {
             role="note"
             aria-label="Cookieの利用について"
         >
-            <div className="mx-auto flex max-w-[900px] items-start gap-3">
+            <div className="mx-auto flex max-w-225 items-start gap-3">
                 <p className="m-0 flex-1 text-xs leading-relaxed text-slate-300">
                     当サイトは、表示設定の保存とアクセス解析のためにCookieを使用しています。このバナーを閉じると、Cookieの利用に同意いただいたものとみなします。Cookieはブラウザの設定で無効にできます。
                     詳しくは<a href="/privacy" className="text-sky-300 underline hover:text-sky-200">プライバシーポリシー</a>をご確認ください。
