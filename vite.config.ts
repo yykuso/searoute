@@ -16,6 +16,9 @@ const DEFINE = {
     'import.meta.env.VITE_BUILD_NUMBER': JSON.stringify(BUILD_NUMBER),
 };
 const APP_ROOT = '<div id="app"></div>';
+/** 各ページの雛形 HTML を置くフォルダー（ルートを散らかさないため）。ビルド成果物は dist 直下へ書き出す（flattenPagesOutput） */
+const PAGES_DIR = 'pages';
+const PAGES_ROOT = resolve(root, PAGES_DIR);
 const ROUTE_DETAIL_TEMPLATE = 'routeDetail.html';
 const ROUTE_HEAD_PLACEHOLDER = /<!-- searoute:route-head[\s\S]*?-->/;
 
@@ -47,6 +50,10 @@ function prerenderPages(): Plugin {
                 logLevel: 'error',
                 appType: 'custom',
                 server: { middlewareMode: true, hmr: false, ws: false },
+                // 開発サーバーと同じ node_modules/.vite を使うと、起動中の開発サーバーの事前バンドルを作り直して壊す
+                // （_jsxDEV is not a function・504 Outdated Optimize Dep）。SSR で読むだけなので別の置き場所にし、事前バンドルもしない
+                cacheDir: resolve(root, 'node_modules/.vite-prerender'),
+                optimizeDeps: { noDiscovery: true, include: [] },
                 define: DEFINE,
                 plugins: [react()],
             });
@@ -161,6 +168,33 @@ function devRouteDataProxy(): Plugin {
     };
 }
 
+/**
+ * ビルド: pages/ に置いた HTML を dist/pages/ ではなく dist 直下へ書き出す（URL は従来どおり /routeList など）
+ * HTML 内のアセット・public のパスはルート相対（/assets/... /img/...）なので、置き場所を変えても壊れない
+ */
+function flattenPagesOutput(): Plugin {
+    return {
+        name: 'searoute-flatten-pages-output',
+        apply: 'build',
+        enforce: 'post',
+        generateBundle(_options, bundle) {
+            for (const [key, output] of Object.entries(bundle)) {
+                if (output.type !== 'asset' || !output.fileName.startsWith(`${PAGES_DIR}/`)) continue;
+                delete bundle[key];
+                this.emitFile({ type: 'asset', fileName: output.fileName.slice(PAGES_DIR.length + 1), source: output.source });
+            }
+        },
+    };
+}
+
+/** 開発サーバーで pages/ の HTML を返す URL（本番の URL → pages/ 内のファイル名）。プリレンダリングだけで中身を作るページは別扱い（下） */
+const DEV_PAGE_PATHS: Record<string, string> = {
+    '/': 'index.html',
+    '/index.html': 'index.html',
+    '/routeList': 'routeList.html',
+    '/routeList.html': 'routeList.html',
+};
+
 const ROUTE_DETAIL_PATH = /^\/route\/([^/?#]+)(\/?)(?:\?.*)?$/;
 /** 開発サーバーで描画して返す、プリレンダリングだけで中身を作るページ（URL → 雛形の HTML ファイル名） */
 const STATIC_PRERENDERED_PATHS: Record<string, string> = {
@@ -181,6 +215,13 @@ function devPrerenderedPages(): Plugin {
         name: 'searoute-dev-prerendered-pages',
         apply: (_config, { command }) => command === 'serve' && !process.env.VITEST,
         configureServer(server) {
+            // 地図・航路一覧は pages/ の HTML を Vite にそのまま変換させる（URL だけ pages/ 内へ読み替える）
+            server.middlewares.use((req, _res, next) => {
+                const [path, query] = (req.url ?? '').split('?');
+                const fileName = DEV_PAGE_PATHS[path];
+                if (fileName) req.url = `/${PAGES_DIR}/${fileName}${query === undefined ? '' : `?${query}`}`;
+                next();
+            });
             // 中身をビルド時のプリレンダリングだけで作るページ（クライアントでは描画しない）も、同じ HTML をその場で描画して返す
             server.middlewares.use(async (req, res, next) => {
                 const fileName = STATIC_PRERENDERED_PATHS[(req.url ?? '').split('?')[0]];
@@ -188,7 +229,7 @@ function devPrerenderedPages(): Plugin {
                 try {
                     const prerender = await server.ssrLoadModule('/src/entrypoints/prerender.tsx') as typeof Prerender;
                     const page = prerender.renderPages(BUILD_NUMBER)[fileName];
-                    const template = await server.transformIndexHtml(`/${fileName}`, await readFile(resolve(root, fileName), 'utf8'), req.originalUrl);
+                    const template = await server.transformIndexHtml(`/${PAGES_DIR}/${fileName}`, await readFile(resolve(PAGES_ROOT, fileName), 'utf8'), req.originalUrl);
                     res.setHeader('Content-Type', 'text/html; charset=utf-8');
                     res.end(applyPrerenderedPage(template, page));
                 } catch (error) {
@@ -219,9 +260,8 @@ function devPrerenderedPages(): Plugin {
                     const record = records.find((item) => item.routeId === routeId);
                     if (!record) return next();
                     const page = prerender.renderRouteDetailPage(record, records);
-                    // 雛形のスクリプトは ./src/... の相対パス（ビルドでは書き換わる）。/route/<id>/ から読むと解決先がずれるので絶対パスにする
-                    const source = (await readFile(resolve(root, ROUTE_DETAIL_TEMPLATE), 'utf8')).replaceAll('src="./src/', 'src="/src/');
-                    const template = await server.transformIndexHtml(`/${ROUTE_DETAIL_TEMPLATE}`, source, req.originalUrl);
+                    const source = await readFile(resolve(PAGES_ROOT, ROUTE_DETAIL_TEMPLATE), 'utf8');
+                    const template = await server.transformIndexHtml(`/${PAGES_DIR}/${ROUTE_DETAIL_TEMPLATE}`, source, req.originalUrl);
                     const html = applyPrerenderedPage(template, { app: page.app, bodyEnd: page.bodyEnd })
                         .replace(ROUTE_HEAD_PLACEHOLDER, () => page.head ?? '');
                     res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -278,7 +318,7 @@ function inlineCookieBannerHead(): Plugin {
 }
 
 export default defineConfig({
-    plugins: [react(), tailwindcss(), inlineIconStyles(), inlineCookieBannerHead(), asyncStylesheets(), prerenderPages(), devRouteDataProxy(), devPrerenderedPages()],
+    plugins: [react(), tailwindcss(), inlineIconStyles(), inlineCookieBannerHead(), asyncStylesheets(), flattenPagesOutput(), prerenderPages(), devRouteDataProxy(), devPrerenderedPages()],
     // 公開ディレクトリ（data/ style/ img/ manifest.json 等）は同じURLのまま dist 直下へコピーされる
     publicDir: 'public',
     define: DEFINE,
@@ -306,12 +346,12 @@ export default defineConfig({
                 },
             },
             input: {
-                index: resolve(root, 'index.html'),
-                routeList: resolve(root, 'routeList.html'),
-                privacy: resolve(root, 'privacy.html'),
-                about: resolve(root, 'about.html'),
+                index: resolve(PAGES_ROOT, 'index.html'),
+                routeList: resolve(PAGES_ROOT, 'routeList.html'),
+                privacy: resolve(PAGES_ROOT, 'privacy.html'),
+                about: resolve(PAGES_ROOT, 'about.html'),
                 // 航路詳細ページの雛形（プリレンダリングで route/<routeId>/index.html に展開し、dist からは消す）
-                routeDetail: resolve(root, ROUTE_DETAIL_TEMPLATE),
+                routeDetail: resolve(PAGES_ROOT, ROUTE_DETAIL_TEMPLATE),
             },
         },
     },

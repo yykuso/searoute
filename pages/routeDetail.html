@@ -12,11 +12,9 @@
   <meta name="theme-color" content="#20a3e7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="format-detection" content="email=no,telephone=no,address=no">
+  <meta name="robots" content="index,follow,max-image-preview:large" />
 
-  <title>プライバシーポリシー | おでかけ航路マップ</title>
-  <meta name="description" content="おでかけ航路マップのプライバシーポリシー。Cookieの利用、Googleアナリティクスによるアクセス解析、外部サービスへの情報送信、個人情報の取り扱いについて。" />
-  <meta name="robots" content="index,follow" />
-  <link rel="canonical" href="https://searoute.info/privacy" />
+  <!-- searoute:route-head（ビルド時に航路ごとの title・description・canonical・OGP・JSON-LD をここへ差し込む） -->
 
   <!-- searoute:icon-css（ビルド時に src/styles/icons.css をインライン展開。Font Awesome のアイコンはインライン SVG） -->
   <!-- searoute:cookie-banner-head（ビルド時に Cookie バナーの表示判定のインライン CSS・スクリプトを差し込む） -->
@@ -24,9 +22,9 @@
 
 </head>
 <body>
-  <!-- 画面はビルド時にプリレンダリングする（src/presentation/privacy/PrivacyPolicyPage.tsx） -->
+  <!-- 航路詳細ページ（/route/<routeId>/）の雛形。ビルド時に航路ごとの HTML を書き出し、この雛形自体は dist から消す -->
   <div id="app"></div>
-  <script type="module" src="./src/entrypoints/main-privacy.tsx"></script>
+  <script type="module" src="/src/entrypoints/main-routeDetail.tsx"></script>
 </body>
 
 </html>
