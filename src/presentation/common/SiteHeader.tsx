@@ -3,11 +3,12 @@
  * - rootHref：一覧（ルート直下）は './'、詳細（/route/<id>/ 配下）は '/'（相対リンクが壊れるため）
  * - current：現在ページのリンクに aria-current="page" と強調表示を付ける（該当なしは null）
  * - 背景は favicon の青（--rl-header-bg）。サイト名の横に favicon の絵柄（背景なしの icon-mark.svg）を並べ、マップへのリンクにする
+ * - 画面幅が足りないときはナビのボタンを優先し、サイト名の文字を隠してアイコンだけにする（幅の判定はブラウザの折り返しに任せる）
  */
 import { Icon } from './Icon';
 
-const LINK_CLASS = 'flex min-w-11 flex-col items-center rounded-md px-1.5 py-0.5 text-[0.6875rem] leading-tight font-bold text-white hover:bg-white/15';
-const CURRENT_LINK_CLASS = 'flex min-w-11 flex-col items-center rounded-md bg-white/20 px-1.5 py-0.5 text-[0.6875rem] leading-tight font-bold text-white';
+const LINK_CLASS = 'flex min-w-11 flex-col items-center rounded-md px-1.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white hover:bg-white/15';
+const CURRENT_LINK_CLASS = 'flex min-w-11 flex-col items-center rounded-md bg-white/20 px-1.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white';
 
 type SiteHeaderPage = 'map' | 'routeList';
 
@@ -18,14 +19,15 @@ export function SiteHeader({ rootHref, current }: { rootHref: './' | '/'; curren
     ];
     return (
         <header className="sticky top-0 z-30 h-(--rl-header-h) bg-(--rl-header-bg) text-white">
-            <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between px-3">
-                <p className="text-base font-bold sm:text-lg">
-                    <a href={rootHref} className="flex items-center gap-1.5 rounded-md hover:opacity-90">
-                        <img src={`${rootHref}img/icon-mark.svg`} alt="" width={40} height={40} className="size-10" />
-                        <span>おでかけ航路マップ</span>
+            <div className="mx-auto flex h-full max-w-[1200px] items-center justify-between gap-2 px-3">
+                <p className="min-w-0 text-base font-bold sm:text-lg">
+                    {/* 入りきらないときはサイト名が 2 行目へ折り返し、高さ（h-10）で切れて見えなくなる（アイコンだけ残る。読み上げは残る） */}
+                    <a href={rootHref} className="flex h-10 max-w-full flex-wrap items-center gap-x-1.5 overflow-hidden rounded-md hover:opacity-90">
+                        <img src={`${rootHref}img/icon-mark.svg`} alt="" width={40} height={40} className="size-10 shrink-0" />
+                        <span className="leading-10 whitespace-nowrap">おでかけ航路マップ</span>
                     </a>
                 </p>
-                <nav>
+                <nav className="shrink-0">
                     <ul className="flex gap-0.5">
                         {items.map(({ page, href, label, icon }) => (
                             <li key={page}>
