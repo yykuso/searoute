@@ -152,6 +152,11 @@ export function createGeocoderControl(
         container.classList.add('maplibregl-ctrl-group');
         // iOS Safari のキーボード表示中に、検索欄・候補リストの操作でページ全体が動かないようにする
         bindGeocoderScrollGuard(container);
+        // 検索中はぐるぐると × が同じ位置に重なるので、× を隠す目印を付ける（CSS: .is-loading）
+        const setLoading = (loading: boolean) => container.classList.toggle('is-loading', loading);
+        this.on('loading', () => setLoading(true));
+        this.on('results', () => setLoading(false));
+        this.on('error', () => setLoading(false));
         return container;
     };
 
