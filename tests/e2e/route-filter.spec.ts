@@ -89,8 +89,9 @@ test('マップUIのピンチ拡大と意図しないドラッグを抑止する
 test('プライバシーポリシーを開き直すとスクロール位置が先頭へ戻る', async ({ page }) => {
     await page.goto('/index.html');
 
+    // ボタンはプリレンダリング済みで先に見えるので、ハイドレーション（地図のコントロールが出る）を待ってから押す
+    await expect(page.locator('#layers-control')).toBeVisible({ timeout: 30_000 });
     const openButton = page.locator('#privacy-policy-open-btn');
-    await expect(openButton).toBeVisible({ timeout: 30_000 });
     await openButton.click();
     const privacyWindow = page.locator('#privacy-policy-window');
     await expect(privacyWindow).toBeVisible();

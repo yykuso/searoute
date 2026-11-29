@@ -12,7 +12,7 @@ describe('SEO metadata', () => {
         ['privacy.html', 'https://searoute.info/privacy'],
         ['about.html', 'https://searoute.info/about'],
     ])('%s はクエリなしの正規 URL を宣言する', (fileName, canonicalUrl) => {
-        const html = readFileSync(`${projectRoot}${fileName}`, 'utf8');
+        const html = readFileSync(`${projectRoot}pages/${fileName}`, 'utf8');
         const { document } = new JSDOM(html).window;
         const canonicalLinks = document.querySelectorAll('link[rel="canonical"]');
 
@@ -22,7 +22,7 @@ describe('SEO metadata', () => {
 });
 
 describe('routeList.html の検索向けメタデータ', () => {
-    const html = readFileSync(`${projectRoot}routeList.html`, 'utf8');
+    const html = readFileSync(`${projectRoot}pages/routeList.html`, 'utf8');
     const { document } = new JSDOM(html).window;
 
     it('title と description は検索語（フェリー・旅客船・時刻表）を含み、OGP / Twitter と一致する', () => {
@@ -55,7 +55,7 @@ describe('routeList.html の検索向けメタデータ', () => {
 
 describe('og:image と 404 ページ', () => {
     it.each(['index.html', 'routeList.html'])('%s の og:image は絶対URLの banner.png', (fileName) => {
-        const html = readFileSync(`${projectRoot}${fileName}`, 'utf8');
+        const html = readFileSync(`${projectRoot}pages/${fileName}`, 'utf8');
         const { document } = new JSDOM(html).window;
 
         expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
@@ -64,7 +64,7 @@ describe('og:image と 404 ページ', () => {
     });
 
     it('routeList.html の twitter:image は /searoute/ を含まない', () => {
-        const html = readFileSync(`${projectRoot}routeList.html`, 'utf8');
+        const html = readFileSync(`${projectRoot}pages/routeList.html`, 'utf8');
         const { document } = new JSDOM(html).window;
 
         expect(document.querySelector('meta[name="twitter:image"]')?.getAttribute('content')).toBe(
@@ -86,9 +86,9 @@ describe('og:image と 404 ページ', () => {
 
 describe('初期レイアウト', () => {
     it('Cookie バナーを非同期 CSS の適用前から固定配置する', () => {
-        const html = readFileSync(`${projectRoot}index.html`, 'utf8');
+        const html = readFileSync(`${projectRoot}pages/index.html`, 'utf8');
         const criticalStyleIndex = html.indexOf('.cookie-banner {');
-        const asyncCommonCssIndex = html.indexOf('href="./css/common.css"');
+        const asyncCommonCssIndex = html.indexOf('href="/css/common.css"');
 
         expect(criticalStyleIndex).toBeGreaterThan(-1);
         expect(criticalStyleIndex).toBeLessThan(asyncCommonCssIndex);
@@ -97,7 +97,7 @@ describe('初期レイアウト', () => {
     });
 
     it('Inter の遅延フォント交換を無効にする', () => {
-        const html = readFileSync(`${projectRoot}index.html`, 'utf8');
+        const html = readFileSync(`${projectRoot}pages/index.html`, 'utf8');
         const { document } = new JSDOM(html).window;
         const interStylesheet = document.querySelector('link[href*="fonts.googleapis.com/css2?family=Inter"]');
 
@@ -106,7 +106,7 @@ describe('初期レイアウト', () => {
 });
 describe('公開 URL は Cloudflare Pages の正規形（.html なし）', () => {
     it('routeList.html の og:url と JSON-LD の url は /routeList', () => {
-        const html = readFileSync(`${projectRoot}routeList.html`, 'utf8');
+        const html = readFileSync(`${projectRoot}pages/routeList.html`, 'utf8');
         const { document } = new JSDOM(html).window;
         const jsonLd = JSON.parse(document.querySelector('script[type="application/ld+json"]')?.textContent ?? '{}');
 

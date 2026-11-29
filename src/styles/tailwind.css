@@ -1,6 +1,6 @@
 @import "tailwindcss" source(none);
 
-@source "../../*.html";
+@source "../../pages/*.html";
 @source "..";
 
 /*

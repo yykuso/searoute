@@ -12,9 +12,11 @@
   <meta name="theme-color" content="#20a3e7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="format-detection" content="email=no,telephone=no,address=no">
-  <meta name="robots" content="index,follow,max-image-preview:large" />
 
-  <!-- searoute:route-head（ビルド時に航路ごとの title・description・canonical・OGP・JSON-LD をここへ差し込む） -->
+  <title>サイト情報 | おでかけ航路マップ</title>
+  <meta name="description" content="おでかけ航路マップのサイト情報。サイトの目的、掲載している航路の範囲、地図スタイルのライセンス、運営者・お問い合わせ先、免責事項について。" />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="https://searoute.info/about" />
 
   <!-- searoute:icon-css（ビルド時に src/styles/icons.css をインライン展開。Font Awesome のアイコンはインライン SVG） -->
   <!-- searoute:cookie-banner-head（ビルド時に Cookie バナーの表示判定のインライン CSS・スクリプトを差し込む） -->
@@ -22,9 +24,9 @@
 
 </head>
 <body>
-  <!-- 航路詳細ページ（/route/<routeId>/）の雛形。ビルド時に航路ごとの HTML を書き出し、この雛形自体は dist から消す -->
+  <!-- 画面はビルド時にプリレンダリングする（src/presentation/about/AboutPage.tsx） -->
   <div id="app"></div>
-  <script type="module" src="./src/entrypoints/main-routeDetail.tsx"></script>
+  <script type="module" src="/src/entrypoints/main-about.tsx"></script>
 </body>
 
 </html>

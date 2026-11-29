@@ -14,7 +14,7 @@
 
 ## 技術スタック
 
-- フレームワーク: React 19 + TypeScript（strict）/ Vite 8（マルチページ: `index.html`, `routeList.html`）
+- フレームワーク: React 19 + TypeScript（strict）/ Vite 8（マルチページ。各ページの HTML は `pages/`）
 - 地図ライブラリ: MapLibre GL JS 6.18.0 / MapLibre Geocoder 1.9.4 / PMTiles 4.5.0（npm パッケージ）
 - 航路データ配信: PMTiles + lightweight JSON（`https://pmtiles.searoute.info/`）
 - スタイリング: Tailwind CSS 4（`@tailwindcss/vite`）+ 静的CSS（`public/css/`）
@@ -70,7 +70,7 @@ Cloudflare Pages が `.cloudflare/build.sh` を実行し、`deploy/` を公開�
 
 ```
 searoute/
-├── index.html / routeList.html  # Vite のエントリー HTML（head の SEO/OGP/解析設定を含む）
+├── pages/                       # Vite のエントリー HTML（index / routeList / routeDetail / privacy / about。head の SEO/OGP/解析設定を含む。ビルドでは dist 直下へ書き出す）
 ├── public/                      # そのまま配信する静的ファイル（data/ style/ img/ css/ manifest.json service-worker.js llms.txt 等）
 ├── src/
 │   ├── domain/          # 純粋なドメインロジックと型（外部依存なし）
