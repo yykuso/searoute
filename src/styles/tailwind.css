@@ -7,9 +7,14 @@
  * 航路一覧（routeList.html）専用。すべて .route-list-page の中だけに効くようにして、地図画面には影響させない。
  * 表・カードのように、セル（td）へ JSX でクラスを付けにくいものだけをここに書く（それ以外は RouteListPage.tsx のユーティリティ）。
  */
-/* スマホで一番上から下に引っ張ったとき、固定ヘッダーごとページがずれないようにする（地図画面は common.css で指定済み） */
+/*
+ * スマホで一番上から下に引っ張ったとき、固定ヘッダーごとページがずれないようにする（地図画面は common.css で指定済み）
+ * iOS Safari で URL バーが元の大きさに戻る瞬間、sticky のヘッダーが一瞬遅れて上に隙間ができ、後ろの背景が見える。
+ * html の背景をヘッダーと同じ青にして、その隙間が白い帯に見えないようにする（本文の白は各ページの外側の要素の bg-white が持つ）
+ */
 html:has(.route-list-page, .route-detail-page, .privacy-page, .about-page) {
     overscroll-behavior-y: none;
+    background-color: var(--rl-header-bg);
 }
 
 /* 共通ヘッダー（SiteHeader）の高さと背景。地図画面でも使うので全ページ共通にする（地図の配置は public/css/common.css） */
