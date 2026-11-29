@@ -10,6 +10,7 @@ import { PMTiles, Protocol } from 'pmtiles';
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 import type { GeocoderFeature, GeocodingService, LngLat, MarkerPort, SettingsStore } from '../../application/ports';
 import { getRouteSearchTarget } from '../../application/useCases/placeSearchUseCases';
+import { bindGeocoderScrollGuard } from './geocoderScrollGuard';
 import { renderGeocoderSuggestion } from './geocoderSuggestion';
 import type { RouteSearchTarget } from '../../application/useCases/placeSearchUseCases';
 import { bindGeolocateTrackingZoom, getInitialMapView, getMapRenderScale } from '../../application/useCases/mapUseCases';
@@ -149,6 +150,13 @@ export function createGeocoderControl(
     geocoder.onAdd = function(this: MaplibreGeocoder, mapRef: MapLibreMap) {
         const container = MaplibreGeocoder.prototype.onAdd.call(this, mapRef);
         container.classList.add('maplibregl-ctrl-group');
+        // iOS Safari のキーボード表示中に、検索欄・候補リストの操作でページ全体が動かないようにする
+        bindGeocoderScrollGuard(container);
+        // 検索中はぐるぐると × が同じ位置に重なるので、× を隠す目印を付ける（CSS: .is-loading）
+        const setLoading = (loading: boolean) => container.classList.toggle('is-loading', loading);
+        this.on('loading', () => setLoading(true));
+        this.on('results', () => setLoading(false));
+        this.on('error', () => setLoading(false));
         return container;
     };
 

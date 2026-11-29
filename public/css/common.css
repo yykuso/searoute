@@ -704,28 +704,61 @@ body {
   min-height: var(--control-size) !important;
 }
 
+/*
+ * 右上のパネル群（.maplibregl-ctrl-group）と見た目をそろえる
+ * ライブラリの CSS は JS から読み込まれ、開発時とビルド後で読み込み順が変わるため、
+ * .maplibregl-ctrl-group（mapFactory で付与）を重ねて詳細度で確実に上書きする
+ */
+.maplibregl-ctrl-geocoder.maplibregl-ctrl-group {
+  font-family: inherit;
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--border-radius-sm);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+}
+
+.maplibregl-ctrl-geocoder.maplibregl-ctrl-group:focus-within {
+  border-color: var(--color-gray-500);
+}
+
+.maplibregl-ctrl-geocoder.maplibregl-ctrl-group .suggestions {
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--border-radius-sm);
+  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
+}
+
+/* 枠線 1px の内側に収める（コントロールの高さ 40px − 枠線 2px） */
 .maplibregl-ctrl-geocoder--icon-search {
-  top: 10px !important;
-  left: 10px !important;
+  top: 9px !important;
+  left: 9px !important;
   width: 20px !important;
   height: 20px !important;
 }
 
+/* 左の余白は虫眼鏡アイコン（左 9px・幅 20px）のすぐ右から文字が始まるように詰める */
 .maplibregl-ctrl-geocoder--input {
-  height: var(--control-size) !important;
-  padding: 6px 45px !important;
+  height: calc(var(--control-size) - 2px) !important;
+  padding: 6px 45px 6px 36px !important;
+}
+
+.maplibregl-ctrl-geocoder.maplibregl-ctrl-group .maplibregl-ctrl-geocoder--input:focus {
+  outline: none;
+}
+
+/* 検索中（mapFactory が .is-loading を付ける）はぐるぐるだけを出し、同じ位置の × は隠す */
+.maplibregl-ctrl-geocoder.is-loading .maplibregl-ctrl-geocoder--button {
+  visibility: hidden;
 }
 
 /* スマホの入力文字はライブラリ既定の 18px だと大きい。iOS Safari はフォーカス時に 16px 未満だと画面を拡大するので 16px にする */
 @media screen and (max-width: 639px) {
-  .maplibregl-ctrl-geocoder {
+  .maplibregl-ctrl-geocoder.maplibregl-ctrl-group {
     font-size: 16px;
   }
 }
 
 .maplibregl-ctrl-geocoder .maplibregl-ctrl-geocoder--pin-right > * {
-  top: 5.5px !important;
-  right: 5.5px !important;
+  top: 4.5px !important;
+  right: 4.5px !important;
 }
 
 .maplibregl-ctrl-geocoder--icon-close,
