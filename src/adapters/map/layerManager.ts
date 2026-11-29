@@ -28,6 +28,12 @@ const THUNDERFOREST_API_KEY = import.meta.env.VITE_THUNDERFOREST_API_KEY ?? '';
 // ArcGIS Location Platform の API キー（リファラー制限をかけて発行する）
 const ARCGIS_API_KEY = import.meta.env.VITE_ARCGIS_API_KEY ?? '';
 
+/**
+ * OpenStreetMap の帰属表示。地図の customAttribution に常に入れ、各ラスターの帰属表示には含めない。
+ * tile.openstreetmap.jp の TileJSON と完全に同じ文字列にしておくと、MapLibre が部分文字列として重複を除く。
+ */
+export const OSM_ATTRIBUTION = '<a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>';
+
 const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
     [mapStyle.OTM_MAP]: {
         id: 'tile_otm',
@@ -36,7 +42,7 @@ const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
             'https://b.tile.opentopomap.org/{z}/{x}/{y}.png',
             'https://c.tile.opentopomap.org/{z}/{x}/{y}.png',
         ],
-        attribution: "Map data: <a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>&copy; OpenStreetMap contributors</a>, SRTM | Map style: <a href='https://opentopomap.org/' target='_blank' rel='noopener noreferrer'>&copy; OpenTopoMap</a> (<a href='https://creativecommons.org/licenses/by-sa/3.0/' target='_blank' rel='noopener noreferrer'>CC-BY-SA</a>)",
+        attribution: "SRTM | <a href='https://opentopomap.org/' target='_blank' rel='noopener noreferrer'>&copy; OpenTopoMap</a> (<a href='https://creativecommons.org/licenses/by-sa/3.0/' target='_blank' rel='noopener noreferrer'>CC-BY-SA</a>)",
         minzoom: 2,
         maxzoom: 18,
     },
@@ -47,7 +53,7 @@ const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
             `https://b.tile.thunderforest.com/transport/{z}/{x}/{y}.png?apikey=${THUNDERFOREST_API_KEY}`,
             `https://c.tile.thunderforest.com/transport/{z}/{x}/{y}.png?apikey=${THUNDERFOREST_API_KEY}`,
         ],
-        attribution: "<a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>&copy; OpenStreetMap contributors</a> <a href='https://thunderforest.com' target='_blank' rel='noopener noreferrer'>&copy; Thunderforest</a>",
+        attribution: "<a href='https://thunderforest.com' target='_blank' rel='noopener noreferrer'>&copy; Thunderforest</a>",
         minzoom: 2,
         maxzoom: 19,
     },
@@ -62,14 +68,14 @@ const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
     [mapStyle.OPEN_SEA_MAP]: {
         id: 'tile_openseamap',
         tiles: ['https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png'],
-        attribution: "<a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>&copy; OpenStreetMap contributors</a> <a href='https://www.openseamap.org' target='_blank' rel='noopener noreferrer'>&copy; OpenSeaMap</a>",
+        attribution: "<a href='https://www.openseamap.org' target='_blank' rel='noopener noreferrer'>&copy; OpenSeaMap</a>",
         minzoom: 2,
         maxzoom: 18,
     },
     [mapStyle.RAILWAY_MAP]: {
         id: 'tile_railwaymap',
         tiles: ['https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png'],
-        attribution: "<a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>&copy; OpenStreetMap contributors</a> <a href='https://www.OpenRailwayMap.org' target='_blank' rel='noopener noreferrer'>&copy; OpenRailwayMap</a>",
+        attribution: "<a href='https://www.OpenRailwayMap.org' target='_blank' rel='noopener noreferrer'>&copy; OpenRailwayMap</a>",
         minzoom: 2,
         maxzoom: 19,
     },

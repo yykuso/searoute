@@ -12,7 +12,7 @@ import type { GeocodingService, LngLat, MarkerPort, SettingsStore } from '../../
 import { bindGeolocateTrackingZoom, getInitialMapView, getMapRenderScale } from '../../application/useCases/mapUseCases';
 import type { GeolocateControlLike, ZoomableMapLike } from '../../application/useCases/mapUseCases';
 import { addResetClickEvent } from './geoJsonLayerAdapter';
-import { getCurrentMapStyleUrl } from './layerManager';
+import { getCurrentMapStyleUrl, OSM_ATTRIBUTION } from './layerManager';
 import { map, setMap } from './mapRegistry';
 import {
     bindMapMoveEndPersistence,
@@ -50,6 +50,8 @@ export function createSearouteMap({ container, settings, onBackgroundClick }: Cr
         zoom: mapZoom,
         pitch: 0,
         pixelRatio: getMapRenderScale(),
+        // OSM の帰属表示は1か所にまとめる（各ラスターの帰属表示には含めない）
+        attributionControl: { customAttribution: OSM_ATTRIBUTION },
     }));
 
     map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
