@@ -7,6 +7,11 @@
  * 航路一覧（routeList.html）専用。すべて .route-list-page の中だけに効くようにして、地図画面には影響させない。
  * 表・カードのように、セル（td）へ JSX でクラスを付けにくいものだけをここに書く（それ以外は RouteListPage.tsx のユーティリティ）。
  */
+/* スマホで一番上から下に引っ張ったとき、固定ヘッダーごとページがずれないようにする（地図画面は common.css で指定済み） */
+html:has(.route-list-page, .route-detail-page, .privacy-page) {
+    overscroll-behavior-y: none;
+}
+
 @layer components {
     /* 航路詳細ページ（/route/<id>/）も共通ヘッダー・配色に同じ変数を使う */
     .route-list-page,
@@ -22,6 +27,8 @@
         --rl-sea-tint: #eef5fc;
         --rl-sea-deep: #6f9fd0;
         --rl-sea-ink: #1f4e79;
+        /* ヘッダーの背景。favicon の明るい側の青に合わせる（白文字は太字にして読みやすくする） */
+        --rl-header-bg: #20a3e7;
         --rl-season-bg: #fffacd;
         --rl-season-bar: var(--color-yellow-500);
         --rl-suspend-bg: #f8d7da;

@@ -78,9 +78,11 @@ describe('RouteDetailPage', () => {
         expect(JSON.parse(map.dataset.ports as string)).toEqual(fullRecord().ports);
 
         // ヘッダーはマップ・航路一覧への絶対リンク（現在ページの強調なし）
-        const headerLinks = [...document.querySelectorAll('header a')];
+        const headerLinks = [...document.querySelectorAll('header nav a')];
         expect(headerLinks.map((element) => element.getAttribute('href'))).toEqual(['/', '/routeList']);
         expect(headerLinks.some((element) => element.hasAttribute('aria-current'))).toBe(false);
+        expect(document.querySelector('header p a')?.getAttribute('href')).toBe('/');
+        expect(document.querySelector('header p a img')?.getAttribute('src')).toBe('/img/icon-mark.svg');
     });
 
     it('値が欠けた航路：該当行・公式ボタン・関連セクションを出さない', () => {

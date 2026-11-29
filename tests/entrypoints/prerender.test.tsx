@@ -90,6 +90,9 @@ describe('プリレンダリング結果は旧版の静的 body と同等', () =
         seoDocument.querySelectorAll('h2[id]').forEach((heading) => heading.removeAttribute('id'));
         // プライバシーポリシーへのリンクを置いたフッターも新設
         seoDocument.querySelector('footer')?.remove();
+        // ヘッダーのサイト名（favicon 付き）はマップへのリンクにしたので、旧版と同じ文字だけの形に戻す
+        const siteTitleLink = seoDocument.querySelector('header p a');
+        siteTitleLink?.replaceWith(siteTitleLink.textContent ?? '');
         const h1 = seoDocument.querySelector('h1');
         if (h1) h1.textContent = '航路一覧';
         const current = collect(seoDocument);
