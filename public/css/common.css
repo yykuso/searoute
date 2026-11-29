@@ -58,7 +58,7 @@ body {
 /* 地図は共通ヘッダー（SiteHeader の variant="map"。高さ --rl-header-h ＋ PWA の safe-area）の下に置く */
 #map {
   position: absolute;
-  top: calc(var(--rl-header-h, 3.25rem) + env(safe-area-inset-top));
+  top: calc(var(--rl-header-h, 3rem) + env(safe-area-inset-top));
   bottom: 0;
   right: 0;
   left: 0;

@@ -14,7 +14,7 @@ html:has(.route-list-page, .route-detail-page, .privacy-page, .about-page) {
 
 /* 共通ヘッダー（SiteHeader）の高さと背景。地図画面でも使うので全ページ共通にする（地図の配置は public/css/common.css） */
 :root {
-    --rl-header-h: 3.25rem;
+    --rl-header-h: 3rem;
     /* favicon の明るい側の青に合わせる（白文字は太字にして読みやすくする） */
     --rl-header-bg: #20a3e7;
 }
