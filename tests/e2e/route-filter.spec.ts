@@ -197,6 +197,7 @@ test('サイト情報にGitHubリポジトリとビルド番号を表示する',
     await expect(infoWindow.getByRole('heading', { level: 3 })).toHaveText([
         '掲載データについて',
         'GitHubリポジトリ',
+        '地図スタイル',
         'プライバシーポリシー',
         '免責事項',
     ]);
@@ -214,6 +215,7 @@ test('サイト情報にGitHubリポジトリとビルド番号を表示する',
     await expect(infoWindow.locator('a[href="https://github.com/yykuso/searoute/"]')).toBeVisible();
     await expect(infoWindow.locator('a[href="https://github.com/yykuso/searoute-pmtiles"]')).toBeVisible();
     await expect(infoWindow.locator('#site-build-number')).toHaveText(/^(local|[0-9a-f]{7})$/);
+    await expect(infoWindow.locator('a[href="./style/LICENSE-maptiler-basic.md"]')).toHaveText('ライセンス全文');
 });
 
 test('サイト情報の次の見出しが固定見出しを置き換える', async ({ page }) => {
