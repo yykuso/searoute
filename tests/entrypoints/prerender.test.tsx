@@ -48,33 +48,53 @@ function collect(document: Document) {
 }
 
 describe('プリレンダリング結果は旧版の静的 body と同等', () => {
-    it('index.html: 同じ ID・見出し・リンク・ボタン・テキストを持つ（ビルド番号以外）', () => {
-        const legacy = collect(normalizeLegacyLinks(legacyBody('index.html')));
-        const current = collect(prerendered('index.html'));
+    it('index.html: 同じ ID・見出し・リンク・ボタン・テキストを持つ（共通ヘッダーに置き換えた h1 とサイト情報モーダルを除く）', () => {
+        const legacyDocument = normalizeLegacyLinks(legacyBody('index.html'));
+        // サイト名の h1 は共通ヘッダーへ移し、サイト情報モーダルは /about ページに置き換えた
+        legacyDocument.querySelector('h1')?.remove();
+        legacyDocument.getElementById('info-window')?.remove();
+        const currentDocument = prerendered('index.html');
+        currentDocument.querySelector('header')?.remove();
+        const legacy = collect(legacyDocument);
+        const current = collect(currentDocument);
 
         expect(current.ids).toEqual(legacy.ids);
         expect(current.headings).toEqual(legacy.headings);
         expect(current.links).toEqual(legacy.links);
         expect(current.buttons).toEqual(legacy.buttons);
-        expect(current.text).toBe(legacy.text.replace('(local)', `(${BUILD_NUMBER})`));
+        expect(current.text).toBe(legacy.text);
+    });
+
+    it('index.html: 共通ヘッダー（サイト名の h1・マップを現在地にしたナビ）を持ち、ハンバーガーメニューとサイト情報モーダルは無い', () => {
+        const current = prerendered('index.html');
+        expect(current.querySelector('header h1')?.textContent).toBe('おでかけ航路マップ');
+        expect(current.querySelectorAll('h1')).toHaveLength(1);
+        const links = [...current.querySelectorAll('header nav a')];
+        expect(links.map((element) => element.getAttribute('href'))).toEqual(['./', './routeList', './about']);
+        expect(current.querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe('./');
+        expect(current.getElementById('info-window')).toBeNull();
+        expect(current.getElementById('hamburger-control')).toBeNull();
     });
 
     it('index.html: 主要要素の属性（クラス・ARIA・初期非表示）を保つ', () => {
         const legacy = legacyBody('index.html');
         const current = prerendered('index.html');
-        for (const id of ['info-window', 'privacy-policy-window', 'detail-drawer', 'detail-drawer-content', 'context-menu', 'cookie-banner', 'detail-drawer-title', 'sidebar-grip']) {
+        for (const id of ['privacy-policy-window', 'detail-drawer', 'detail-drawer-content', 'context-menu', 'cookie-banner', 'detail-drawer-title', 'sidebar-grip']) {
             const before = legacy.getElementById(id) as HTMLElement;
             const after = current.getElementById(id) as HTMLElement;
-            expect(after.className, id).toBe(before.className);
+            // 詳細ドロワー（PC の左サイドバー）は上端を共通ヘッダーの下にずらした
+            const expectedClassName = id === 'detail-drawer'
+                ? before.className.replace('md:top-0 ', 'md:top-[calc(var(--rl-header-h)+env(safe-area-inset-top))] ')
+                : before.className;
+            expect(after.className, id).toBe(expectedClassName);
             for (const attribute of ['role', 'aria-label', 'aria-modal', 'aria-labelledby', 'tabindex']) {
                 expect(after.getAttribute(attribute), `${id} ${attribute}`).toBe(before.getAttribute(attribute));
             }
         }
         // 初期状態で非表示のもの（Cookie バナーは head のスクリプトと CSS で表示を決める）
-        for (const id of ['info-window', 'privacy-policy-window', 'detail-drawer', 'context-menu']) {
+        for (const id of ['privacy-policy-window', 'detail-drawer', 'context-menu']) {
             expect((current.getElementById(id) as HTMLElement).style.display, id).toBe('none');
         }
-        expect(current.getElementById('site-build-number')?.textContent).toBe(BUILD_NUMBER);
     });
 
     it('routeList.html: ヘッダー・検索 UI・説明文・テーブル見出しが同じ（SEO 用に変えた h1 と導入文を除く）', () => {

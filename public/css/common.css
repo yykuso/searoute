@@ -55,9 +55,10 @@ body {
   overscroll-behavior-y: none;
 }
 
+/* 地図は共通ヘッダー（SiteHeader の variant="map"。高さ --rl-header-h ＋ PWA の safe-area）の下に置く */
 #map {
   position: absolute;
-  top: 0;
+  top: calc(var(--rl-header-h, 3.25rem) + env(safe-area-inset-top));
   bottom: 0;
   right: 0;
   left: 0;
@@ -83,7 +84,6 @@ body {
 }
 
 .maplibregl-ctrl button,
-.maplibregl-ctrl-hamburger-toggle,
 .maplibregl-ctrl-layers-toggle {
   touch-action: none;
 }
@@ -94,11 +94,6 @@ body {
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-}
-
-.maplibregl-ctrl-top-left,
-.maplibregl-ctrl-top-right {
-  top: env(safe-area-inset-top);
 }
 
 .maplibregl-ctrl-bottom-left,
@@ -191,8 +186,7 @@ body {
   z-index: 10;
 }
 
-/* ハンバーガーメニューコントロール */
-#hamburger-control,
+/* 地図右上のコントロール（レイヤー・航路フィルター） */
 #layers-control,
 #route-filter-control {
   width: var(--control-size);
@@ -202,60 +196,6 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-#hamburger-control {
-  background-color: var(--color-white);
-  border: 1px solid var(--color-gray-300);
-  color: var(--color-gray-700);
-  position: relative;
-  z-index: 11;
-}
-
-.maplibregl-ctrl-hamburger-toggle {
-  width: 100%;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.maplibregl-ctrl-hamburger-list {
-  line-height: 2.0;
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 1000;
-  background-color: var(--color-white);
-  border: 1px solid var(--color-gray-300);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
-  min-width: 150px;
-  width: auto;
-  white-space: nowrap;
-  padding: 8px 0;
-  max-height: 60vh;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-}
-
-.maplibregl-ctrl-hamburger-list a {
-  text-decoration: none;
-  color: var(--color-gray-700);
-  display: block;
-  padding: 4px 8px;
-  border-radius: var(--border-radius-md);
-  margin: 2px 8px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: var(--transition-default);
-}
-
-.maplibregl-ctrl-hamburger-list a:hover {
-  background-color: var(--layers-control-hover);
-  color: var(--color-gray-900);
-  font-weight: 600;
 }
 
 /* レイヤーコントロール
@@ -605,7 +545,6 @@ body {
 
 /* モーダルウィンドウ
 ================================================================ */
-#info-window,
 #privacy-policy-window {
   display: none;
   position: fixed;
@@ -690,7 +629,6 @@ body {
   background-color: var(--color-white);
 }
 
-#info-window > .heading-tag:first-of-type,
 #privacy-policy-window > .heading-tag:first-of-type {
   margin-top: 0;
 }

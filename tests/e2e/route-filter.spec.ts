@@ -18,20 +18,13 @@ test('モバイルで右上コントロールの最初のタップはパネル�
     const page = await context.newPage();
     await page.goto('/index.html');
 
-    const hamburgerToggle = page.locator('.maplibregl-ctrl-hamburger-toggle');
-    await expect(hamburgerToggle).toBeVisible({ timeout: 30_000 });
-    await hamburgerToggle.tap();
-    const hamburgerList = page.locator('.maplibregl-ctrl-hamburger-list');
-    await expect(hamburgerList).toBeVisible();
-    await expect(page.locator('#info-window')).toBeHidden();
-
     const filterToggle = page.getByRole('button', { name: '航路フィルタ' });
+    await expect(filterToggle).toBeVisible({ timeout: 30_000 });
     const activeFilter = page.locator('#route-filter-control [data-route-filter-key="active"]');
     await expect(activeFilter).toBeChecked();
     await filterToggle.tap();
     const filterList = page.locator('.maplibregl-ctrl-filter-list');
     await expect(filterList).toBeVisible();
-    await expect(hamburgerList).toBeHidden();
     await expect(activeFilter).toBeChecked();
     await page.touchscreen.tap(200, 500);
     await expect(filterList).toBeHidden();
@@ -64,34 +57,24 @@ test('マップUIのピンチ拡大と意図しないドラッグを抑止する
     const controls = page.locator('.maplibregl-ctrl');
     await expect(controls.first()).toBeVisible({ timeout: 30_000 });
 
-    await expect(page.locator('#hamburger-control')).toHaveCSS('touch-action', 'pan-y');
+    await expect(page.locator('#layers-control')).toHaveCSS('touch-action', 'pan-y');
     await expect(page.locator('.maplibregl-ctrl button').first()).toHaveCSS('touch-action', 'none');
     await expect(page.locator('.maplibregl-ctrl-layers-toggle')).toHaveCSS('touch-action', 'none');
     await expect(page.locator('.maplibregl-ctrl-geocoder--collapsed')).toHaveCSS('touch-action', 'none');
     await expect(page.locator('.maplibregl-ctrl-attrib')).toHaveCSS('touch-action', 'none');
 
-    const windows = page.locator('#info-window, #privacy-policy-window');
-    await expect(windows).toHaveCount(2);
-    const touchActions = await windows.evaluateAll((elements) => (
-        elements.map((element) => getComputedStyle(element).touchAction)
-    ));
-    expect(touchActions).toEqual(['pan-y', 'pan-y']);
-    const overscrollBehaviors = await windows.evaluateAll((elements) => (
-        elements.map((element) => getComputedStyle(element).overscrollBehaviorY)
-    ));
-    expect(overscrollBehaviors).toEqual(['contain', 'contain']);
+    const privacyWindow = page.locator('#privacy-policy-window');
+    await expect(privacyWindow).toHaveCSS('touch-action', 'pan-y');
+    await expect(privacyWindow).toHaveCSS('overscroll-behavior-y', 'contain');
 
-    const menuPanels = page.locator(
-        '.maplibregl-ctrl-hamburger-list, .maplibregl-ctrl-layers-list, .maplibregl-ctrl-filter-list'
-    );
-    await expect(menuPanels).toHaveCount(3);
+    const menuPanels = page.locator('.maplibregl-ctrl-layers-list, .maplibregl-ctrl-filter-list');
+    await expect(menuPanels).toHaveCount(2);
     const menuPanelStyles = await menuPanels.evaluateAll((elements) => elements.map((element) => ({
         overflowY: getComputedStyle(element).overflowY,
         overscrollBehaviorY: getComputedStyle(element).overscrollBehaviorY,
         touchAction: getComputedStyle(element).touchAction,
     })));
     expect(menuPanelStyles).toEqual([
-        { overflowY: 'auto', overscrollBehaviorY: 'contain', touchAction: 'pan-y' },
         { overflowY: 'auto', overscrollBehaviorY: 'contain', touchAction: 'pan-y' },
         { overflowY: 'auto', overscrollBehaviorY: 'contain', touchAction: 'pan-y' },
     ]);
@@ -103,30 +86,18 @@ test('マップUIのピンチ拡大と意図しないドラッグを抑止する
     await expect(searchSuggestions).toHaveCSS('touch-action', 'pan-y');
 });
 
-test('各モーダルを開き直すとスクロール位置が先頭へ戻る', async ({ page }) => {
+test('プライバシーポリシーを開き直すとスクロール位置が先頭へ戻る', async ({ page }) => {
     await page.goto('/index.html');
 
-    const hamburgerControl = page.locator('#hamburger-control');
-    await expect(hamburgerControl).toBeVisible({ timeout: 30_000 });
-    await hamburgerControl.hover();
-    await page.getByRole('link', { name: 'サイト情報' }).click();
-
-    const infoWindow = page.locator('#info-window');
-    await infoWindow.evaluate((modal) => modal.scrollTo(0, 100));
-    await page.locator('#info-close-top-btn').click();
-    await hamburgerControl.hover();
-    await page.getByRole('link', { name: 'サイト情報' }).click();
-    await expect.poll(() => infoWindow.evaluate((modal) => modal.scrollTop)).toBe(0);
-
-    await page.getByRole('button', { name: 'プライバシーポリシーを読む' }).click();
+    const openButton = page.locator('#privacy-policy-open-btn');
+    await expect(openButton).toBeVisible({ timeout: 30_000 });
+    await openButton.click();
     const privacyWindow = page.locator('#privacy-policy-window');
+    await expect(privacyWindow).toBeVisible();
     await privacyWindow.evaluate((modal) => modal.scrollTo(0, 100));
     await page.locator('#privacy-close-top-btn').click();
 
-    await hamburgerControl.hover();
-    await page.getByRole('link', { name: 'サイト情報' }).click();
-    await page.getByRole('button', { name: 'プライバシーポリシーを読む' }).click();
-
+    await openButton.click();
     await expect.poll(() => privacyWindow.evaluate((modal) => modal.scrollTop)).toBe(0);
 });
 
@@ -163,40 +134,29 @@ test('プライバシーポリシーをURLから開きEscapeで閉じられる',
     await expect(privacyDialog).toBeHidden();
 });
 
-test('サイト情報からプライバシーポリシーを開ける', async ({ page }) => {
+test('地図画面の共通ヘッダーからサイト情報ページを開ける（ハンバーガーメニューは無い）', async ({ page }) => {
     await page.goto('/index.html');
 
-    const hamburgerControl = page.locator('#hamburger-control');
-    await expect(hamburgerControl).toBeVisible({ timeout: 30_000 });
-    await hamburgerControl.hover();
-    await page.getByRole('link', { name: 'サイト情報' }).click();
+    const header = page.locator('header');
+    await expect(header.getByRole('heading', { level: 1, name: 'おでかけ航路マップ' })).toBeVisible();
+    await expect(header.getByRole('link', { name: 'マップ', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('#hamburger-control')).toHaveCount(0);
+    // 地図はヘッダーの下から始まる
+    const headerBottom = await header.evaluate((element) => element.getBoundingClientRect().bottom);
+    const mapTop = await page.locator('#map').evaluate((element) => element.getBoundingClientRect().top);
+    expect(mapTop).toBeCloseTo(headerBottom, 0);
 
-    await expect(page.locator('#info-window')).toBeVisible();
-    await page.getByRole('button', { name: 'プライバシーポリシーを読む' }).click();
-
-    const privacyDialog = page.getByRole('dialog', { name: 'プライバシーポリシー' });
-    await expect(privacyDialog).toBeVisible();
-    await expect(privacyDialog.getByRole('heading', { level: 3 })).toHaveText([
-        'Cookieの利用について',
-        'Googleアナリティクス',
-        '外部サービスへの情報送信',
-        '個人情報の取り扱い',
-        '運営者・お問い合わせ',
-        '改定',
-    ]);
+    await header.getByRole('link', { name: 'ご案内' }).click();
+    await expect(page).toHaveURL(/\/about$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'サイト情報' })).toBeVisible();
 });
 
-test('サイト情報にGitHubリポジトリとビルド番号を表示する', async ({ page }) => {
-    await page.goto('/index.html');
+test('サイト情報ページにGitHubリポジトリとビルド番号を表示し、プライバシーポリシーへリンクする', async ({ page }) => {
+    await page.goto('/about.html');
 
-    const infoWindow = page.locator('#info-window');
-    await infoWindow.evaluate((element) => { element.style.display = 'block'; });
-
-    await expect(infoWindow.locator('.heading-tag')).toHaveText([
-        'サイト情報',
-        '開発者について',
-    ]);
-    await expect(infoWindow.getByRole('heading', { level: 3 })).toHaveText([
+    const main = page.locator('main');
+    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['開発者について']);
+    await expect(main.getByRole('heading', { level: 3 })).toHaveText([
         '掲載データについて',
         'GitHubリポジトリ',
         '地図スタイル',
@@ -204,50 +164,22 @@ test('サイト情報にGitHubリポジトリとビルド番号を表示する',
         '運営者・お問い合わせ',
         '免責事項',
     ]);
-    await expect(infoWindow.getByText('当サイトでは、船による人の移動を目的とした定期航路を主な掲載対象としています。')).toBeVisible();
-    await expect(infoWindow.locator('ul').filter({ hasText: '発着地が同じ遊覧航路' }).getByRole('listitem')).toHaveText([
+    await expect(main.getByText('当サイトでは、船による人の移動を目的とした定期航路を主な掲載対象としています。')).toBeVisible();
+    await expect(main.locator('ul').filter({ hasText: '発着地が同じ遊覧航路' }).getByRole('listitem')).toHaveText([
         '発着地が同じ遊覧航路（途中の港で乗降できるものを除く）',
         '不定期に運航される航路',
         '旅客利用を目的としない業務用航路',
         '長期間運休している航路（一部を除く）',
     ]);
-    await expect(infoWindow.getByText('yy_kuso が個人で開発・運営しています。')).toBeVisible();
-    await expect(infoWindow.locator('a[href="https://x.com/yy_kuso"]')).toHaveText(/Twitter/);
-    await expect(infoWindow.locator('a[href="https://lnk.yy-kuso.com/"]')).toHaveText(/開発者のサイト/);
-    await expect(infoWindow.locator('a[href="https://www.amazon.co.jp/hz/wishlist/ls/KF9GONGN9M1K"]')).toHaveText(/ほしいものリスト/);
-    await expect(infoWindow.locator('a[href="https://github.com/yykuso/searoute/"]')).toBeVisible();
-    await expect(infoWindow.locator('a[href="https://github.com/yykuso/searoute-pmtiles"]')).toBeVisible();
-    await expect(infoWindow.locator('#site-build-number')).toHaveText(/^(local|[0-9a-f]{7})$/);
-    await expect(infoWindow.locator('a[href="./style/LICENSE-maptiler-basic.md"]')).toHaveText('ライセンス全文');
-});
-
-test('サイト情報の次の見出しが固定見出しを置き換える', async ({ page }) => {
-    await page.setViewportSize({ width: 390, height: 240 });
-    await page.goto('/index.html');
-
-    const infoWindow = page.locator('#info-window');
-    await infoWindow.evaluate((element) => { element.style.display = 'block'; });
-    const siteHeading = infoWindow.getByRole('heading', { name: 'サイト情報' });
-    const developerHeading = infoWindow.getByRole('heading', { name: '開発者について' });
-
-    const siteHeadingTopBeforeScroll = await siteHeading.evaluate((element) => element.getBoundingClientRect().top);
-    await infoWindow.evaluate((element) => element.scrollTo(0, 40));
-    const siteHeadingTopAfterScroll = await siteHeading.evaluate((element) => element.getBoundingClientRect().top);
-    expect(siteHeadingTopAfterScroll).toBeCloseTo(siteHeadingTopBeforeScroll, 0);
-
-    await developerHeading.evaluate((element) => {
-        const scrollContainer = element.closest('#info-window');
-        scrollContainer.scrollTo(0, element.offsetTop + 80);
-    });
-
-    const developerHeadingTop = await developerHeading.evaluate((element) => element.getBoundingClientRect().top);
-    expect(developerHeadingTop).toBeCloseTo(siteHeadingTopBeforeScroll, 0);
-    const visibleHeading = await developerHeading.evaluate((element) => {
-        const rect = element.getBoundingClientRect();
-        return document.elementFromPoint(rect.left + 20, rect.top + rect.height / 2)?.closest('.heading-tag')?.textContent.trim();
-    });
-    expect(visibleHeading).toBe('開発者について');
-    await expect(page.locator('#info-close-top-btn')).toBeVisible();
+    await expect(main.getByText('yy_kuso が個人で開発・運営しています。')).toBeVisible();
+    await expect(main.locator('a[href="https://x.com/yy_kuso"]')).toHaveText(/Twitter/);
+    await expect(main.locator('a[href="https://lnk.yy-kuso.com/"]')).toHaveText(/開発者のサイト/);
+    await expect(main.locator('a[href="https://www.amazon.co.jp/hz/wishlist/ls/KF9GONGN9M1K"]')).toHaveText(/ほしいものリスト/);
+    await expect(main.locator('a[href="https://github.com/yykuso/searoute/"]')).toBeVisible();
+    await expect(main.locator('a[href="https://github.com/yykuso/searoute-pmtiles"]')).toBeVisible();
+    await expect(main.locator('#site-build-number')).toHaveText(/^(local|[0-9a-f]{7})$/);
+    await expect(main.locator('a[href="./style/LICENSE-maptiler-basic.md"]')).toHaveText('ライセンス全文');
+    await expect(main.getByRole('link', { name: 'プライバシーポリシーを読む' })).toHaveAttribute('href', '/privacy');
 });
 
 test('レイヤー項目をオフにすると通常の文字ウェイトへ戻る', async ({ page }) => {

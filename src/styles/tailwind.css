@@ -12,14 +12,20 @@ html:has(.route-list-page, .route-detail-page, .privacy-page, .about-page) {
     overscroll-behavior-y: none;
 }
 
+/* 共通ヘッダー（SiteHeader）の高さと背景。地図画面でも使うので全ページ共通にする（地図の配置は public/css/common.css） */
+:root {
+    --rl-header-h: 3.25rem;
+    /* favicon の明るい側の青に合わせる（白文字は太字にして読みやすくする） */
+    --rl-header-bg: #20a3e7;
+}
+
 @layer components {
     /* 航路詳細ページ（/route/<id>/）も共通ヘッダー・配色に同じ変数を使う */
     .route-list-page,
     .route-detail-page,
     .privacy-page,
     .about-page {
-        /* 固定（sticky）要素の高さ。検索バー・h2・thead の top はこれを積んで決める */
-        --rl-header-h: 3.25rem;
+        /* 固定（sticky）要素の高さ。検索バー・h2・thead の top はヘッダーの高さ（:root の --rl-header-h）にこれを積んで決める */
         --rl-search-h: 3.5rem;
         --rl-h2-h: 2.5rem;
         /* ベースカラー。航路マップの海の色に合わせる（ヘッダー・表見出し） */
@@ -28,8 +34,6 @@ html:has(.route-list-page, .route-detail-page, .privacy-page, .about-page) {
         --rl-sea-tint: #eef5fc;
         --rl-sea-deep: #6f9fd0;
         --rl-sea-ink: #1f4e79;
-        /* ヘッダーの背景。favicon の明るい側の青に合わせる（白文字は太字にして読みやすくする） */
-        --rl-header-bg: #20a3e7;
         --rl-season-bg: #fffacd;
         --rl-season-bar: var(--color-yellow-500);
         --rl-suspend-bg: #f8d7da;

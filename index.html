@@ -10,7 +10,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./img/apple-touch-icon.png" />
 
   <link rel="manifest" href="./manifest.json">
-  <meta name="theme-color" content="#3c92cf">
+  <meta name="theme-color" content="#20a3e7">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <meta name="apple-mobile-web-app-title" content="航路マップ">
@@ -93,11 +93,25 @@
 
   <!-- searoute:icon-css（ビルド時に src/styles/icons.css をインライン展開。Font Awesome のアイコンはインライン SVG） -->
   <style>
-    /* MapLibre コントロールの初期位置を確保して CLS を防止 */
-    .maplibregl-ctrl-top-left,
-    .maplibregl-ctrl-top-right {
-      top: env(safe-area-inset-top);
+    /* 共通ヘッダーと地図の初期位置を確保して CLS を防止（非同期の Tailwind・common.css より前に効かせる。値は SiteHeader と common.css の #map に合わせる） */
+    .site-header-map {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      box-sizing: content-box;
+      height: 3.25rem;
+      padding-top: env(safe-area-inset-top);
+      background-color: #20a3e7;
     }
+    #map {
+      position: absolute;
+      top: calc(3.25rem + env(safe-area-inset-top));
+      right: 0;
+      bottom: 0;
+      left: 0;
+    }
+    /* MapLibre コントロールの初期位置を確保して CLS を防止 */
     .maplibregl-ctrl-bottom-left,
     .maplibregl-ctrl-bottom-right {
       padding-bottom: env(safe-area-inset-bottom);
@@ -109,21 +123,6 @@
     .maplibregl-ctrl-top-right,
     .maplibregl-ctrl-bottom-right {
       right: env(safe-area-inset-right);
-    }
-    /* iOS のホーム画面アプリ（PWA）は、画面最上部に固定要素が無いとステータスバー下へ自動でぼかしを重ねる。
-       WebKit の「上端に固定ヘッダーがある」判定を満たす見えないダミー要素を置いてぼかしを止める。
-       opacity:0 や transparent は判定から外れるため、背景色を指定した上で background-clip:text で描画を消す */
-    .top-edge-guard {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: max(env(safe-area-inset-top), 11px);
-      background-color: #ffffff;
-      -webkit-background-clip: text;
-      background-clip: text;
-      z-index: 10001;
-      pointer-events: none;
     }
     /* ジオコーダーの幅を事前確保 */
     .maplibregl-ctrl-geocoder {
@@ -206,7 +205,6 @@
     </div>
   </noscript>
   <!-- 画面は React（src/entrypoints/main-map.tsx）が描画する -->
-  <div class="top-edge-guard" aria-hidden="true"></div>
   <div id="app"></div>
   <script type="module" src="./src/entrypoints/main-map.tsx"></script>
 </body>

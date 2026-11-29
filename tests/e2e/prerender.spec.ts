@@ -25,9 +25,8 @@ test.describe('JavaScript 無効でもプリレンダリングした静的コン
         await expect(page.getByRole('heading', { level: 1, name: 'おでかけ航路マップ' })).toBeVisible();
         // head にはスタイルシートの noscript 代替もあるので、本文の警告だけを数える
         await expect(page.locator('body noscript')).toHaveCount(1);
-        // 旧版と同じく、モーダル・ドロワーは DOM にあり初期状態は非表示
-        await expect(page.locator('#info-window h2.heading-tag')).toHaveText(['サイト情報', '開発者について']);
-        await expect(page.locator('#info-window')).toBeHidden();
+        // 旧版と同じく、モーダル・ドロワーは DOM にあり初期状態は非表示（サイト情報はモーダルではなく /about ページ）
+        await expect(page.locator('#info-window')).toHaveCount(0);
         await expect(page.locator('#privacy-policy-window h3')).toHaveText([
             'Cookieの利用について',
             'Googleアナリティクス',
@@ -36,7 +35,6 @@ test.describe('JavaScript 無効でもプリレンダリングした静的コン
             '運営者・お問い合わせ',
             '改定',
         ]);
-        await expect(page.locator('#site-build-number')).toHaveText(/^(local|[0-9a-f]{7})$/);
         await expect(page.locator('#detail-drawer-title')).toHaveText('詳細情報');
         await expect(page.locator('#cookie-banner')).toContainText('このバナーを閉じると、Cookieの利用に同意いただいたものとみなします。');
     });
@@ -54,8 +52,11 @@ test.describe('JavaScript 無効でもプリレンダリングした静的コン
 
 test('配信される HTML にプリレンダリング結果とビルド番号が含まれる', async ({ request }) => {
     const indexHtml = await (await request.get('/index.html')).text();
-    expect(indexHtml).toContain('<h1>おでかけ航路マップ</h1>');
-    expect(indexHtml).toMatch(/<span id="site-build-number">(local|[0-9a-f]{7})<\/span>/);
+    // サイト名の h1 は共通ヘッダーの中（アイコンとリンクを含む）
+    expect(indexHtml).toMatch(/<h1[^>]*>.*おでかけ航路マップ.*<\/h1>/);
+    // ビルド番号はサイト情報ページ（/about）に出す
+    const aboutHtml = await (await request.get('/about.html')).text();
+    expect(aboutHtml).toMatch(/<span id="site-build-number">(local|[0-9a-f]{7})<\/span>/);
     expect(indexHtml).toContain('id="privacy-policy-window"');
     const routeListHtml = await (await request.get('/routeList.html')).text();
     // h1 には Tailwind のクラスが付くので、属性を問わず見出しの文言で確かめる
@@ -82,9 +83,8 @@ test('ハイドレーションでエラー・警告が出ない（地図ペー�
     await page.goto('/index.html');
     await expect(page.locator('#layers-control')).toBeVisible({ timeout: 30_000 });
     // ハイドレーション後に操作できる
-    await page.locator('#hamburger-control').hover();
-    await page.getByRole('link', { name: 'サイト情報' }).click();
-    await expect(page.locator('#info-window')).toBeVisible();
+    await page.locator('#privacy-policy-open-btn').click();
+    await expect(page.getByRole('dialog', { name: 'プライバシーポリシー' })).toBeVisible();
     expect(errors).toEqual([]);
 });
 
