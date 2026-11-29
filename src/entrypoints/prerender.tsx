@@ -25,6 +25,7 @@ import type { MapPageServices } from '../presentation/map/mapPageServices';
 import { RouteDetailPage } from '../presentation/routeDetail/RouteDetailPage';
 import { RouteListPage } from '../presentation/routeList/RouteListPage';
 import { StaticCookieBanner } from '../presentation/common/StaticCookieBanner';
+import { AboutPage } from '../presentation/about/AboutPage';
 import { PrivacyPolicyPage } from '../presentation/privacy/PrivacyPolicyPage';
 import { ROUTE_LIST_TABLE_CONFIGS } from './routeListServices';
 
@@ -99,6 +100,7 @@ export function renderPages(buildNumber: string, routeTables: RouteTableState[] 
         'index.html': { app: renderMapPage(buildNumber) },
         'routeList.html': routeList,
         'privacy.html': { app: renderToString(<PrivacyPolicyPage />), bodyEnd: withCookieBanner() },
+        'about.html': { app: renderToString(<AboutPage buildNumber={buildNumber} />), bodyEnd: withCookieBanner() },
     };
 }
 
@@ -114,12 +116,17 @@ export function loadPrerenderRouteTables(): Promise<RouteTableState[]> {
 export function renderRouteDetailPages(records: RoutePageRecord[]): Array<{ fileName: string; page: PrerenderedPage }> {
     return records.map((record) => ({
         fileName: `route/${encodeURIComponent(record.routeId)}/index.html`,
-        page: {
-            app: renderToString(<RouteDetailPage record={record} related={getRelatedRoutes(record, records)} />),
-            head: buildRouteDetailHead(record, SITE_URL),
-            bodyEnd: withCookieBanner(),
-        },
+        page: renderRouteDetailPage(record, records),
     }));
+}
+
+/** 航路詳細ページ 1 件（開発サーバーは開いたページだけをこれで描画する。vite.config.ts） */
+export function renderRouteDetailPage(record: RoutePageRecord, records: RoutePageRecord[]): PrerenderedPage {
+    return {
+        app: renderToString(<RouteDetailPage record={record} related={getRelatedRoutes(record, records)} />),
+        head: buildRouteDetailHead(record, SITE_URL),
+        bodyEnd: withCookieBanner(),
+    };
 }
 
 /** ビルド時に航路詳細ページのデータ（routePages.json）を取得する（失敗・routeId 重複は reject。取得元の切り替えは vite.config.ts） */

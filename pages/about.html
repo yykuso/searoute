@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="/img/favicon.ico" />
+  <link rel="icon" type="image/svg+xml" href="/img/icon.svg" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16x16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png" />
+
+  <meta name="theme-color" content="#20a3e7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="email=no,telephone=no,address=no">
+
+  <title>サイト情報 | おでかけ航路マップ</title>
+  <meta name="description" content="おでかけ航路マップのサイト情報。サイトの目的、掲載している航路の範囲、地図スタイルのライセンス、運営者・お問い合わせ先、免責事項について。" />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="https://searoute.info/about" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      { "@type": "ListItem", "position": 1, "name": "おでかけ航路マップ", "item": "https://searoute.info/" },
+      { "@type": "ListItem", "position": 2, "name": "サイト情報", "item": "https://searoute.info/about" }
+    ]
+  }
+  </script>
+
+  <!-- searoute:icon-css（ビルド時に src/styles/icons.css をインライン展開。Font Awesome のアイコンはインライン SVG） -->
+  <!-- searoute:cookie-banner-head（ビルド時に Cookie バナーの表示判定のインライン CSS・スクリプトを差し込む） -->
+  <!-- searoute:entry-css（ビルド時に Tailwind の CSS をここへ非同期読み込みで配置） -->
+
+</head>
+<body>
+  <!-- 画面はビルド時にプリレンダリングする（src/presentation/about/AboutPage.tsx） -->
+  <div id="app"></div>
+  <script type="module" src="/src/entrypoints/main-about.tsx"></script>
+</body>
+
+</html>

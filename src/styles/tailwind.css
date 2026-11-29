@@ -1,19 +1,35 @@
 @import "tailwindcss" source(none);
 
-@source "../../*.html";
+@source "../../pages/*.html";
 @source "..";
 
 /*
  * 航路一覧（routeList.html）専用。すべて .route-list-page の中だけに効くようにして、地図画面には影響させない。
  * 表・カードのように、セル（td）へ JSX でクラスを付けにくいものだけをここに書く（それ以外は RouteListPage.tsx のユーティリティ）。
  */
+/*
+ * スマホで一番上から下に引っ張ったとき、固定ヘッダーごとページがずれないようにする（地図画面は common.css で指定済み）
+ * html の背景は白のまま。青にすると iOS Safari で高速スクロール時やフッターの下まで青く見える。
+ * iOS Safari で URL バーが伸び縮みする一瞬、ヘッダーの上に白い帯が見えるのは受け入れている（SiteHeader のコメント参照）
+ */
+html:has(.route-list-page, .route-detail-page, .privacy-page, .about-page) {
+    overscroll-behavior-y: none;
+}
+
+/* 共通ヘッダー（SiteHeader）の高さと背景。地図画面でも使うので全ページ共通にする（地図の配置は public/css/common.css） */
+:root {
+    --rl-header-h: 3rem;
+    /* favicon の明るい側の青に合わせる（白文字は太字にして読みやすくする） */
+    --rl-header-bg: #20a3e7;
+}
+
 @layer components {
     /* 航路詳細ページ（/route/<id>/）も共通ヘッダー・配色に同じ変数を使う */
     .route-list-page,
     .route-detail-page,
-    .privacy-page {
-        /* 固定（sticky）要素の高さ。検索バー・h2・thead の top はこれを積んで決める */
-        --rl-header-h: 3.25rem;
+    .privacy-page,
+    .about-page {
+        /* 固定（sticky）要素の高さ。検索バー・h2・thead の top はヘッダーの高さ（:root の --rl-header-h）にこれを積んで決める */
         --rl-search-h: 3.5rem;
         --rl-h2-h: 2.5rem;
         /* ベースカラー。航路マップの海の色に合わせる（ヘッダー・表見出し） */
@@ -184,11 +200,16 @@
             padding: 0.125rem 0;
             border: 0;
         }
+        /* 項目名の幅だけ字下げし、値が折り返しても 2 行目以降が値の先頭にそろうようにする（ぶら下げインデント） */
+        .route-list-page td[data-label] {
+            padding-left: 3.875rem;
+        }
         .route-list-page td[data-label]::before {
             content: attr(data-label);
             display: inline-block;
-            min-width: 4.5em;
+            width: 3.375rem;
             margin-right: 0.5rem;
+            margin-left: -3.875rem;
             color: var(--color-slate-500);
             font-size: 0.75rem;
         }
@@ -241,7 +262,8 @@
             text-align: right;
         }
         .route-list-page td[data-column="routeId"]::before {
-            min-width: 0;
+            width: auto;
+            margin-left: 0;
             margin-right: 0.25rem;
             font-size: inherit;
         }

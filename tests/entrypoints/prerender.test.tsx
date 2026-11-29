@@ -48,33 +48,53 @@ function collect(document: Document) {
 }
 
 describe('プリレンダリング結果は旧版の静的 body と同等', () => {
-    it('index.html: 同じ ID・見出し・リンク・ボタン・テキストを持つ（ビルド番号以外）', () => {
-        const legacy = collect(normalizeLegacyLinks(legacyBody('index.html')));
-        const current = collect(prerendered('index.html'));
+    it('index.html: 同じ ID・見出し・リンク・ボタン・テキストを持つ（共通ヘッダーに置き換えた h1 とサイト情報モーダルを除く）', () => {
+        const legacyDocument = normalizeLegacyLinks(legacyBody('index.html'));
+        // サイト名の h1 は共通ヘッダーへ移し、サイト情報モーダルは /about ページに置き換えた
+        legacyDocument.querySelector('h1')?.remove();
+        legacyDocument.getElementById('info-window')?.remove();
+        const currentDocument = prerendered('index.html');
+        currentDocument.querySelector('header')?.remove();
+        const legacy = collect(legacyDocument);
+        const current = collect(currentDocument);
 
         expect(current.ids).toEqual(legacy.ids);
         expect(current.headings).toEqual(legacy.headings);
         expect(current.links).toEqual(legacy.links);
         expect(current.buttons).toEqual(legacy.buttons);
-        expect(current.text).toBe(legacy.text.replace('(local)', `(${BUILD_NUMBER})`));
+        expect(current.text).toBe(legacy.text);
+    });
+
+    it('index.html: 共通ヘッダー（サイト名の h1・マップを現在地にしたナビ）を持ち、ハンバーガーメニューとサイト情報モーダルは無い', () => {
+        const current = prerendered('index.html');
+        expect(current.querySelector('header h1')?.textContent).toBe('おでかけ航路マップ');
+        expect(current.querySelectorAll('h1')).toHaveLength(1);
+        const links = [...current.querySelectorAll('header nav a')];
+        expect(links.map((element) => element.getAttribute('href'))).toEqual(['./', './routeList', './about']);
+        expect(current.querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe('./');
+        expect(current.getElementById('info-window')).toBeNull();
+        expect(current.getElementById('hamburger-control')).toBeNull();
     });
 
     it('index.html: 主要要素の属性（クラス・ARIA・初期非表示）を保つ', () => {
         const legacy = legacyBody('index.html');
         const current = prerendered('index.html');
-        for (const id of ['info-window', 'privacy-policy-window', 'detail-drawer', 'detail-drawer-content', 'context-menu', 'cookie-banner', 'detail-drawer-title', 'sidebar-grip']) {
+        for (const id of ['privacy-policy-window', 'detail-drawer', 'detail-drawer-content', 'context-menu', 'cookie-banner', 'detail-drawer-title', 'sidebar-grip']) {
             const before = legacy.getElementById(id) as HTMLElement;
             const after = current.getElementById(id) as HTMLElement;
-            expect(after.className, id).toBe(before.className);
+            // 詳細ドロワー（PC の左サイドバー）は上端を共通ヘッダーの下にずらした
+            const expectedClassName = id === 'detail-drawer'
+                ? before.className.replace('md:top-0 ', 'md:top-[calc(var(--rl-header-h)+env(safe-area-inset-top))] ')
+                : before.className;
+            expect(after.className, id).toBe(expectedClassName);
             for (const attribute of ['role', 'aria-label', 'aria-modal', 'aria-labelledby', 'tabindex']) {
                 expect(after.getAttribute(attribute), `${id} ${attribute}`).toBe(before.getAttribute(attribute));
             }
         }
         // 初期状態で非表示のもの（Cookie バナーは head のスクリプトと CSS で表示を決める）
-        for (const id of ['info-window', 'privacy-policy-window', 'detail-drawer', 'context-menu']) {
+        for (const id of ['privacy-policy-window', 'detail-drawer', 'context-menu']) {
             expect((current.getElementById(id) as HTMLElement).style.display, id).toBe('none');
         }
-        expect(current.getElementById('site-build-number')?.textContent).toBe(BUILD_NUMBER);
     });
 
     it('routeList.html: ヘッダー・検索 UI・説明文・テーブル見出しが同じ（SEO 用に変えた h1 と導入文を除く）', () => {
@@ -88,8 +108,17 @@ describe('プリレンダリング結果は旧版の静的 body と同等', () =
         // 表へのジャンプ用チップ・凡例・h2 の id も新設なので、旧版との比較では取り除く
         seoDocument.querySelectorAll('nav[aria-label="航路の種類"], .route-legend').forEach((element) => element.remove());
         seoDocument.querySelectorAll('h2[id]').forEach((heading) => heading.removeAttribute('id'));
-        // プライバシーポリシーへのリンクを置いたフッターも新設
+        // プライバシーポリシーへのリンクを置いたフッター・パンくずリストも新設
         seoDocument.querySelector('footer')?.remove();
+        seoDocument.querySelector('nav[aria-label="パンくずリスト"]')?.remove();
+        // ヘッダーのサイト名（favicon 付き）はマップへのリンクにしたので、旧版と同じ文字だけの形に戻す
+        const siteTitleLink = seoDocument.querySelector('header p a');
+        siteTitleLink?.replaceWith(siteTitleLink.textContent ?? '');
+        // ヘッダーのサイト情報（/about）へのリンクも新設
+        seoDocument.querySelector('header nav a[href$="about"]')?.closest('li')?.remove();
+        // ヘッダーのボタンのラベルは短くした（旧版は「航路一覧」）
+        const routeListLabel = seoDocument.querySelector('header nav a[href$="routeList"] span');
+        if (routeListLabel) routeListLabel.textContent = '航路一覧';
         const h1 = seoDocument.querySelector('h1');
         if (h1) h1.textContent = '航路一覧';
         const current = collect(seoDocument);
@@ -177,7 +206,7 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
     it('地図以外のページの body 末尾に、/privacy へリンクする Cookie バナーを置く（地図ページは React のバナーなので付けない）', () => {
         const pages = renderPages(BUILD_NUMBER);
         expect(pages['index.html'].bodyEnd).toBeUndefined();
-        for (const fileName of ['routeList.html', 'privacy.html']) {
+        for (const fileName of ['routeList.html', 'privacy.html', 'about.html']) {
             const banner = bannerOf(pages[fileName].bodyEnd);
             expect(banner?.textContent, fileName).toContain('このバナーを閉じると、Cookieの利用に同意いただいたものとみなします。');
             expect(banner?.querySelector('a')?.getAttribute('href'), fileName).toBe('/privacy');
@@ -196,6 +225,38 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
             '運営者・お問い合わせ',
             '改定',
         ]);
+    });
+
+    it('about.html: h1・地図画面のモーダルと同じ見出し・ヘッダーの現在地・プライバシーポリシーへのリンクを持つ', () => {
+        const page = renderPages(BUILD_NUMBER)['about.html'];
+        const document = new JSDOM(`<!DOCTYPE html><body>${page.app}</body>`).window.document;
+        expect(document.querySelector('h1')?.textContent).toBe('サイト情報');
+        expect(document.querySelector('h2')?.textContent).toBe('開発者について');
+        expect([...document.querySelectorAll('h3')].map((heading) => heading.textContent)).toEqual([
+            '掲載データについて',
+            'GitHubリポジトリ',
+            '地図スタイル',
+            'プライバシーポリシー',
+            '運営者・お問い合わせ',
+            '免責事項',
+        ]);
+        expect(document.querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe('/about');
+        expect(document.querySelector('main a[href="/privacy"]')?.textContent).toContain('プライバシーポリシーを読む');
+        expect(document.getElementById('site-build-number')?.textContent).toBe(BUILD_NUMBER);
+    });
+});
+
+describe('パンくずリスト', () => {
+    it.each([
+        ['routeList.html', '航路一覧'],
+        ['privacy.html', 'プライバシーポリシー'],
+        ['about.html', 'サイト情報'],
+    ])('%s: トップへのリンクと現在のページ名を持つ（地図画面には付けない）', (fileName, current) => {
+        const document = prerendered(fileName);
+        const nav = document.querySelector('nav[aria-label="パンくずリスト"]');
+        expect([...(nav?.querySelectorAll('a') ?? [])].map((element) => element.getAttribute('href'))).toEqual(['/']);
+        expect(nav?.querySelector('[aria-current="page"]')?.textContent).toBe(current);
+        expect(prerendered('index.html').querySelector('nav[aria-label="パンくずリスト"]')).toBeNull();
     });
 });
 

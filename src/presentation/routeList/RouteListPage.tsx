@@ -11,6 +11,7 @@ import { buildRouteDetailPath } from '../../domain/routePage';
 import type { RouteColumn, RouteRow } from '../../domain/route';
 import { useViewModelState } from '../hooks/useViewModelState';
 import { SiteFooter } from '../common/SiteFooter';
+import { Breadcrumbs } from '../common/Breadcrumbs';
 import { SiteHeader } from '../common/SiteHeader';
 import { CONTACT_FORM_URL } from '../common/siteInfo';
 
@@ -193,8 +194,9 @@ export function RouteListPage({ viewModel }: {
     return (
         <div className="route-list-page min-h-screen bg-white text-sm text-slate-800">
             <SiteHeader rootHref="./" current="routeList" />
-            <div className="mx-auto max-w-[1200px] px-3 pb-8">
-                <h1 className="mt-4 mb-2 text-xl font-bold sm:text-2xl">フェリー・旅客船 航路一覧</h1>
+            <div className="mx-auto max-w-300 px-3 pb-8">
+                <div className="pt-3"><Breadcrumbs trail={[]} current="航路一覧" /></div>
+                <h1 className="mt-0 mb-2 text-xl font-bold sm:text-2xl">フェリー・旅客船 航路一覧</h1>
                 <p className="route-list-intro mb-3 max-w-3xl leading-relaxed text-slate-600">
                     {ROUTE_LIST_INTRO}
                     {routeCountText(state.tables)}
