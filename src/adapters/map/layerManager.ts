@@ -23,7 +23,16 @@ interface RasterLayerConfig {
     paint?: Record<string, unknown>;
 }
 
-const THUNDERFOREST_API_KEY = 'e2a13af0ede642faa4f3e766cc345f72';
+// API キーはビルド時の環境変数から読む（README の「デプロイ」参照）
+const THUNDERFOREST_API_KEY = import.meta.env.VITE_THUNDERFOREST_API_KEY ?? '';
+// ArcGIS Location Platform の API キー（リファラー制限をかけて発行する）
+const ARCGIS_API_KEY = import.meta.env.VITE_ARCGIS_API_KEY ?? '';
+
+/**
+ * OpenStreetMap の帰属表示。地図の customAttribution に常に入れ、各ラスターの帰属表示には含めない。
+ * tile.openstreetmap.jp の TileJSON と完全に同じ文字列にしておくと、MapLibre が部分文字列として重複を除く。
+ */
+export const OSM_ATTRIBUTION = '<a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>';
 
 const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
     [mapStyle.OTM_MAP]: {
@@ -33,7 +42,7 @@ const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
             'https://b.tile.opentopomap.org/{z}/{x}/{y}.png',
             'https://c.tile.opentopomap.org/{z}/{x}/{y}.png',
         ],
-        attribution: "<a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>&copy; OpenStreetMap contributors</a> <a href='https://opentopomap.org/' target='_blank' rel='noopener noreferrer'>&copy; OpenTopoMap</a>",
+        attribution: "SRTM | <a href='https://opentopomap.org/' target='_blank' rel='noopener noreferrer'>&copy; OpenTopoMap</a> (<a href='https://creativecommons.org/licenses/by-sa/3.0/' target='_blank' rel='noopener noreferrer'>CC-BY-SA</a>)",
         minzoom: 2,
         maxzoom: 18,
     },
@@ -44,14 +53,14 @@ const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
             `https://b.tile.thunderforest.com/transport/{z}/{x}/{y}.png?apikey=${THUNDERFOREST_API_KEY}`,
             `https://c.tile.thunderforest.com/transport/{z}/{x}/{y}.png?apikey=${THUNDERFOREST_API_KEY}`,
         ],
-        attribution: "<a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>&copy; OpenStreetMap contributors</a> <a href='https://thunderforest.com' target='_blank' rel='noopener noreferrer'>&copy; Thunderforest</a>",
+        attribution: "<a href='https://thunderforest.com' target='_blank' rel='noopener noreferrer'>&copy; Thunderforest</a>",
         minzoom: 2,
         maxzoom: 19,
     },
     [mapStyle.ESRI_PHOTO_MAP]: {
         id: 'tile_esriimagery',
-        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-        attribution: "&copy; <a href='https://www.esri.com/'>Esri</a>",
+        tiles: [`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=${ARCGIS_API_KEY}`],
+        attribution: "Powered by <a href='https://www.esri.com/' target='_blank' rel='noopener noreferrer'>Esri</a> | Esri, Maxar, Earthstar Geographics, and the GIS User Community",
         minzoom: 2,
         maxzoom: 19,
         paint: { 'raster-opacity': 0.6 },
@@ -59,18 +68,14 @@ const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
     [mapStyle.OPEN_SEA_MAP]: {
         id: 'tile_openseamap',
         tiles: ['https://tiles.openseamap.org/seamark/{z}/{x}/{y}.png'],
-        attribution: "<a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>&copy; OpenStreetMap contributors</a> <a href='https://www.openseamap.org' target='_blank' rel='noopener noreferrer'>&copy; OpenSeaMap</a>",
+        attribution: "<a href='https://www.openseamap.org' target='_blank' rel='noopener noreferrer'>&copy; OpenSeaMap</a>",
         minzoom: 2,
         maxzoom: 18,
     },
     [mapStyle.RAILWAY_MAP]: {
         id: 'tile_railwaymap',
-        tiles: [
-            'https://a.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',
-            'https://b.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',
-            'https://c.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',
-        ],
-        attribution: "<a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>&copy; OpenStreetMap contributors</a> <a href='https://www.OpenRailwayMap.org' target='_blank' rel='noopener noreferrer'>&copy; OpenRailwayMap</a>",
+        tiles: ['https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png'],
+        attribution: "<a href='https://www.OpenRailwayMap.org' target='_blank' rel='noopener noreferrer'>&copy; OpenRailwayMap</a>",
         minzoom: 2,
         maxzoom: 19,
     },
@@ -85,7 +90,8 @@ const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
     [mapStyle.GSI_RELIEF_MAP]: {
         id: 'tile_gsi_relief',
         tiles: ['https://cyberjapandata.gsi.go.jp/xyz/relief/{z}/{x}/{y}.png'],
-        attribution: "<a href='https://maps.gsi.go.jp/development/ichiran.html' target='_blank' rel='noopener noreferrer'>国土地理院</a>",
+        // 地理院タイル一覧の指定により、海域部の出典も明示する
+        attribution: "<a href='https://maps.gsi.go.jp/development/ichiran.html' target='_blank' rel='noopener noreferrer'>国土地理院</a>（海域部は海上保安庁海洋情報部の資料を使用して作成）",
         minzoom: 5,
         maxzoom: 15,
         paint: { 'raster-opacity': 0.7 },

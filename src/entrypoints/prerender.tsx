@@ -9,6 +9,7 @@ import { createRouteListRepository } from '../adapters/data/routeListRepository'
 import { assertRouteListHasDetailPages, buildLlmsFullText, buildRouteListJsonLd } from '../application/routeListPublication';
 import { buildRouteDetailHead } from '../application/routeDetailPublication';
 import { serializeRouteListSnapshot } from '../application/routeListSnapshot';
+import { buildSitemapXml } from '../application/sitemap';
 import { loadRouteListTables } from '../application/useCases/loadRouteListTables';
 import { ROUTE_DATA_BASE_URL } from '../config/routeData';
 import { getRelatedRoutes, normalizeRoutePages } from '../domain/routePage';
@@ -23,7 +24,11 @@ import { MapServicesProvider } from '../presentation/map/mapPageServices';
 import type { MapPageServices } from '../presentation/map/mapPageServices';
 import { RouteDetailPage } from '../presentation/routeDetail/RouteDetailPage';
 import { RouteListPage } from '../presentation/routeList/RouteListPage';
+import { StaticCookieBanner } from '../presentation/common/StaticCookieBanner';
+import { PrivacyPolicyPage } from '../presentation/privacy/PrivacyPolicyPage';
 import { ROUTE_LIST_TABLE_CONFIGS } from './routeListServices';
+
+export { buildSitemapXml };
 
 const FETCH_TIMEOUT_MS = 30_000;
 export const SITE_URL = 'https://searoute.info';
@@ -72,6 +77,16 @@ export { assertRouteListHasDetailPages, buildLlmsFullText, normalizeRoutePages }
 
 export type PrerenderedPage = { app: string; head?: string; bodyEnd?: string };
 
+/** 地図以外のページの body 末尾に置く Cookie バナー（React ではハイドレーションしない） */
+function renderStaticCookieBanner(): string {
+    return renderToString(<StaticCookieBanner />);
+}
+
+/** 本文の後ろに Cookie バナーを足す（本文の bodyEnd があればその後ろ） */
+function withCookieBanner(bodyEnd?: string): string {
+    return [bodyEnd, renderStaticCookieBanner()].filter(Boolean).join('\n');
+}
+
 /** ページごとのプリレンダリング結果（キーはビルド成果物の HTML ファイル名） */
 export function renderPages(buildNumber: string, routeTables: RouteTableState[] = []): Record<string, PrerenderedPage> {
     const routeList: PrerenderedPage = { app: renderRouteListPage(routeTables) };
@@ -79,9 +94,11 @@ export function renderPages(buildNumber: string, routeTables: RouteTableState[] 
         routeList.head = buildRouteListJsonLd(routeTables, SITE_URL);
         routeList.bodyEnd = serializeRouteListSnapshot(routeTables);
     }
+    routeList.bodyEnd = withCookieBanner(routeList.bodyEnd);
     return {
         'index.html': { app: renderMapPage(buildNumber) },
         'routeList.html': routeList,
+        'privacy.html': { app: renderToString(<PrivacyPolicyPage />), bodyEnd: withCookieBanner() },
     };
 }
 
@@ -100,6 +117,7 @@ export function renderRouteDetailPages(records: RoutePageRecord[]): Array<{ file
         page: {
             app: renderToString(<RouteDetailPage record={record} related={getRelatedRoutes(record, records)} />),
             head: buildRouteDetailHead(record, SITE_URL),
+            bodyEnd: withCookieBanner(),
         },
     }));
 }

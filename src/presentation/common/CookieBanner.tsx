@@ -8,6 +8,7 @@
  */
 import { useState } from 'react';
 import { useModalController } from './ModalContext';
+import { COOKIE_BANNER_ATTRIBUTE } from './cookieBannerBinding';
 
 export interface CookieConsentPort {
     hasConsent(): boolean;
@@ -15,7 +16,7 @@ export interface CookieConsentPort {
     accept(): void;
 }
 
-export const COOKIE_BANNER_ATTRIBUTE = 'data-cookie-banner';
+export { COOKIE_BANNER_ATTRIBUTE };
 
 export function CookieBanner({ consent }: { consent: CookieConsentPort }) {
     const modals = useModalController();
@@ -31,8 +32,8 @@ export function CookieBanner({ consent }: { consent: CookieConsentPort }) {
         <div id="cookie-banner" className="cookie-banner" style={closed ? { display: 'none' } : undefined} role="note" aria-label="Cookieの利用について">
             <div className="cookie-banner__body">
                 <p className="cookie-banner__text">
-                    当サイトはCookieを使用しております。Cookieの設定はいつでもご利用のブラウザの設定によりご変更いただけます。このサイトを利用することにより、Cookieの利用について同意いただいたものとみなします。
-                    当サイトの使用するCookieについては、<button type="button" id="privacy-policy-open-btn" className="cookie-banner__link-btn" onClick={(event) => modals.open('privacy', { trigger: event.currentTarget, focusCloseButton: true })}>プライバシーポリシー</button>をご確認ください。
+                    当サイトは、表示設定の保存とアクセス解析のためにCookieを使用しています。このバナーを閉じると、Cookieの利用に同意いただいたものとみなします。Cookieはブラウザの設定で無効にできます。
+                    詳しくは<button type="button" id="privacy-policy-open-btn" className="cookie-banner__link-btn" onClick={(event) => modals.open('privacy', { trigger: event.currentTarget, focusCloseButton: true })}>プライバシーポリシー</button>をご確認ください。
                 </p>
                 <button id="cookie-close-btn" className="cookie-banner__close" aria-label="閉じる" onClick={close}>&times;</button>
             </div>

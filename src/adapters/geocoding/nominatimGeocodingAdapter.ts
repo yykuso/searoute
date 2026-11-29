@@ -4,9 +4,38 @@
 import type { GeocoderFeature, GeocodingService } from '../../application/ports';
 import type { FetchLike } from '../http/fetchWithRetry';
 
+/** Nominatim へのリクエストを順番に、間隔をあけて実行する関数 */
+export type RequestThrottle = <T>(task: () => Promise<T>) => Promise<T>;
+
 export interface GeocodingOptions {
     fetchImpl?: FetchLike;
+    throttle?: RequestThrottle;
 }
+
+/**
+ * リクエストを1本ずつ、開始の間隔を intervalMs 以上あけて実行する
+ * （Nominatim の利用規約: 最大 1 リクエスト/秒）
+ */
+export function createRequestThrottle(intervalMs: number): RequestThrottle {
+    let queue: Promise<unknown> = Promise.resolve();
+    let lastStartedAt = -Infinity;
+
+    return <T>(task: () => Promise<T>): Promise<T> => {
+        const run = queue.catch(() => {}).then(async () => {
+            const wait = lastStartedAt + intervalMs - Date.now();
+            if (wait > 0) {
+                await new Promise((resolve) => setTimeout(resolve, wait));
+            }
+            lastStartedAt = Date.now();
+            return task();
+        });
+        queue = run;
+        return run;
+    };
+}
+
+// 検索と逆ジオコーディングで共有する（どちらも同じ Nominatim の上限にかかる）
+const nominatimThrottle = createRequestThrottle(1000);
 
 interface NominatimFeature {
     bbox: [number, number, number, number];
@@ -18,12 +47,12 @@ interface NominatimFeature {
  */
 export async function forwardGeocode(
     query: string,
-    { fetchImpl = globalThis.fetch }: GeocodingOptions = {},
+    { fetchImpl = globalThis.fetch, throttle = nominatimThrottle }: GeocodingOptions = {},
 ): Promise<{ features: GeocoderFeature[] }> {
     const features: GeocoderFeature[] = [];
     try {
-        const request = `https://nominatim.openstreetmap.org/search?q=${query}&format=geojson&polygon_geojson=1&addressdetails=1`;
-        const response = await fetchImpl(request);
+        const request = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=geojson&polygon_geojson=1&addressdetails=1`;
+        const response = await throttle(() => fetchImpl(request));
         const geojson = await response.json() as { features: NominatimFeature[] };
         for (const feature of geojson.features) {
             const center: [number, number] = [
@@ -56,10 +85,10 @@ export async function forwardGeocode(
 export async function reverseGeocode(
     lat: number | string,
     lng: number | string,
-    { fetchImpl = globalThis.fetch }: GeocodingOptions = {},
+    { fetchImpl = globalThis.fetch, throttle = nominatimThrottle }: GeocodingOptions = {},
 ): Promise<string> {
     try {
-        const response = await fetchImpl(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=ja`);
+        const response = await throttle(() => fetchImpl(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=ja`));
         const data = await response.json() as { display_name?: string };
         let addr = data.display_name || '住所情報なし';
         if (addr && addr !== '住所情報なし') {

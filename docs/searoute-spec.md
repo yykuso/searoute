@@ -17,6 +17,7 @@
 
 - マップ画面: index.html
 - 航路一覧画面: routeList.html
+- プライバシーポリシーページ: privacy.html
 - PWA 関連: public/manifest.json, public/service-worker.js
 - データ表示ロジック: src 配下の React + TypeScript モジュール群
 - 航路データ: `https://pmtiles.searoute.info/` から配信する PMTiles と JSON
@@ -110,6 +111,25 @@
 - 航路情報（事業者・航路名・船名・運航情報・公式サイトなど）と寄港地
 - 埋め込み地図（初回描画後に遅延読み込み。MapLibre と既存の pmtiles を routeId で絞って描画し、範囲は bbox（無ければ寄港地）に合わせる）
 - 地図ページ・一覧ページへのリンク
+
+### 4.4 プライバシーポリシーページ
+
+`/privacy` の静的ページ。本文は地図画面のプライバシーポリシーモーダルと共用する（src/presentation/common/PrivacyPolicyContent.tsx）。
+
+対象ファイル。
+
+- privacy.html
+- src/entrypoints/main-privacy.tsx
+- src/presentation/privacy/PrivacyPolicyPage.tsx
+
+### 4.5 地図以外のページの Cookie 同意とアクセス解析
+
+航路一覧・航路詳細・プライバシーポリシーページも、地図画面と同じ Cookie 同意（`cookieConsent` Cookie）でアクセス解析を読み込む。
+
+- 同意済みなら Google アナリティクスを遅延読み込みする。未同意なら読み込まず、Cookie バナーを閉じた時点で同意を保存して読み込む（src/entrypoints/staticPageAnalytics.ts）
+- バナー（src/presentation/common/StaticCookieBanner.tsx）はビルド時に body 末尾へ置き、React ではハイドレーションしない。プライバシーポリシーへのリンクは `/privacy`
+- 表示判定は head のインライン CSS・スクリプトで HTML 解析中に決める（vite.config.ts が `searoute:cookie-banner-head` を置き換える）
+- 航路一覧・航路詳細ページのフッターに `/privacy` へのリンクを置く
 
 ## 5. データモデル
 
@@ -508,22 +528,28 @@ ViewModel はフレームワーク非依存で、React からは `useViewModelSt
 - トグル変更後に即座に表示が変わる
 - 再読み込み後も設定が維持される
 
-### 7.10 MAP-10 地名検索
+### 7.10 MAP-10 地名・航路検索
 
 目的。
 
-利用者が地名検索で地図位置を移動できるようにする。
+利用者が地名や航路名で検索し、地図位置の移動や航路の表示ができるようにする。
 
 期待動作。
 
-- Nominatim の forward geocode を利用する
-- 候補結果から中心座標を算出する
 - Geocoder UI を top-left に表示する
+- 入力中は検索せず、Enter で検索する（Nominatim の利用規約でオートコンプリートは禁止）。Enter の時点では地図を動かさない
+- 地名: Nominatim の forward geocode を利用し、候補結果から中心座標を算出する。選ぶとその地点へ移動して赤いピンを立てる
+- Nominatim へのリクエスト（地名検索・逆ジオコーディング）は 1 秒に 1 回以下にし、検索語は URL エンコードする
+- 航路: 一覧用 JSON（lightweight。国内・国際・韓国）の航路名・事業者名・船名から探し、地名の候補より先に最大 5 件出す。全角半角・大文字小文字・空白の違いは無視する。JSON は最初の検索で読み込む
+- 候補の表示: 航路は船のアイコンで 1 行目に航路名・2 行目に事業者名、地名はピンのアイコンで表示する。名前は HTML エスケープする
+- 航路の候補を選ぶと、検索欄を空に戻し、そのレイヤーが無効なら有効にして（レイヤーコントロールのチェックも付ける）、共有URLの復元と同じ手順で航路の範囲へ移動・強調し、詳細ドロワーを開く
+- PC・タブレット（幅 768px 以上）では検索欄を幅 480px に広げる。入力欄のブラウザ標準の消去ボタンは出さない
 
 受け入れ条件。
 
 - 一般的な地名で候補が返る
-- API 失敗時に画面全体が壊れない
+- 航路名・事業者名・船名の一部で航路の候補が返る
+- API 失敗時に画面全体が壊れない（地名の検索が失敗しても航路の候補は出る）
 
 ### 7.11 MAP-11 コンテキストメニューと長押し座標取得
 
@@ -714,7 +740,7 @@ JS を実行しない AI クローラー・AI エージェント・検索エン�
 - route/<routeId>/（航路詳細ページ。title・description・canonical・構造化データ付きの静的 HTML。sitemap.xml にも含まれる）
 - llms.txt / llms-full.txt
 - 404.html
-- sitemap.xml / robots.txt（.cloudflare/build.sh が main ブランチのビルドでのみ生成）
+- sitemap.xml / robots.txt（main ブランチのビルドでのみ公開。sitemap.xml はプリレンダリングで生成し（`src/application/sitemap.ts`）、URL はプリレンダリングしたページと航路詳細ページ。lastmod は航路詳細の情報確認日（`lastChecked`、YYYY-MM-DD）だけに付け、トップ・一覧などには付けない。ビルド時刻を全ページに付けると検索エンジンに無視されるため。robots.txt は .cloudflare/build.sh が生成）
 
 期待動作。
 

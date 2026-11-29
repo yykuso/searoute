@@ -88,6 +88,8 @@ describe('プリレンダリング結果は旧版の静的 body と同等', () =
         // 表へのジャンプ用チップ・凡例・h2 の id も新設なので、旧版との比較では取り除く
         seoDocument.querySelectorAll('nav[aria-label="航路の種類"], .route-legend').forEach((element) => element.remove());
         seoDocument.querySelectorAll('h2[id]').forEach((heading) => heading.removeAttribute('id'));
+        // プライバシーポリシーへのリンクを置いたフッターも新設
+        seoDocument.querySelector('footer')?.remove();
         const h1 = seoDocument.querySelector('h1');
         if (h1) h1.textContent = '航路一覧';
         const current = collect(seoDocument);
@@ -151,10 +153,49 @@ describe('航路データ付きプリレンダリング', () => {
         expect(page.app).not.toContain('掲載航路数');
     });
 
-    it('データが空なら head / bodyEnd を付けない', () => {
+    it('データが空なら head とスナップショットを付けない（bodyEnd は Cookie バナーだけ）', () => {
         const page = renderPages(BUILD_NUMBER, [])['routeList.html'];
         expect(page.head).toBeUndefined();
-        expect(page.bodyEnd).toBeUndefined();
+        const document = new JSDOM(`<!DOCTYPE html><body>${page.bodyEnd}</body>`).window.document;
+        expect(document.body.children).toHaveLength(1);
+        expect(document.getElementById('cookie-banner')).not.toBeNull();
+    });
+
+    it('routeList.html の bodyEnd はスナップショットの後ろに Cookie バナーを置く', () => {
+        const page = renderPages(BUILD_NUMBER, tables)['routeList.html'];
+        const document = new JSDOM(`<!DOCTYPE html><body>${page.bodyEnd}</body>`).window.document;
+        expect(document.body.lastElementChild?.id).toBe('cookie-banner');
+        expect(document.querySelectorAll('script')).toHaveLength(1);
+    });
+});
+
+describe('Cookie バナーとプライバシーポリシーページ', () => {
+    function bannerOf(bodyEnd: string | undefined) {
+        return new JSDOM(`<!DOCTYPE html><body>${bodyEnd ?? ''}</body>`).window.document.getElementById('cookie-banner');
+    }
+
+    it('地図以外のページの body 末尾に、/privacy へリンクする Cookie バナーを置く（地図ページは React のバナーなので付けない）', () => {
+        const pages = renderPages(BUILD_NUMBER);
+        expect(pages['index.html'].bodyEnd).toBeUndefined();
+        for (const fileName of ['routeList.html', 'privacy.html']) {
+            const banner = bannerOf(pages[fileName].bodyEnd);
+            expect(banner?.textContent, fileName).toContain('このバナーを閉じると、Cookieの利用に同意いただいたものとみなします。');
+            expect(banner?.querySelector('a')?.getAttribute('href'), fileName).toBe('/privacy');
+            expect(banner?.querySelector('#cookie-close-btn'), fileName).not.toBeNull();
+        }
+    });
+
+    it('privacy.html: h1 と、地図画面のモーダルと同じ見出しを持つ', () => {
+        const document = new JSDOM(`<!DOCTYPE html><body>${renderPages(BUILD_NUMBER)['privacy.html'].app}</body>`).window.document;
+        expect(document.querySelector('h1')?.textContent).toBe('プライバシーポリシー');
+        expect([...document.querySelectorAll('h3')].map((heading) => heading.textContent)).toEqual([
+            'Cookieの利用について',
+            'Googleアナリティクス',
+            '外部サービスへの情報送信',
+            '個人情報の取り扱い',
+            '運営者・お問い合わせ',
+            '改定',
+        ]);
     });
 });
 
@@ -198,6 +239,9 @@ describe('航路詳細ページのプリレンダリング', () => {
         expect(page.head).toContain('<link rel="canonical" href="https://searoute.info/route/10101/">');
         // 同じ事業者の他航路（10102）へのリンクが入る
         expect(page.app).toContain('href="/route/10102/"');
+        // フッターと body 末尾の Cookie バナーからプライバシーポリシーへリンクする
+        expect(document.querySelector('footer a')?.getAttribute('href')).toBe('/privacy');
+        expect(page.bodyEnd).toContain('id="cookie-banner"');
     });
 
     it('loadPrerenderRoutePages: routePages.json を ?v= 付き・タイムアウト付きで取得する', async () => {

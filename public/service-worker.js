@@ -1,4 +1,4 @@
-const CACHE_NAME = 'searoute-v2.0';
+const CACHE_NAME = 'searoute-v2.1';
 const urlsToCache = [
   './img/favicon.ico',
   './img/apple-touch-icon.png',
@@ -6,6 +6,48 @@ const urlsToCache = [
   './img/icon-512.png',
   './style/empty.json'
 ];
+
+// 保存する静的ファイル（同一オリジン）。これ以外の同一オリジン（sitemap.xml など）と別オリジン（地図タイル・航路データ）は扱わない
+const STATIC_PATH_PATTERN = /^\/(?:(?:assets|img|style|css|data)\/|manifest\.json$|apple-touch-icon\.png$)/;
+// オフライン用に残すページ（HTML）の件数。航路詳細ページは数百あるため、直近に開いたものだけ残す
+const MAX_CACHED_PAGES = 10;
+
+/**
+ * キャッシュのキー（扱わないリクエストは null）
+ * ページはクエリを除いた URL にする（?share=... の共有リンクごとに別々に保存しない）
+ */
+function getCacheKey(request) {
+  if (request.method !== 'GET') return null;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return null;
+  if (request.mode === 'navigate') return url.origin + url.pathname;
+  return STATIC_PATH_PATTERN.test(url.pathname) ? request.url : null;
+}
+
+function isPageKey(url) {
+  return !STATIC_PATH_PATTERN.test(new URL(url).pathname);
+}
+
+/** 保存済みのページを新しい順に MAX_CACHED_PAGES 件まで残す（キャッシュは挿入順） */
+function prunePages(cache) {
+  return cache.keys().then((requests) => {
+    const pages = requests.filter((request) => isPageKey(request.url));
+    return Promise.all(pages.slice(0, Math.max(0, pages.length - MAX_CACHED_PAGES)).map((request) => cache.delete(request)));
+  });
+}
+
+/** レスポンスを保存する。ページは一度消してから入れ直し、最新として末尾に並べる */
+function storeResponse(key, response) {
+  return caches.open(CACHE_NAME).then((cache) => {
+    if (isPageKey(key)) {
+      return cache.delete(key)
+        .then(() => cache.put(key, response))
+        .then(() => prunePages(cache));
+    }
+    return cache.put(key, response)
+      .then(() => (getAssetGroup(key) ? pruneStaleAssets(key) : undefined));
+  });
+}
 
 // Vite のハッシュ付きアセット（/assets/<name>-<hash8>.<ext>）。同名の古いハッシュを掃除するために使う
 const HASHED_ASSET_PATTERN = /\/assets\/(.+)-[A-Za-z0-9_-]{8}(\.[a-z0-9]+)$/;
@@ -85,23 +127,19 @@ self.addEventListener('message', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.method !== 'GET') {
+  const key = getCacheKey(event.request);
+  if (!key) {
     return;
   }
 
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.ok && new URL(event.request.url).origin === self.location.origin) {
-          const responseClone = response.clone();
-          caches.open(CACHE_NAME)
-            .then((cache) => cache.put(event.request, responseClone))
-            .then(() => (getAssetGroup(event.request.url) ? pruneStaleAssets(event.request.url) : undefined));
+        if (response && response.ok) {
+          event.waitUntil(storeResponse(key, response.clone()));
         }
         return response;
       })
-      .catch(() => {
-        return caches.match(event.request);
-      })
+      .catch(() => caches.match(key))
   );
 });

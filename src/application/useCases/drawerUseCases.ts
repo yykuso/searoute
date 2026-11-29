@@ -139,34 +139,40 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         routeMap.removeRouteHighlight();
     }
 
+    /**
+     * 航路へ移動・強調して詳細ドロワーを開く（共有URLの復元と検索欄の航路候補で使う）
+     * 航路が見つからなければ false
+     */
+    async function openRoute(routeId: string, sourceId: string, lat?: number, lng?: number, zoom?: number): Promise<boolean> {
+        const normalizedRouteId = isNaN(routeId as unknown as number) ? routeId : Number(routeId);
+        const matchingFeatures = await routeMap.focusSharedRoute({
+            routeId: normalizedRouteId,
+            sourceId,
+            lat,
+            lng,
+            zoom,
+        });
+
+        const feature = matchingFeatures[0];
+        if (!feature) return false;
+
+        const details = await routeDetails.loadRouteDetails(normalizedRouteId, sourceId);
+        drawerViewModel.setContext({
+            type: 'route',
+            routeId,
+            sourceId,
+            lat: !isNaN(lat as number) ? lat : undefined,
+            lng: !isNaN(lng as number) ? lng : undefined,
+            zoom: !isNaN(zoom as number) ? zoom : undefined,
+        });
+        showRoute(feature.properties, details, sourceId);
+        return true;
+    }
+
     /** URLクエリから航路/港湾/座標のドロワーを復元する */
     async function restoreFromUrl(): Promise<void> {
         await restoreDrawerFromUrl({
-            route: async (routeId: string, sourceId: string, lat?: number, lng?: number, zoom?: number) => {
-                const normalizedRouteId = isNaN(routeId as unknown as number) ? routeId : Number(routeId);
-                const matchingFeatures = await routeMap.focusSharedRoute({
-                    routeId: normalizedRouteId,
-                    sourceId,
-                    lat,
-                    lng,
-                    zoom,
-                });
-
-                const feature = matchingFeatures[0];
-                if (!feature) return false;
-
-                const details = await routeDetails.loadRouteDetails(normalizedRouteId, sourceId);
-                drawerViewModel.setContext({
-                    type: 'route',
-                    routeId,
-                    sourceId,
-                    lat: !isNaN(lat as number) ? lat : undefined,
-                    lng: !isNaN(lng as number) ? lng : undefined,
-                    zoom: !isNaN(zoom as number) ? zoom : undefined,
-                });
-                showRoute(feature.properties, details, sourceId);
-                return true;
-            },
+            route: openRoute,
             port: async (lat: number, lng: number, name: string) => {
                 camera.flyTo({ center: [lng, lat], zoom: 12, duration: 1000 });
                 const portData = await ports.getPorts();
@@ -191,6 +197,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         selectPort,
         openCoordinate,
         handleBackgroundClick,
+        openRoute,
         restoreFromUrl,
     };
 }

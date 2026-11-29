@@ -28,23 +28,29 @@ interface LayerEntry {
     description?: string;
 }
 
-/** 共有URL復元などで外部から有効化されたレイヤー（チェック状態の同期用） */
+/** 外部から有効化されたレイヤーの通知（同じレイヤーの再有効化も区別できるよう毎回別オブジェクト） */
+export interface LayerEnabledNotice {
+    layerId: string;
+}
+
+/** 共有URL復元・検索欄の航路候補などで外部から有効化されたレイヤー（チェック状態の同期用） */
 export interface LayerSelectionStore {
     markEnabled(layerId: string): void;
-    getSnapshot(): ReadonlySet<string>;
+    /** 直近に有効化されたレイヤー（まだなければ null） */
+    getSnapshot(): LayerEnabledNotice | null;
     subscribe(listener: () => void): () => void;
 }
 
 export function createLayerSelectionStore(): LayerSelectionStore {
-    let enabled: ReadonlySet<string> = new Set();
+    let latest: LayerEnabledNotice | null = null;
     const listeners = new Set<() => void>();
     return {
         markEnabled(layerId) {
-            if (!layerId || enabled.has(layerId)) return;
-            enabled = new Set([...enabled, layerId]);
+            if (!layerId) return;
+            latest = { layerId };
             listeners.forEach((listener) => listener());
         },
-        getSnapshot: () => enabled,
+        getSnapshot: () => latest,
         subscribe(listener) {
             listeners.add(listener);
             return () => { listeners.delete(listener); };
@@ -102,6 +108,13 @@ export function LayerControl({ container, layers, defaultBaseLayer, mapViewModel
     const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<GroupType>>(new Set());
     const externallyEnabled = useSyncExternalStore(externalSelection.subscribe, externalSelection.getSnapshot, externalSelection.getSnapshot);
 
+    // 外部で有効化されたレイヤーにチェックを付ける（手で外したレイヤーは、再び有効化されるまでそのまま）
+    useEffect(() => {
+        if (!externallyEnabled) return;
+        const { layerId } = externallyEnabled;
+        setCheckedLayers((previous) => (previous.has(layerId) ? previous : new Set([...previous, layerId])));
+    }, [externallyEnabled]);
+
     // 生成時に初期状態を地図へ反映する（旧実装はコントロール生成時に updateBaseMap / addOverLayer を呼んでいた）
     useEffect(() => {
         if (initial.baseMap !== null && initial.baseLayerId !== null) {
@@ -110,14 +123,6 @@ export function LayerControl({ container, layers, defaultBaseLayer, mapViewModel
         initial.checked.forEach((layerId) => { void mapViewModel.setLayerEnabled(layerId, true); });
         // 初回のみ（初期状態は生成時に確定している）
     }, []);
-
-    useEffect(() => {
-        if (externallyEnabled.size === 0) return;
-        setCheckedLayers((previous) => {
-            const missing = [...externallyEnabled].filter((layerId) => !previous.has(layerId));
-            return missing.length === 0 ? previous : new Set([...previous, ...missing]);
-        });
-    }, [externallyEnabled]);
 
     const handleBaseLayerChange = (layerId: string, layerConfig: LayerEntry) => {
         setBaseLayerId(layerId);

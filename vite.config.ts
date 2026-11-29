@@ -52,11 +52,12 @@ function prerenderPages(): Plugin {
             try {
                 const {
                     renderPages, renderRouteDetailPages, loadPrerenderRouteTables, loadPrerenderRoutePages, normalizeRoutePages, buildLlmsFullText,
-                    assertRouteListHasDetailPages, SITE_URL,
+                    assertRouteListHasDetailPages, buildSitemapXml, SITE_URL,
                 } = await server.ssrLoadModule('/src/entrypoints/prerender.tsx') as typeof Prerender;
                 // SEAROUTE_SKIP_ROUTE_DATA=1 のときは航路データを取得しない（E2E など）。取得失敗はビルド失敗にする
                 const routeTables = process.env.SEAROUTE_SKIP_ROUTE_DATA === '1' ? [] : await loadPrerenderRouteTables();
-                for (const [fileName, page] of Object.entries(renderPages(BUILD_NUMBER, routeTables))) {
+                const pages = renderPages(BUILD_NUMBER, routeTables);
+                for (const [fileName, page] of Object.entries(pages)) {
                     const filePath = resolve(outDir, fileName);
                     const html = await readFile(filePath, 'utf8');
                     if (!html.includes(APP_ROOT)) {
@@ -87,6 +88,8 @@ function prerenderPages(): Plugin {
                     await writeFile(filePath, html);
                 }
                 await rm(templatePath);
+                // sitemap.xml（lastmod は航路詳細の情報確認日だけ。公開は本番のみで、それ以外は .cloudflare/build.sh が消す）
+                await writeFile(resolve(outDir, 'sitemap.xml'), buildSitemapXml(Object.keys(pages), routePages, SITE_URL));
                 if (routeTables.length > 0) {
                     await writeFile(resolve(outDir, 'llms-full.txt'), buildLlmsFullText(routeTables, SITE_URL, new Date().toISOString(), routePages));
                 }
@@ -179,8 +182,29 @@ function inlineIconStyles(): Plugin {
     };
 }
 
+const COOKIE_BANNER_HEAD_PLACEHOLDER = /<!-- searoute:cookie-banner-head[\s\S]*?-->/;
+// 地図画面（index.html のインライン CSS・スクリプト）と同じ判定。同意済み・JavaScript 無効時はバナーを出さない
+const COOKIE_BANNER_HEAD = [
+    '<style>.site-cookie-banner{display:none}html[data-cookie-banner="show"] .site-cookie-banner{display:block}</style>',
+    '<script>(function(){var hasConsent=document.cookie.split("; ").some(function(cookie){return cookie.split("=")[0]==="cookieConsent";});'
+        + 'if(!hasConsent)document.documentElement.setAttribute("data-cookie-banner","show");})();</script>',
+].join('\n  ');
+
+/**
+ * 地図以外のページ（航路一覧・航路詳細・プライバシーポリシー）の Cookie バナーの表示判定を head へ入れる
+ * HTML 解析中に表示を決めるため、非同期読み込みの CSS には頼らずインラインで置く（src/presentation/common/StaticCookieBanner.tsx）
+ */
+function inlineCookieBannerHead(): Plugin {
+    return {
+        name: 'searoute-inline-cookie-banner-head',
+        transformIndexHtml(html) {
+            return html.replace(COOKIE_BANNER_HEAD_PLACEHOLDER, COOKIE_BANNER_HEAD);
+        },
+    };
+}
+
 export default defineConfig({
-    plugins: [react(), tailwindcss(), inlineIconStyles(), asyncStylesheets(), prerenderPages(), devRouteDataProxy()],
+    plugins: [react(), tailwindcss(), inlineIconStyles(), inlineCookieBannerHead(), asyncStylesheets(), prerenderPages(), devRouteDataProxy()],
     // 公開ディレクトリ（data/ style/ img/ manifest.json 等）は同じURLのまま dist 直下へコピーされる
     publicDir: 'public',
     define: DEFINE,
@@ -210,6 +234,7 @@ export default defineConfig({
             input: {
                 index: resolve(root, 'index.html'),
                 routeList: resolve(root, 'routeList.html'),
+                privacy: resolve(root, 'privacy.html'),
                 // 航路詳細ページの雛形（プリレンダリングで route/<routeId>/index.html に展開し、dist からは消す）
                 routeDetail: resolve(root, ROUTE_DETAIL_TEMPLATE),
             },

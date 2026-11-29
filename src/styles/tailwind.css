@@ -10,7 +10,8 @@
 @layer components {
     /* 航路詳細ページ（/route/<id>/）も共通ヘッダー・配色に同じ変数を使う */
     .route-list-page,
-    .route-detail-page {
+    .route-detail-page,
+    .privacy-page {
         /* 固定（sticky）要素の高さ。検索バー・h2・thead の top はこれを積んで決める */
         --rl-header-h: 3.25rem;
         --rl-search-h: 3.5rem;
@@ -71,7 +72,6 @@
         border-collapse: separate;
         border-spacing: 0;
         border: 1px solid var(--rl-border);
-        border-radius: 0.5rem;
     }
     .route-list-page th,
     .route-list-page td {
@@ -94,12 +94,6 @@
         background-color: var(--rl-sea);
         font-weight: 700;
         white-space: nowrap;
-    }
-    .route-list-page thead th:first-child {
-        border-top-left-radius: 0.5rem;
-    }
-    .route-list-page thead th:last-child {
-        border-top-right-radius: 0.5rem;
     }
     .route-list-page tbody tr:nth-child(even) {
         background-color: var(--color-slate-50);

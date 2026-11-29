@@ -69,7 +69,24 @@ export function createMapViewModel({
         notify();
     }
 
+    // レイヤーごとに ON/OFF を直列に処理する。
+    // 追加は地図が idle になるまで完了しないため、並行させると完了前の OFF が「未追加」と判定されて無視される
+    const layerQueues = new Map<string, Promise<void>>();
+
     async function setLayerEnabled(layerId: string, enabled: boolean): Promise<void> {
+        const previous = layerQueues.get(layerId) ?? Promise.resolve();
+        const current = previous.catch(() => {}).then(() => applyLayerEnabled(layerId, enabled));
+        layerQueues.set(layerId, current);
+        try {
+            await current;
+        } finally {
+            if (layerQueues.get(layerId) === current) {
+                layerQueues.delete(layerId);
+            }
+        }
+    }
+
+    async function applyLayerEnabled(layerId: string, enabled: boolean): Promise<void> {
         const isEnabled = state.enabledLayers.includes(layerId);
 
         if (enabled) {
