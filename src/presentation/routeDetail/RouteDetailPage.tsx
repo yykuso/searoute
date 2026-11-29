@@ -9,6 +9,7 @@ import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, getVehicleLabels } from '../..
 import type { RoutePageRecord } from '../../domain/routePage';
 import { Icon } from '../common/Icon';
 import { SiteFooter } from '../common/SiteFooter';
+import { Breadcrumbs } from '../common/Breadcrumbs';
 import { SiteHeader } from '../common/SiteHeader';
 
 const VEHICLE_ICONS: Record<string, string> = {
@@ -81,14 +82,10 @@ export function RouteDetailPage({ record, related }: { record: RoutePageRecord; 
         <div className="route-detail-page min-h-screen bg-white text-sm text-slate-800">
             <SiteHeader rootHref="/" current={null} />
             <main className="mx-auto max-w-[960px] px-3 pt-3 pb-10">
-                <nav aria-label="パンくずリスト" className="mt-1 mb-3 text-xs text-slate-500">
-                    <ol className="flex flex-wrap items-center gap-x-1">
-                        <li><a href="/" className="text-(--rl-sea-ink) underline">おでかけ航路マップ</a> ›</li>
-                        <li><a href="/routeList" className="text-(--rl-sea-ink) underline">航路一覧</a> ›</li>
-                        <li><a href={`/routeList#${layer.anchorId}`} className="text-(--rl-sea-ink) underline">{layer.label}</a> ›</li>
-                        <li aria-current="page">{routeName}</li>
-                    </ol>
-                </nav>
+                <Breadcrumbs
+                    trail={[{ label: '航路一覧', href: '/routeList' }, { label: layer.label, href: `/routeList#${layer.anchorId}` }]}
+                    current={routeName}
+                />
 
                 {record.businessName && (
                     <p className="route-detail-operator m-0 text-[13px] font-semibold text-(--rl-sea-ink)">{record.businessName}</p>

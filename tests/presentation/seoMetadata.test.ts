@@ -21,6 +21,23 @@ describe('SEO metadata', () => {
     });
 });
 
+describe('パンくずの構造化データ', () => {
+    it.each([
+        ['privacy.html', 'プライバシーポリシー', 'https://searoute.info/privacy'],
+        ['about.html', 'サイト情報', 'https://searoute.info/about'],
+    ])('%s はトップ → 自ページの BreadcrumbList を持つ', (fileName, name, url) => {
+        const html = readFileSync(`${projectRoot}pages/${fileName}`, 'utf8');
+        const { document } = new JSDOM(html).window;
+        const data = [...document.querySelectorAll('script[type="application/ld+json"]')]
+            .map((element) => JSON.parse(element.textContent ?? '{}'))
+            .find((item) => item['@type'] === 'BreadcrumbList');
+        expect(data.itemListElement).toEqual([
+            { '@type': 'ListItem', position: 1, name: 'おでかけ航路マップ', item: 'https://searoute.info/' },
+            { '@type': 'ListItem', position: 2, name, item: url },
+        ]);
+    });
+});
+
 describe('routeList.html の検索向けメタデータ', () => {
     const html = readFileSync(`${projectRoot}pages/routeList.html`, 'utf8');
     const { document } = new JSDOM(html).window;

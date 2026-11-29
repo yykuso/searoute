@@ -2,6 +2,7 @@
  * サイト情報ページ（/about。雛形は about.html）
  * ビルド時にプリレンダリングした静的ページ。本文は地図画面のサイト情報モーダルと共用
  */
+import { Breadcrumbs } from '../common/Breadcrumbs';
 import { Icon } from '../common/Icon';
 import { SiteFooter } from '../common/SiteFooter';
 import { SiteHeader } from '../common/SiteHeader';
@@ -13,7 +14,8 @@ export function AboutPage({ buildNumber }: { buildNumber: string }) {
     return (
         <div className="about-page min-h-screen bg-white text-sm text-slate-800">
             <SiteHeader rootHref="/" current="about" />
-            <main className="mx-auto max-w-[960px] px-3 pt-4 pb-10">
+            <main className="mx-auto max-w-[960px] px-3 pt-3 pb-10">
+                <Breadcrumbs trail={[]} current="サイト情報" />
                 <h1 className="mt-0 mb-3 text-xl font-bold sm:text-2xl">サイト情報</h1>
                 <SiteInfoContent
                     buildNumber={buildNumber}
