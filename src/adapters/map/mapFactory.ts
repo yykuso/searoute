@@ -157,10 +157,30 @@ export function createGeocoderControl(
         this.on('loading', () => setLoading(true));
         this.on('results', () => setLoading(false));
         this.on('error', () => setLoading(false));
+        keepSuggestionsOnBlur(this, container);
         return container;
     };
 
     return geocoder as unknown as IControl;
+}
+
+/** ライブラリ内部の候補リスト（suggestions）。公開 API がないため必要な部分だけ型を付ける */
+interface GeocoderTypeahead {
+    options: { hideOnBlur?: boolean };
+    list: { hide(): void };
+}
+
+/**
+ * 入力欄からフォーカスが外れても候補を残す（スマホでキーボードを閉じると候補まで消えて不親切なため）
+ * かわりに、検索欄の外をタップ・クリックしたときに候補を隠す
+ */
+function keepSuggestionsOnBlur(geocoder: MaplibreGeocoder, container: HTMLElement): void {
+    const typeahead = (geocoder as unknown as { _typeahead?: GeocoderTypeahead })._typeahead;
+    if (!typeahead) return;
+    typeahead.options.hideOnBlur = false;
+    document.addEventListener('pointerdown', (event) => {
+        if (!container.contains(event.target as Node)) typeahead.list.hide();
+    });
 }
 
 /**
