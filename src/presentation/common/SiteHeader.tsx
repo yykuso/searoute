@@ -7,8 +7,8 @@
  */
 import { Icon } from './Icon';
 
-const LINK_CLASS = 'flex w-12 flex-col items-center rounded-md px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white hover:bg-white/15';
-const CURRENT_LINK_CLASS = 'flex w-12 flex-col items-center rounded-md bg-white/20 px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white';
+const LINK_CLASS = 'flex w-10 flex-col items-center rounded-md px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white hover:bg-white/15';
+const CURRENT_LINK_CLASS = 'flex w-10 flex-col items-center rounded-md bg-white/20 px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white';
 
 type SiteHeaderPage = 'map' | 'routeList' | 'about';
 
