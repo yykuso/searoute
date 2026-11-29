@@ -23,7 +23,10 @@ interface RasterLayerConfig {
     paint?: Record<string, unknown>;
 }
 
-const THUNDERFOREST_API_KEY = 'e2a13af0ede642faa4f3e766cc345f72';
+// API キーはビルド時の環境変数から読む（README の「デプロイ」参照）
+const THUNDERFOREST_API_KEY = import.meta.env.VITE_THUNDERFOREST_API_KEY ?? '';
+// ArcGIS Location Platform の API キー（リファラー制限をかけて発行する）
+const ARCGIS_API_KEY = import.meta.env.VITE_ARCGIS_API_KEY ?? '';
 
 const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
     [mapStyle.OTM_MAP]: {
@@ -33,7 +36,7 @@ const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
             'https://b.tile.opentopomap.org/{z}/{x}/{y}.png',
             'https://c.tile.opentopomap.org/{z}/{x}/{y}.png',
         ],
-        attribution: "<a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>&copy; OpenStreetMap contributors</a> <a href='https://opentopomap.org/' target='_blank' rel='noopener noreferrer'>&copy; OpenTopoMap</a>",
+        attribution: "Map data: <a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>&copy; OpenStreetMap contributors</a>, SRTM | Map style: <a href='https://opentopomap.org/' target='_blank' rel='noopener noreferrer'>&copy; OpenTopoMap</a> (<a href='https://creativecommons.org/licenses/by-sa/3.0/' target='_blank' rel='noopener noreferrer'>CC-BY-SA</a>)",
         minzoom: 2,
         maxzoom: 18,
     },
@@ -50,8 +53,8 @@ const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
     },
     [mapStyle.ESRI_PHOTO_MAP]: {
         id: 'tile_esriimagery',
-        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
-        attribution: "&copy; <a href='https://www.esri.com/'>Esri</a>",
+        tiles: [`https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}?token=${ARCGIS_API_KEY}`],
+        attribution: "Powered by <a href='https://www.esri.com/' target='_blank' rel='noopener noreferrer'>Esri</a> | Esri, Maxar, Earthstar Geographics, and the GIS User Community",
         minzoom: 2,
         maxzoom: 19,
         paint: { 'raster-opacity': 0.6 },
@@ -65,11 +68,7 @@ const RASTER_LAYER_CONFIGS: Record<number, RasterLayerConfig> = {
     },
     [mapStyle.RAILWAY_MAP]: {
         id: 'tile_railwaymap',
-        tiles: [
-            'https://a.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',
-            'https://b.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',
-            'https://c.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png',
-        ],
+        tiles: ['https://tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png'],
         attribution: "<a href='https://www.openstreetmap.org/copyright' target='_blank' rel='noopener noreferrer'>&copy; OpenStreetMap contributors</a> <a href='https://www.OpenRailwayMap.org' target='_blank' rel='noopener noreferrer'>&copy; OpenRailwayMap</a>",
         minzoom: 2,
         maxzoom: 19,
