@@ -90,6 +90,14 @@ describe('プリレンダリング結果は旧版の静的 body と同等', () =
         seoDocument.querySelectorAll('h2[id]').forEach((heading) => heading.removeAttribute('id'));
         // プライバシーポリシーへのリンクを置いたフッターも新設
         seoDocument.querySelector('footer')?.remove();
+        // ヘッダーのサイト名（favicon 付き）はマップへのリンクにしたので、旧版と同じ文字だけの形に戻す
+        const siteTitleLink = seoDocument.querySelector('header p a');
+        siteTitleLink?.replaceWith(siteTitleLink.textContent ?? '');
+        // ヘッダーのサイト情報（/about）へのリンクも新設
+        seoDocument.querySelector('header nav a[href$="about"]')?.closest('li')?.remove();
+        // ヘッダーのボタンのラベルは短くした（旧版は「航路一覧」）
+        const routeListLabel = seoDocument.querySelector('header nav a[href$="routeList"] span');
+        if (routeListLabel) routeListLabel.textContent = '航路一覧';
         const h1 = seoDocument.querySelector('h1');
         if (h1) h1.textContent = '航路一覧';
         const current = collect(seoDocument);
@@ -177,7 +185,7 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
     it('地図以外のページの body 末尾に、/privacy へリンクする Cookie バナーを置く（地図ページは React のバナーなので付けない）', () => {
         const pages = renderPages(BUILD_NUMBER);
         expect(pages['index.html'].bodyEnd).toBeUndefined();
-        for (const fileName of ['routeList.html', 'privacy.html']) {
+        for (const fileName of ['routeList.html', 'privacy.html', 'about.html']) {
             const banner = bannerOf(pages[fileName].bodyEnd);
             expect(banner?.textContent, fileName).toContain('このバナーを閉じると、Cookieの利用に同意いただいたものとみなします。');
             expect(banner?.querySelector('a')?.getAttribute('href'), fileName).toBe('/privacy');
@@ -196,6 +204,24 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
             '運営者・お問い合わせ',
             '改定',
         ]);
+    });
+
+    it('about.html: h1・地図画面のモーダルと同じ見出し・ヘッダーの現在地・プライバシーポリシーへのリンクを持つ', () => {
+        const page = renderPages(BUILD_NUMBER)['about.html'];
+        const document = new JSDOM(`<!DOCTYPE html><body>${page.app}</body>`).window.document;
+        expect(document.querySelector('h1')?.textContent).toBe('サイト情報');
+        expect(document.querySelector('h2')?.textContent).toBe('開発者について');
+        expect([...document.querySelectorAll('h3')].map((heading) => heading.textContent)).toEqual([
+            '掲載データについて',
+            'GitHubリポジトリ',
+            '地図スタイル',
+            'プライバシーポリシー',
+            '運営者・お問い合わせ',
+            '免責事項',
+        ]);
+        expect(document.querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe('/about');
+        expect(document.querySelector('main a[href="/privacy"]')?.textContent).toContain('プライバシーポリシーを読む');
+        expect(document.getElementById('site-build-number')?.textContent).toBe(BUILD_NUMBER);
     });
 });
 
