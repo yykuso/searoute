@@ -51,6 +51,15 @@ Cloudflare Pages が `.cloudflare/build.sh` を実行し、`deploy/` を公開�
 4. `deploy/css` の CSS を esbuild で最小化する
 5. `main` ブランチのときだけ `sitemap.xml` と `robots.txt` を生成する
 
+地図タイルの API キーはビルド時の環境変数から読みます。Cloudflare Pages の環境変数（本番・プレビューの両方）に設定し、ローカルで確認するときは `.env.local` に同じ変数を書きます。未設定のときは、そのタイルだけが表示されません。
+
+| 変数 | 用途 |
+|---|---|
+| `VITE_ARCGIS_API_KEY` | Esri World Imagery（ArcGIS Location Platform。リファラー制限をかけて発行する） |
+| `VITE_THUNDERFOREST_API_KEY` | Thunderforest Transport |
+
+キーはビルド後の JS に入り、ブラウザから見えます。環境変数にするのは、リポジトリに載せないためと差し替えを楽にするためです。
+
 ## データソース
 
 - 航路データ: 独自に収集・作成

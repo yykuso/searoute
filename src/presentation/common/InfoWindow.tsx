@@ -74,6 +74,16 @@ export function InfoWindow({ buildNumber }: { buildNumber: string }) {
                         </a>
                     </li>
                 </ul>
+                <h3 className="mt-3 flex w-full border-l-4 border-sky-500 bg-slate-100 px-2 py-1 font-semibold text-slate-700">地図スタイル</h3>
+                <p className="pl-3">
+                    背景地図「OSM Custom」は{' '}
+                    <a href="https://github.com/openmaptiles/maptiler-basic-gl-style" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">MapTiler Basic</a>
+                    {' '}（&copy; MapTiler.com &amp; OpenMapTiles contributors、&copy; Mapbox）を改変して作成しています。デザインは{' '}
+                    <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">CC-BY 4.0</a>
+                    、コードは BSD 3-Clause（
+                    <a href="./style/LICENSE-maptiler-basic.md" target="_blank" rel="noopener noreferrer" className="font-bold text-sky-600 hover:underline">ライセンス全文</a>
+                    ）です。
+                </p>
                 <h3 className="mt-3 flex w-full border-l-4 border-sky-500 bg-slate-100 px-2 py-1 font-semibold text-slate-700">プライバシーポリシー</h3>
                 <p className="pl-3">
                     Cookieの利用、Googleアナリティクス、個人情報の取り扱いについては、以下のプライバシーポリシーをご確認ください。

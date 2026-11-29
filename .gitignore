@@ -8,3 +8,5 @@ test-results/
 old/dist/
 deploy/
 dist/
+.env.local
+.env.*.local
