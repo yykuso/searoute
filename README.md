@@ -49,7 +49,7 @@ Cloudflare Pages が `.cloudflare/build.sh` を実行し、`deploy/` を公開�
 2. `npm ci` と `npm run build` を実行し、`dist/` を `deploy/` に移す
 3. `deploy/data`・`deploy/style` の JSON / GeoJSON と `deploy/manifest.json` を最小化する（GeoJSON の数値は小数第5位に丸める）
 4. `deploy/css` の CSS を esbuild で最小化する
-5. `main` ブランチのときだけ `sitemap.xml` と `robots.txt` を生成する
+5. `main` ブランチのときだけ `robots.txt` を生成する。`sitemap.xml` は Vite のプリレンダリングで生成し（航路詳細の `lastmod` は情報確認日 `lastChecked`）、`main` 以外では削除する
 
 地図タイルの API キーはビルド時の環境変数から読みます。Cloudflare Pages の環境変数（本番・プレビューの両方）に設定し、ローカルで確認するときは `.env.local` に同じ変数を書きます。未設定のときは、そのタイルだけが表示されません。
 

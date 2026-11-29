@@ -52,11 +52,12 @@ function prerenderPages(): Plugin {
             try {
                 const {
                     renderPages, renderRouteDetailPages, loadPrerenderRouteTables, loadPrerenderRoutePages, normalizeRoutePages, buildLlmsFullText,
-                    assertRouteListHasDetailPages, SITE_URL,
+                    assertRouteListHasDetailPages, buildSitemapXml, SITE_URL,
                 } = await server.ssrLoadModule('/src/entrypoints/prerender.tsx') as typeof Prerender;
                 // SEAROUTE_SKIP_ROUTE_DATA=1 のときは航路データを取得しない（E2E など）。取得失敗はビルド失敗にする
                 const routeTables = process.env.SEAROUTE_SKIP_ROUTE_DATA === '1' ? [] : await loadPrerenderRouteTables();
-                for (const [fileName, page] of Object.entries(renderPages(BUILD_NUMBER, routeTables))) {
+                const pages = renderPages(BUILD_NUMBER, routeTables);
+                for (const [fileName, page] of Object.entries(pages)) {
                     const filePath = resolve(outDir, fileName);
                     const html = await readFile(filePath, 'utf8');
                     if (!html.includes(APP_ROOT)) {
@@ -87,6 +88,8 @@ function prerenderPages(): Plugin {
                     await writeFile(filePath, html);
                 }
                 await rm(templatePath);
+                // sitemap.xml（lastmod は航路詳細の情報確認日だけ。公開は本番のみで、それ以外は .cloudflare/build.sh が消す）
+                await writeFile(resolve(outDir, 'sitemap.xml'), buildSitemapXml(Object.keys(pages), routePages, SITE_URL));
                 if (routeTables.length > 0) {
                     await writeFile(resolve(outDir, 'llms-full.txt'), buildLlmsFullText(routeTables, SITE_URL, new Date().toISOString(), routePages));
                 }
