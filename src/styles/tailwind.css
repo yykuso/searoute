@@ -8,7 +8,7 @@
  * 表・カードのように、セル（td）へ JSX でクラスを付けにくいものだけをここに書く（それ以外は RouteListPage.tsx のユーティリティ）。
  */
 /* スマホで一番上から下に引っ張ったとき、固定ヘッダーごとページがずれないようにする（地図画面は common.css で指定済み） */
-html:has(.route-list-page, .route-detail-page, .privacy-page) {
+html:has(.route-list-page, .route-detail-page, .privacy-page, .about-page) {
     overscroll-behavior-y: none;
 }
 
@@ -16,7 +16,8 @@ html:has(.route-list-page, .route-detail-page, .privacy-page) {
     /* 航路詳細ページ（/route/<id>/）も共通ヘッダー・配色に同じ変数を使う */
     .route-list-page,
     .route-detail-page,
-    .privacy-page {
+    .privacy-page,
+    .about-page {
         /* 固定（sticky）要素の高さ。検索バー・h2・thead の top はこれを積んで決める */
         --rl-header-h: 3.25rem;
         --rl-search-h: 3.5rem;

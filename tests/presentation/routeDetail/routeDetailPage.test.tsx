@@ -79,7 +79,7 @@ describe('RouteDetailPage', () => {
 
         // ヘッダーはマップ・航路一覧への絶対リンク（現在ページの強調なし）
         const headerLinks = [...document.querySelectorAll('header nav a')];
-        expect(headerLinks.map((element) => element.getAttribute('href'))).toEqual(['/', '/routeList']);
+        expect(headerLinks.map((element) => element.getAttribute('href'))).toEqual(['/', '/routeList', '/about']);
         expect(headerLinks.some((element) => element.hasAttribute('aria-current'))).toBe(false);
         expect(document.querySelector('header p a')?.getAttribute('href')).toBe('/');
         expect(document.querySelector('header p a img')?.getAttribute('src')).toBe('/img/icon-mark.svg');

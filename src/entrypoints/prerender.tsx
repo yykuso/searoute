@@ -25,6 +25,7 @@ import type { MapPageServices } from '../presentation/map/mapPageServices';
 import { RouteDetailPage } from '../presentation/routeDetail/RouteDetailPage';
 import { RouteListPage } from '../presentation/routeList/RouteListPage';
 import { StaticCookieBanner } from '../presentation/common/StaticCookieBanner';
+import { AboutPage } from '../presentation/about/AboutPage';
 import { PrivacyPolicyPage } from '../presentation/privacy/PrivacyPolicyPage';
 import { ROUTE_LIST_TABLE_CONFIGS } from './routeListServices';
 
@@ -99,6 +100,7 @@ export function renderPages(buildNumber: string, routeTables: RouteTableState[] 
         'index.html': { app: renderMapPage(buildNumber) },
         'routeList.html': routeList,
         'privacy.html': { app: renderToString(<PrivacyPolicyPage />), bodyEnd: withCookieBanner() },
+        'about.html': { app: renderToString(<AboutPage buildNumber={buildNumber} />), bodyEnd: withCookieBanner() },
     };
 }
 

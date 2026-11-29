@@ -162,18 +162,39 @@ function devRouteDataProxy(): Plugin {
 }
 
 const ROUTE_DETAIL_PATH = /^\/route\/([^/?#]+)(\/?)(?:\?.*)?$/;
+/** 開発サーバーで描画して返す、プリレンダリングだけで中身を作るページ（URL → 雛形の HTML ファイル名） */
+const STATIC_PRERENDERED_PATHS: Record<string, string> = {
+    '/privacy': 'privacy.html',
+    '/privacy.html': 'privacy.html',
+    '/about': 'about.html',
+    '/about.html': 'about.html',
+};
 
 /**
- * 開発サーバー専用: 航路詳細ページ（/route/<routeId>/）を開いたときに、ビルド時と同じ HTML をその場で描画して返す
+ * 開発サーバー専用: 航路詳細ページ（/route/<routeId>/）・プライバシーポリシー・サイト情報を開いたときに、ビルド時と同じ HTML をその場で描画して返す
  * 本番では route/<routeId>/index.html をビルド時に書き出すため（prerenderPages）、開発サーバーには実体のファイルが無い。
  * 航路データ（routePages.json）は Node から配信元を直接読む（CORS はブラウザだけの制約）。一度読んだら開発サーバーを止めるまで使い回す。
  */
-function devRouteDetailPages(): Plugin {
+function devPrerenderedPages(): Plugin {
     let routePages: Promise<RoutePageRecord[]> | null = null;
     return {
-        name: 'searoute-dev-route-detail-pages',
+        name: 'searoute-dev-prerendered-pages',
         apply: (_config, { command }) => command === 'serve' && !process.env.VITEST,
         configureServer(server) {
+            // 中身をビルド時のプリレンダリングだけで作るページ（クライアントでは描画しない）も、同じ HTML をその場で描画して返す
+            server.middlewares.use(async (req, res, next) => {
+                const fileName = STATIC_PRERENDERED_PATHS[(req.url ?? '').split('?')[0]];
+                if (!fileName) return next();
+                try {
+                    const prerender = await server.ssrLoadModule('/src/entrypoints/prerender.tsx') as typeof Prerender;
+                    const page = prerender.renderPages(BUILD_NUMBER)[fileName];
+                    const template = await server.transformIndexHtml(`/${fileName}`, await readFile(resolve(root, fileName), 'utf8'), req.originalUrl);
+                    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+                    res.end(applyPrerenderedPage(template, page));
+                } catch (error) {
+                    next(error);
+                }
+            });
             server.middlewares.use(async (req, res, next) => {
                 const match = ROUTE_DETAIL_PATH.exec(req.url ?? '');
                 if (!match) return next();
@@ -257,7 +278,7 @@ function inlineCookieBannerHead(): Plugin {
 }
 
 export default defineConfig({
-    plugins: [react(), tailwindcss(), inlineIconStyles(), inlineCookieBannerHead(), asyncStylesheets(), prerenderPages(), devRouteDataProxy(), devRouteDetailPages()],
+    plugins: [react(), tailwindcss(), inlineIconStyles(), inlineCookieBannerHead(), asyncStylesheets(), prerenderPages(), devRouteDataProxy(), devPrerenderedPages()],
     // 公開ディレクトリ（data/ style/ img/ manifest.json 等）は同じURLのまま dist 直下へコピーされる
     publicDir: 'public',
     define: DEFINE,
@@ -288,6 +309,7 @@ export default defineConfig({
                 index: resolve(root, 'index.html'),
                 routeList: resolve(root, 'routeList.html'),
                 privacy: resolve(root, 'privacy.html'),
+                about: resolve(root, 'about.html'),
                 // 航路詳細ページの雛形（プリレンダリングで route/<routeId>/index.html に展開し、dist からは消す）
                 routeDetail: resolve(root, ROUTE_DETAIL_TEMPLATE),
             },

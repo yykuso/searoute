@@ -10,6 +10,7 @@ describe('SEO metadata', () => {
         ['index.html', 'https://searoute.info/'],
         ['routeList.html', 'https://searoute.info/routeList'],
         ['privacy.html', 'https://searoute.info/privacy'],
+        ['about.html', 'https://searoute.info/about'],
     ])('%s はクエリなしの正規 URL を宣言する', (fileName, canonicalUrl) => {
         const html = readFileSync(`${projectRoot}${fileName}`, 'utf8');
         const { document } = new JSDOM(html).window;
