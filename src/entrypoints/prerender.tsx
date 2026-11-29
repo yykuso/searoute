@@ -114,12 +114,17 @@ export function loadPrerenderRouteTables(): Promise<RouteTableState[]> {
 export function renderRouteDetailPages(records: RoutePageRecord[]): Array<{ fileName: string; page: PrerenderedPage }> {
     return records.map((record) => ({
         fileName: `route/${encodeURIComponent(record.routeId)}/index.html`,
-        page: {
-            app: renderToString(<RouteDetailPage record={record} related={getRelatedRoutes(record, records)} />),
-            head: buildRouteDetailHead(record, SITE_URL),
-            bodyEnd: withCookieBanner(),
-        },
+        page: renderRouteDetailPage(record, records),
     }));
+}
+
+/** 航路詳細ページ 1 件（開発サーバーは開いたページだけをこれで描画する。vite.config.ts） */
+export function renderRouteDetailPage(record: RoutePageRecord, records: RoutePageRecord[]): PrerenderedPage {
+    return {
+        app: renderToString(<RouteDetailPage record={record} related={getRelatedRoutes(record, records)} />),
+        head: buildRouteDetailHead(record, SITE_URL),
+        bodyEnd: withCookieBanner(),
+    };
 }
 
 /** ビルド時に航路詳細ページのデータ（routePages.json）を取得する（失敗・routeId 重複は reject。取得元の切り替えは vite.config.ts） */

@@ -6,6 +6,7 @@ import react from '@vitejs/plugin-react';
 import { createServer, defineConfig } from 'vite';
 import type { Plugin } from 'vite';
 import type * as Prerender from './src/entrypoints/prerender';
+import type { RoutePageRecord } from './src/domain/routePage';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
@@ -160,6 +161,58 @@ function devRouteDataProxy(): Plugin {
     };
 }
 
+const ROUTE_DETAIL_PATH = /^\/route\/([^/?#]+)(\/?)(?:\?.*)?$/;
+
+/**
+ * 開発サーバー専用: 航路詳細ページ（/route/<routeId>/）を開いたときに、ビルド時と同じ HTML をその場で描画して返す
+ * 本番では route/<routeId>/index.html をビルド時に書き出すため（prerenderPages）、開発サーバーには実体のファイルが無い。
+ * 航路データ（routePages.json）は Node から配信元を直接読む（CORS はブラウザだけの制約）。一度読んだら開発サーバーを止めるまで使い回す。
+ */
+function devRouteDetailPages(): Plugin {
+    let routePages: Promise<RoutePageRecord[]> | null = null;
+    return {
+        name: 'searoute-dev-route-detail-pages',
+        apply: (_config, { command }) => command === 'serve' && !process.env.VITEST,
+        configureServer(server) {
+            server.middlewares.use(async (req, res, next) => {
+                const match = ROUTE_DETAIL_PATH.exec(req.url ?? '');
+                if (!match) return next();
+                // 本番（Cloudflare）と同じく末尾スラッシュ付きの URL にそろえる
+                if (!match[2]) {
+                    res.statusCode = 301;
+                    res.setHeader('Location', `/route/${match[1]}/`);
+                    return res.end();
+                }
+                try {
+                    const prerender = await server.ssrLoadModule('/src/entrypoints/prerender.tsx') as typeof Prerender;
+                    routePages ??= fetch(`${ROUTE_DATA_ORIGIN}/lightweight/routePages.json?v=${Date.now()}`)
+                        .then(async (response) => {
+                            if (!response.ok) throw new Error(`routePages.json の取得に失敗しました: ${response.status}`);
+                            return prerender.normalizeRoutePages(await response.json());
+                        });
+                    const records = await routePages.catch((error: unknown) => {
+                        routePages = null;
+                        throw error;
+                    });
+                    const routeId = decodeURIComponent(match[1]);
+                    const record = records.find((item) => item.routeId === routeId);
+                    if (!record) return next();
+                    const page = prerender.renderRouteDetailPage(record, records);
+                    // 雛形のスクリプトは ./src/... の相対パス（ビルドでは書き換わる）。/route/<id>/ から読むと解決先がずれるので絶対パスにする
+                    const source = (await readFile(resolve(root, ROUTE_DETAIL_TEMPLATE), 'utf8')).replaceAll('src="./src/', 'src="/src/');
+                    const template = await server.transformIndexHtml(`/${ROUTE_DETAIL_TEMPLATE}`, source, req.originalUrl);
+                    const html = applyPrerenderedPage(template, { app: page.app, bodyEnd: page.bodyEnd })
+                        .replace(ROUTE_HEAD_PLACEHOLDER, () => page.head ?? '');
+                    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+                    res.end(html);
+                } catch (error) {
+                    next(error);
+                }
+            });
+        },
+    };
+}
+
 const ICON_CSS_PLACEHOLDER =/<!-- searoute:icon-css[\s\S]*?-->/;
 const ICON_CSS_PATH = resolve(root, 'src/styles/icons.css');
 const ICON_LICENSE = '/*! Font Awesome Free 7.3.1 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2026 Fonticons, Inc. */';
@@ -204,7 +257,7 @@ function inlineCookieBannerHead(): Plugin {
 }
 
 export default defineConfig({
-    plugins: [react(), tailwindcss(), inlineIconStyles(), inlineCookieBannerHead(), asyncStylesheets(), prerenderPages(), devRouteDataProxy()],
+    plugins: [react(), tailwindcss(), inlineIconStyles(), inlineCookieBannerHead(), asyncStylesheets(), prerenderPages(), devRouteDataProxy(), devRouteDetailPages()],
     // 公開ディレクトリ（data/ style/ img/ manifest.json 等）は同じURLのまま dist 直下へコピーされる
     publicDir: 'public',
     define: DEFINE,
