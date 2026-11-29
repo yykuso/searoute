@@ -716,6 +716,13 @@ body {
   padding: 6px 45px !important;
 }
 
+/* スマホの入力文字はライブラリ既定の 18px だと大きい。iOS Safari はフォーカス時に 16px 未満だと画面を拡大するので 16px にする */
+@media screen and (max-width: 639px) {
+  .maplibregl-ctrl-geocoder {
+    font-size: 16px;
+  }
+}
+
 .maplibregl-ctrl-geocoder .maplibregl-ctrl-geocoder--pin-right > * {
   top: 5.5px !important;
   right: 5.5px !important;
@@ -725,6 +732,22 @@ body {
 .maplibregl-ctrl-geocoder--icon-loading {
   margin-top: 0 !important;
   margin-right: 0 !important;
+}
+
+/* 入力欄は type="search" のため、ブラウザ標準の消去ボタンがライブラリの ✕ と並ぶ。標準の方を消す */
+.maplibregl-ctrl-geocoder--input::-webkit-search-cancel-button,
+.maplibregl-ctrl-geocoder--input::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
+/* PC・タブレットでは航路名が切れにくいよう検索欄を広げる（ライブラリ既定は幅 33% / 最大 360px） */
+@media screen and (min-width: 768px) {
+  .maplibregl-ctrl-geocoder:not(.maplibregl-ctrl-geocoder--collapsed) {
+    width: 480px;
+    max-width: calc(100vw - 140px);
+  }
 }
 
 /* 警告メッセージ

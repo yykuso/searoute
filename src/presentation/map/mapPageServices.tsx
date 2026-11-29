@@ -23,8 +23,11 @@ export interface MapHandle {
 }
 
 export interface MapPageServices {
-    /** 地図を生成する（コンテナ要素の描画後に呼ぶ。MapLibre を遅延読み込みするため非同期） */
-    createMap(container: HTMLElement): Promise<MapHandle>;
+    /**
+     * 地図を生成する（コンテナ要素の描画後に呼ぶ。MapLibre を遅延読み込みするため非同期）
+     * onLayerEnabled: 検索欄の航路候補などで地図側からレイヤーを有効化したとき（チェック状態の同期用）
+     */
+    createMap(container: HTMLElement, options: { onLayerEnabled: (layerId: string) => void }): Promise<MapHandle>;
     drawerViewModel: Pick<DrawerViewModel, 'getState' | 'subscribe'>;
     /** 右クリック・長押し地点の座標ドロワーを開く */
     openCoordinate(lat: number, lng: number): void;

@@ -5,26 +5,20 @@ import type { RouteTableState } from '../application/viewModels/routeListViewMod
 import { createRouteListViewModel } from '../application/viewModels/routeListViewModel';
 import type { RouteTableConfig } from '../application/viewModels/routeListViewModel';
 import { createRouteListRepository } from '../adapters/data/routeListRepository';
-import { ROUTE_DATA_BASE_URL } from '../config/routeData';
+import { ROUTE_LIST_DATA_SOURCES } from '../config/routeLayers';
+
+const TABLE_SELECTORS: Record<string, string> = {
+    geojson_sea_route: '.sea-route-table tbody',
+    geojson_international_sea_route: '.international-sea-route-table tbody',
+    geojson_KR_sea_route: '.sea-route-KR-table tbody',
+};
 
 // テーブル設定
-export const ROUTE_LIST_TABLE_CONFIGS: RouteTableConfig[] = [
-    {
-        dataPath: `${ROUTE_DATA_BASE_URL}/lightweight/seaRoute.json`,
-        selector: '.sea-route-table tbody',
-        sourceId: 'geojson_sea_route'
-    },
-    {
-        dataPath: `${ROUTE_DATA_BASE_URL}/lightweight/seaRoute_international.json`,
-        selector: '.international-sea-route-table tbody',
-        sourceId: 'geojson_international_sea_route'
-    },
-    {
-        dataPath: `${ROUTE_DATA_BASE_URL}/lightweight/seaRoute_KR.json`,
-        selector: '.sea-route-KR-table tbody',
-        sourceId: 'geojson_KR_sea_route'
-    },
-];
+export const ROUTE_LIST_TABLE_CONFIGS: RouteTableConfig[] = ROUTE_LIST_DATA_SOURCES.map(({ sourceId, dataPath }) => ({
+    dataPath,
+    selector: TABLE_SELECTORS[sourceId],
+    sourceId,
+}));
 
 export function createRouteListServices({ initialTables }: { initialTables?: RouteTableState[] } = {}) {
     const viewModel = createRouteListViewModel({

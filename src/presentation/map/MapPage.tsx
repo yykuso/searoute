@@ -90,7 +90,9 @@ export function MapPage({ modalController }: { modalController?: ModalController
             services.mapViewModel.initialize();
         };
 
-        services.createMap(mapElement).then((map) => {
+        services.createMap(mapElement, {
+            onLayerEnabled: (layerId) => layerSelection.markEnabled(layerId),
+        }).then((map) => {
             if (!disposed) initializeMap(map);
         }, (error: unknown) => {
             // MapLibre 6.7 以降は WebGL2 が使えないと生成時に例外を投げる（旧版は error イベント）。他の UI は動かし続ける

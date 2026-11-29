@@ -5,6 +5,10 @@
  * MapLibre 本体（adapters/map/mapFactory）は地図生成時に動的 import し、初回描画・ハイドレーションと評価を分ける
  */
 import { createDrawerUseCases } from '../application/useCases/drawerUseCases';
+import { createPlaceSearch, createRouteSearch } from '../application/useCases/placeSearchUseCases';
+import type { RouteSearchTarget } from '../application/useCases/placeSearchUseCases';
+import { createRouteListRepository } from '../adapters/data/routeListRepository';
+import { ROUTE_LIST_DATA_SOURCES } from '../config/routeLayers';
 import { ensureSharedLayerEnabled, copyShareUrl } from '../application/useCases/shareUseCases';
 import { restoreSharedRoute } from '../application/useCases/mapUseCases';
 import {
@@ -94,6 +98,12 @@ export function createMapServices({
         removeOverLayer: layerManager.removeOverLayer,
     });
 
+    // 検索欄: 航路（lightweight JSON）と地名（Nominatim）
+    const placeSearch = createPlaceSearch({
+        routeSearch: createRouteSearch({ repository: createRouteListRepository(), sources: ROUTE_LIST_DATA_SOURCES }),
+        geocoding: nominatimGeocoding,
+    });
+
     return {
         drawerViewModel,
         mapViewModel,
@@ -103,7 +113,7 @@ export function createMapServices({
         loading,
         buildNumber,
         initialHash,
-        async createMap(container): Promise<MapHandle> {
+        async createMap(container, { onLayerEnabled }): Promise<MapHandle> {
             const { addGeocoderControlWhenIdle, createMarkerAdapter, createSearouteMap }: MapFactoryModule = await import('../adapters/map/mapFactory');
             markerImpl = createMarkerAdapter();
             const map = createSearouteMap({
@@ -111,7 +121,18 @@ export function createMapServices({
                 settings,
                 onBackgroundClick: drawer.handleBackgroundClick,
             });
-            map.on('load', () => addGeocoderControlWhenIdle(nominatimGeocoding));
+
+            // 検索欄で航路の候補を選んだら、レイヤーを有効にしてから共有URLと同じ手順で航路を開く
+            const openRouteFromSearch = async ({ routeId, sourceId }: RouteSearchTarget) => {
+                if (!layerManager.isLayerActive(sourceId)) {
+                    await mapViewModel.setLayerEnabled(sourceId, true);
+                }
+                onLayerEnabled(sourceId);
+                await drawer.openRoute(routeId, sourceId);
+            };
+            map.on('load', () => addGeocoderControlWhenIdle(placeSearch, {
+                onRouteSelected: (target) => { void openRouteFromSearch(target); },
+            }));
             return {
                 onceLoad: (callback) => { map.once('load', callback); },
                 addControlContainer(id) {
