@@ -164,8 +164,8 @@ describe('RouteListPage', () => {
         expect(empty?.dataset.label).toBe('船名');
     });
 
-    it('ヘッダーの「航路一覧」を現在地にする', async () => {
+    it('ヘッダーの航路一覧へのリンク（ラベルは「航路」）を現在地にする', async () => {
         await renderPage({});
-        expect(screen.getByRole('link', { name: '航路一覧' }).getAttribute('aria-current')).toBe('page');
+        expect(screen.getByRole('link', { name: '航路' }).getAttribute('aria-current')).toBe('page');
     });
 });

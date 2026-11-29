@@ -95,6 +95,9 @@ describe('プリレンダリング結果は旧版の静的 body と同等', () =
         siteTitleLink?.replaceWith(siteTitleLink.textContent ?? '');
         // ヘッダーのサイト情報（/about）へのリンクも新設
         seoDocument.querySelector('header nav a[href$="about"]')?.closest('li')?.remove();
+        // ヘッダーのボタンのラベルは短くした（旧版は「航路一覧」）
+        const routeListLabel = seoDocument.querySelector('header nav a[href$="routeList"] span');
+        if (routeListLabel) routeListLabel.textContent = '航路一覧';
         const h1 = seoDocument.querySelector('h1');
         if (h1) h1.textContent = '航路一覧';
         const current = collect(seoDocument);

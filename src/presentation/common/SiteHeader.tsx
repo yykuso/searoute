@@ -1,5 +1,5 @@
 /**
- * 地図以外のページ（航路一覧・航路詳細・プライバシーポリシー・サイト情報）共通のヘッダー（サイト名＋マップ・航路一覧・サイト情報へのリンク）
+ * 地図以外のページ（航路一覧・航路詳細・プライバシーポリシー・サイト情報）共通のヘッダー（サイト名＋マップ・航路一覧・サイト情報へのリンク。ボタンのラベルは短く「マップ・航路・ご案内」）
  * - rootHref：一覧（ルート直下）は './'、詳細（/route/<id>/ 配下）は '/'（相対リンクが壊れるため）
  * - current：現在ページのリンクに aria-current="page" と強調表示を付ける（該当なしは null）
  * - 背景は favicon の青（--rl-header-bg）。サイト名の横に favicon の絵柄（背景なしの icon-mark.svg）を並べ、マップへのリンクにする
@@ -7,16 +7,16 @@
  */
 import { Icon } from './Icon';
 
-const LINK_CLASS = 'flex w-14 flex-col items-center rounded-md px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white hover:bg-white/15';
-const CURRENT_LINK_CLASS = 'flex w-14 flex-col items-center rounded-md bg-white/20 px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white';
+const LINK_CLASS = 'flex w-12 flex-col items-center rounded-md px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white hover:bg-white/15';
+const CURRENT_LINK_CLASS = 'flex w-12 flex-col items-center rounded-md bg-white/20 px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white';
 
 type SiteHeaderPage = 'map' | 'routeList' | 'about';
 
 export function SiteHeader({ rootHref, current }: { rootHref: './' | '/'; current: SiteHeaderPage | null }) {
     const items: Array<{ page: SiteHeaderPage; href: string; label: string; icon: string }> = [
         { page: 'map', href: rootHref, label: 'マップ', icon: 'fas fa-map text-base' },
-        { page: 'routeList', href: `${rootHref}routeList`, label: '航路一覧', icon: 'fas fa-ship text-base' },
-        { page: 'about', href: `${rootHref}about`, label: 'サイト情報', icon: 'fas fa-circle-info text-base' },
+        { page: 'routeList', href: `${rootHref}routeList`, label: '航路', icon: 'fas fa-ship text-base' },
+        { page: 'about', href: `${rootHref}about`, label: 'ご案内', icon: 'fas fa-circle-info text-base' },
     ];
     return (
         <header className="sticky top-0 z-30 h-(--rl-header-h) bg-(--rl-header-bg) text-white">
