@@ -108,8 +108,9 @@ describe('プリレンダリング結果は旧版の静的 body と同等', () =
         // 表へのジャンプ用チップ・凡例・h2 の id も新設なので、旧版との比較では取り除く
         seoDocument.querySelectorAll('nav[aria-label="航路の種類"], .route-legend').forEach((element) => element.remove());
         seoDocument.querySelectorAll('h2[id]').forEach((heading) => heading.removeAttribute('id'));
-        // プライバシーポリシーへのリンクを置いたフッターも新設
+        // プライバシーポリシーへのリンクを置いたフッター・パンくずリストも新設
         seoDocument.querySelector('footer')?.remove();
+        seoDocument.querySelector('nav[aria-label="パンくずリスト"]')?.remove();
         // ヘッダーのサイト名（favicon 付き）はマップへのリンクにしたので、旧版と同じ文字だけの形に戻す
         const siteTitleLink = seoDocument.querySelector('header p a');
         siteTitleLink?.replaceWith(siteTitleLink.textContent ?? '');
@@ -242,6 +243,20 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
         expect(document.querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe('/about');
         expect(document.querySelector('main a[href="/privacy"]')?.textContent).toContain('プライバシーポリシーを読む');
         expect(document.getElementById('site-build-number')?.textContent).toBe(BUILD_NUMBER);
+    });
+});
+
+describe('パンくずリスト', () => {
+    it.each([
+        ['routeList.html', '航路一覧'],
+        ['privacy.html', 'プライバシーポリシー'],
+        ['about.html', 'サイト情報'],
+    ])('%s: トップへのリンクと現在のページ名を持つ（地図画面には付けない）', (fileName, current) => {
+        const document = prerendered(fileName);
+        const nav = document.querySelector('nav[aria-label="パンくずリスト"]');
+        expect([...(nav?.querySelectorAll('a') ?? [])].map((element) => element.getAttribute('href'))).toEqual(['/']);
+        expect(nav?.querySelector('[aria-current="page"]')?.textContent).toBe(current);
+        expect(prerendered('index.html').querySelector('nav[aria-label="パンくずリスト"]')).toBeNull();
     });
 });
 
