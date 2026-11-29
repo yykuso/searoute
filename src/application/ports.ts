@@ -56,7 +56,15 @@ export interface GeocodingService {
 
 export interface ShipImage {
     src: string;
+    /** 画像を載せている Wikipedia 記事のタイトル */
     title: string;
+    /** 画像ファイルの説明ページ（作者・ライセンスの詳細） */
+    filePageUrl?: string;
+    /** 作者（HTML を除いたテキスト） */
+    artist?: string;
+    /** ライセンス名（例: CC BY-SA 4.0） */
+    license?: string;
+    licenseUrl?: string;
 }
 
 /** 船・事業者画像の検索 */

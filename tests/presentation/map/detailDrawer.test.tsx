@@ -228,6 +228,35 @@ describe('SeaRouteDrawerBody', () => {
         expect(document.querySelector('img')).toBeNull();
         expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeTruthy();
     });
+
+    it('船の画像に作者・ライセンス・画像ページへのリンクを表示する', () => {
+        render(
+            <SeaRouteDrawerBody
+                properties={{ routeName: '本線' }}
+                shipImage={{
+                    src: 'https://upload.wikimedia.org/a.jpg',
+                    title: '東海汽船',
+                    artist: 'User:Example',
+                    license: 'CC BY-SA 3.0',
+                    licenseUrl: 'https://creativecommons.org/licenses/by-sa/3.0/',
+                    filePageUrl: 'https://commons.wikimedia.org/wiki/File:A.jpg',
+                }}
+            />,
+        );
+        const credit = document.querySelector('.ship-image-credit') as HTMLElement;
+        expect(credit.textContent).toBe('画像: User:Example / CC BY-SA 3.0 (詳細)');
+        expect(screen.getByText('CC BY-SA 3.0').getAttribute('href')).toBe('https://creativecommons.org/licenses/by-sa/3.0/');
+        expect(screen.getByText('(詳細)').getAttribute('href')).toBe('https://commons.wikimedia.org/wiki/File:A.jpg');
+    });
+
+    it('作者・ライセンスが取れなかった画像は画像ページへのリンクだけを表示し、それもなければ表記しない', () => {
+        const { rerender } = render(
+            <SeaRouteDrawerBody properties={{}} shipImage={{ src: 'https://upload.wikimedia.org/a.jpg', title: 'A', filePageUrl: 'https://commons.wikimedia.org/wiki/File:A.jpg' }} />,
+        );
+        expect(document.querySelector('.ship-image-credit')?.textContent).toBe('画像: 画像の出典');
+        rerender(<SeaRouteDrawerBody properties={{}} shipImage={{ src: 'https://upload.wikimedia.org/a.jpg', title: 'A' }} />);
+        expect(document.querySelector('.ship-image-credit')).toBeNull();
+    });
 });
 
 describe('drawer close handlers', () => {

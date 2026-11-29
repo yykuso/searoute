@@ -64,12 +64,35 @@ function DrawerSection({ iconClass, title, titleColorClass, iconColorClass, chil
 const ROUTE_ACTION_CLASS = 'min-w-0 flex-1 text-left text-gray-800 text-xs cursor-pointer hover:text-blue-600 underline hover:underline transition-colors';
 const LINK_CLASS = 'text-gray-800 underline text-xs hover:text-blue-600 transition-all duration-200 rounded';
 
+const CREDIT_LINK_CLASS = 'underline hover:text-blue-500 transition-colors';
+
+/** 画像の作者・ライセンス表記（取得できた項目だけ出す。何もなければ画像ページへのリンクだけ） */
+function ShipImageCredit({ image }: { image: ShipImage }) {
+    const { artist, license, licenseUrl, filePageUrl } = image;
+    if (!artist && !license && !filePageUrl) return null;
+    return (
+        <p className="ship-image-credit text-[10px] leading-tight text-slate-400 text-right truncate" title={[artist, license].filter(Boolean).join(' / ')}>
+            {'画像: '}
+            {artist && <span>{artist}</span>}
+            {artist && license && ' / '}
+            {license && (licenseUrl
+                ? <a href={licenseUrl} target="_blank" rel="noopener noreferrer license" className={CREDIT_LINK_CLASS}>{license}</a>
+                : <span>{license}</span>)}
+            {filePageUrl && <>
+                {(artist || license) && ' '}
+                <a href={filePageUrl} target="_blank" rel="noopener noreferrer" className={CREDIT_LINK_CLASS}>{artist || license ? '(詳細)' : '画像の出典'}</a>
+            </>}
+        </p>
+    );
+}
+
 function ShipImageView({ image }: { image: ShipImage }) {
     const pageUrl = `https://ja.wikipedia.org/wiki/${encodeURIComponent(image.title)}`;
     return (
         <>
             <img src={image.src} alt={image.title} className="rounded w-full object-cover max-h-36" width="400" height="400" />
             <a href={pageUrl} target="_blank" rel="noopener noreferrer" className="text-xs text-slate-400 mt-0.5 truncate block text-right underline hover:text-blue-500 transition-colors">{image.title} - Wikipedia</a>
+            <ShipImageCredit image={image} />
         </>
     );
 }
