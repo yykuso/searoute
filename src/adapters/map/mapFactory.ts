@@ -98,8 +98,8 @@ export function createGeocoderControl(geocoding: Pick<GeocodingService, 'forward
         placeholder: 'Search',
         collapsed: true,
         limit: 10,
-        showResultsWhileTyping: true,
-        OptionalminLength: 3,
+        // Nominatim の利用規約でオートコンプリートは禁止。入力中は検索せず、Enter で検索する
+        showResultsWhileTyping: false,
         zoom: 12
     } as never);
 
