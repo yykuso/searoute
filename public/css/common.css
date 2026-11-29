@@ -306,9 +306,15 @@ body {
   align-items: center;
   gap: 8px;
   color: var(--layers-control-text);
-  font-weight: 600;
+  font-weight: 500;
   user-select: none;
   line-height: 1.4;
+}
+
+/* レイヤーパネルと同じく、選択中の項目だけを太字にする */
+.route-filter-item input[type="checkbox"]:checked + .route-filter-item-label {
+  color: var(--color-gray-900);
+  font-weight: 600;
 }
 
 .route-filter-item-label i {

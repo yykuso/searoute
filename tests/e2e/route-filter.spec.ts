@@ -182,6 +182,21 @@ test('サイト情報ページにGitHubリポジトリとビルド番号を表�
     await expect(main.getByRole('link', { name: 'プライバシーポリシーを読む' })).toHaveAttribute('href', '/privacy');
 });
 
+test('航路フィルタは選択中の項目だけを太字にする', async ({ page }) => {
+    await page.goto('/index.html');
+
+    const filterControl = page.locator('#route-filter-control');
+    await expect(filterControl).toBeVisible({ timeout: 30_000 });
+    await filterControl.hover();
+
+    const checkbox = filterControl.locator('[data-route-filter-key="active"]');
+    const label = checkbox.locator('xpath=following-sibling::span[contains(@class, "route-filter-item-label")]');
+    await checkbox.check();
+    await expect(label).toHaveCSS('font-weight', '600');
+    await checkbox.uncheck();
+    await expect(label).toHaveCSS('font-weight', '500');
+});
+
 test('レイヤー項目をオフにすると通常の文字ウェイトへ戻る', async ({ page }) => {
     await page.goto('/index.html');
 
