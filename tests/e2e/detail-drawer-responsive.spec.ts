@@ -3,11 +3,16 @@ import { test, expect } from '@playwright/test';
 // Service Worker 経由の fetch は page.route で差し替えられないため無効化する
 test.use({ serviceWorkers: 'block' });
 
-// 共有URL（港湾）から詳細ドロワーを開く。港湾データはローカルの /data/portData.geojson を使うため外部通信に依存しない
+// 共有URL（港湾）から詳細ドロワーを開く。港湾データ（配信元の portData.geojson）は差し替えて外部通信に依存しない
 const PORT_SHARE_URL = `/index.html?share=port&lat=34.6833&lng=135.1833&name=${encodeURIComponent('神戸')}`;
+const PORT_DATA = {
+    type: 'FeatureCollection',
+    features: [{ type: 'Feature', properties: { portId: 'JP28006', portName: '神戸' }, geometry: { type: 'Point', coordinates: [135.1833, 34.6833] } }],
+};
 
 test('表示中の詳細ドロワーが画面幅に合わせて全体を切り替える', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 720 });
+    await page.route('https://pmtiles.searoute.info/lightweight/portData.geojson', (route) => route.fulfill({ json: PORT_DATA }));
     await page.goto(PORT_SHARE_URL);
 
     const drawer = page.locator('#detail-drawer');

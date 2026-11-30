@@ -14,6 +14,7 @@ import type {
     PortRepository,
     SharedRouteTarget,
 } from '../../application/ports';
+import { ROUTE_DATA_BASE_URL } from '../../config/routeData';
 import { getRouteLayerConfig, getRouteShareOverview } from '../../config/routeLayers';
 import type { GeoJsonFeature, GeoJsonFeatureCollection, PortProperties, RouteProperties } from '../../domain/seaRoute';
 import { loadData } from '../data/dataLoader';
@@ -33,7 +34,8 @@ import { boundsFromBbox, type GeoBounds } from '../../domain/geoBounds';
 
 export { setRouteFilters, toggleSuspendedRoutes } from './pmtilesLayerAdapter';
 
-const PORT_DATA_URL = './data/portData.geojson';
+/** 港湾データ（searoute-pmtiles の乗り場マスターから生成して配信） */
+const PORT_DATA_URL = `${ROUTE_DATA_BASE_URL}/lightweight/portData.geojson`;
 
 type PortCollection = GeoJsonFeatureCollection<PortProperties>;
 type RouteFeature = GeoJsonFeature<RouteProperties>;
@@ -248,7 +250,6 @@ async function addGeoJsonPortLayer(): Promise<void> {
     map.addSource('geojson_port', {
         type: 'geojson',
         data: portGeojson as unknown as FeatureCollection,
-        attribution: "<a href='https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-C02-v3_2.html' target='_blank'>「国土数値情報（港湾データ）」</a>を加工して作成",
     });
     map.addLayer({
         id: 'geojson_port',

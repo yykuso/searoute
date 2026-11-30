@@ -21,7 +21,7 @@
 - PWA 関連: public/manifest.json, public/service-worker.js
 - データ表示ロジック: src 配下の React + TypeScript モジュール群
 - 航路データ: `https://pmtiles.searoute.info/` から配信する PMTiles と JSON
-- 港湾データ: public/data/portData.geojson
+- 港湾データ: `https://pmtiles.searoute.info/lightweight/portData.geojson`
 - AI・クローラー向け出力: public/llms.txt、ビルド時に生成する llms-full.txt、航路一覧の構造化データ、public/404.html
 
 対象外。
@@ -176,7 +176,7 @@
 
 ### 5.3 港湾データ
 
-港湾データは public/data/portData.geojson（配信時は ./data/portData.geojson）を使用する。主なプロパティは港名と補足情報である。
+港湾データは searoute-pmtiles の乗り場マスター（`ports/ports.geojson`）から生成した `lightweight/portData.geojson` を航路データと同じ配信元から読み込む。主なプロパティは乗り場 ID（`portId`）と港名（`portName`）である。
 
 ## 6. アーキテクチャ概要
 
