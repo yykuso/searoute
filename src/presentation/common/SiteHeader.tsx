@@ -34,7 +34,8 @@ export function SiteHeader({ rootHref, current, variant = 'page' }: {
         { page: 'about', href: `${rootHref}about`, label: 'ご案内', icon: 'fas fa-circle-info text-base' },
     ];
     return (
-        <header className={`${HEADER_CLASS[variant]} z-30 h-(--rl-header-h) bg-(--rl-header-bg) text-white`}>
+        // font-sans：地図画面は body のフォント（common.css の 'Inter', sans-serif）が違うので、どのページでも同じ字形・大きさに見えるようそろえる
+        <header className={`${HEADER_CLASS[variant]} z-30 h-(--rl-header-h) font-sans bg-(--rl-header-bg) text-white`}>
             <div className="mx-auto flex h-full max-w-300 items-center justify-between gap-2 px-2.5">
                 <Title className="m-0 min-w-0 text-base font-bold sm:text-lg">
                     {/* 入りきらないときはサイト名が 2 行目へ折り返し、高さ（h-10）で切れて見えなくなる（アイコンだけ残る。読み上げは残る） */}
