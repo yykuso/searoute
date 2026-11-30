@@ -19,7 +19,7 @@ npm run build
 rm -rf deploy
 mv dist deploy
 
-# 5. GeoJSONとJSONの最適化 (jqの代わりにNode.jsを使用)
+# 5. JSONの最適化 (jqの代わりにNode.jsを使用)。港湾データは配信元（R2）から読むので deploy/data はない
 node -e '
 const fs = require("fs");
 const path = require("path");
@@ -49,7 +49,7 @@ function optimize(p) {
   fs.writeFileSync(p, JSON.stringify(p.endsWith(".geojson") ? processGeo(data) : data));
   console.log("Optimized:", p);
 }
-["deploy/data", "deploy/style"].forEach(walk);
+["deploy/style"].forEach(walk);
 optimize("deploy/manifest.json");
 '
 
