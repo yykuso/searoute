@@ -29,11 +29,13 @@ export function toCanonicalPath(fileName: string): string {
 
 /**
  * @param pageFiles 航路詳細以外のページの HTML ファイル名（index.html, routeList.html など。404.html は含めない）
+ * @param extraPaths そのほかのページのパス（港一覧・港ページ。/port/ など）
  */
-export function buildSitemapXml(pageFiles: string[], routePages: RoutePageRecord[], siteUrl: string): string {
+export function buildSitemapXml(pageFiles: string[], routePages: RoutePageRecord[], siteUrl: string, extraPaths: string[] = []): string {
     const entries = [
         ...pageFiles.map((fileName) => urlEntry(`${siteUrl}/${toCanonicalPath(fileName)}`)),
         ...routePages.map((record) => urlEntry(`${siteUrl}/route/${encodeURIComponent(record.routeId)}/`, record.lastChecked)),
+        ...extraPaths.map((path) => urlEntry(`${siteUrl}${path}`)),
     ];
     return [
         '<?xml version="1.0" encoding="UTF-8"?>',

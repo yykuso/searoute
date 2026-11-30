@@ -70,7 +70,7 @@ describe('プリレンダリング結果は旧版の静的 body と同等', () =
         expect(current.querySelector('header h1')?.textContent).toBe('おでかけ航路マップ');
         expect(current.querySelectorAll('h1')).toHaveLength(1);
         const links = [...current.querySelectorAll('header nav a')];
-        expect(links.map((element) => element.getAttribute('href'))).toEqual(['./', './routeList', './about']);
+        expect(links.map((element) => element.getAttribute('href'))).toEqual(['./', './routeList', './port/', './about']);
         expect(current.querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe('./');
         expect(current.getElementById('info-window')).toBeNull();
         expect(current.getElementById('hamburger-control')).toBeNull();
@@ -114,8 +114,9 @@ describe('プリレンダリング結果は旧版の静的 body と同等', () =
         // ヘッダーのサイト名（favicon 付き）はマップへのリンクにしたので、旧版と同じ文字だけの形に戻す
         const siteTitleLink = seoDocument.querySelector('header p a');
         siteTitleLink?.replaceWith(siteTitleLink.textContent ?? '');
-        // ヘッダーのサイト情報（/about）へのリンクも新設
+        // ヘッダーのサイト情報（/about）・港一覧（/port/）へのリンクも新設
         seoDocument.querySelector('header nav a[href$="about"]')?.closest('li')?.remove();
+        seoDocument.querySelector('header nav a[href$="port/"]')?.closest('li')?.remove();
         // ヘッダーのボタンのラベルは短くした（旧版は「航路一覧」）
         const routeListLabel = seoDocument.querySelector('header nav a[href$="routeList"] span');
         if (routeListLabel) routeListLabel.textContent = '航路一覧';

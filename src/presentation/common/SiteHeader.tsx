@@ -1,5 +1,5 @@
 /**
- * 全ページ共通のヘッダー（サイト名＋マップ・航路一覧・サイト情報へのリンク。ボタンのラベルは短く「マップ・航路・ご案内」）
+ * 全ページ共通のヘッダー（サイト名＋マップ・航路一覧・港一覧・サイト情報へのリンク。ボタンのラベルは短く「マップ・航路・港・ご案内」）
  * - 地図画面（variant="map"）は画面に固定し、PWA でステータスバーの裏に入る分（safe-area）だけ下げる。サイト名を h1 にする
  * - rootHref：一覧（ルート直下）は './'、詳細（/route/<id>/ 配下）は '/'（相対リンクが壊れるため）
  * - current：現在ページのリンクに aria-current="page" と強調表示を付ける（該当なしは null）
@@ -11,7 +11,7 @@ import { Icon } from './Icon';
 const LINK_CLASS = 'flex w-10 flex-col items-center gap-0.5 rounded-md px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white hover:bg-white/15';
 const CURRENT_LINK_CLASS = 'flex w-10 flex-col items-center gap-0.5 rounded-md bg-white/20 px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white';
 
-type SiteHeaderPage = 'map' | 'routeList' | 'about';
+type SiteHeaderPage = 'map' | 'routeList' | 'port' | 'about';
 
 const HEADER_CLASS = {
     // iOS Safari で URL バーが伸び縮みする一瞬、ヘッダーの上に白い帯が見えることがある（ページ外側の領域で、html の背景色でしか消せない）。
@@ -30,6 +30,7 @@ export function SiteHeader({ rootHref, current, variant = 'page' }: {
     const items: Array<{ page: SiteHeaderPage; href: string; label: string; icon: string }> = [
         { page: 'map', href: rootHref, label: 'マップ', icon: 'fas fa-map text-base' },
         { page: 'routeList', href: `${rootHref}routeList`, label: '航路', icon: 'fas fa-ship text-base' },
+        { page: 'port', href: `${rootHref}port/`, label: '港', icon: 'fas fa-anchor text-base' },
         { page: 'about', href: `${rootHref}about`, label: 'ご案内', icon: 'fas fa-circle-info text-base' },
     ];
     return (
