@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="icon" type="image/x-icon" href="/img/favicon.ico" />
+  <link rel="icon" type="image/svg+xml" href="/img/icon.svg" />
+  <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16x16.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32x32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png" />
+
+  <meta name="theme-color" content="#20a3e7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="format-detection" content="email=no,telephone=no,address=no">
+  <meta name="robots" content="index,follow,max-image-preview:large" />
+
+  <!-- searoute:route-head（ビルド時にページごとの title・description・canonical・OGP・JSON-LD をここへ差し込む） -->
+
+  <!-- searoute:icon-css（ビルド時に src/styles/icons.css をインライン展開。Font Awesome のアイコンはインライン SVG） -->
+  <!-- searoute:cookie-banner-head（ビルド時に Cookie バナーの表示判定のインライン CSS・スクリプトを差し込む） -->
+  <!-- searoute:entry-css（ビルド時に Tailwind の CSS をここへ非同期読み込みで配置） -->
+
+</head>
+<body>
+  <!-- 港一覧（/port/）・港ページ（/port/<placeId>/）の雛形。ビルド時にページごとの HTML を書き出し、この雛形自体は dist から消す -->
+  <div id="app"></div>
+  <script type="module" src="/src/entrypoints/main-port.tsx"></script>
+</body>
+
+</html>
