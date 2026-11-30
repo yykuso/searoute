@@ -20,7 +20,15 @@ const APP_ROOT = '<div id="app"></div>';
 const PAGES_DIR = 'pages';
 const PAGES_ROOT = resolve(root, PAGES_DIR);
 const ROUTE_DETAIL_TEMPLATE = 'routeDetail.html';
+/** 港一覧・港ページの雛形（プリレンダリングで port/index.html・port/<placeId>/index.html に展開し、dist からは消す） */
+const PORT_TEMPLATE = 'port.html';
 const ROUTE_HEAD_PLACEHOLDER = /<!-- searoute:route-head[\s\S]*?-->/;
+
+/** 雛形にプリレンダリング結果を入れる（head は searoute:route-head の位置へ） */
+function applyTemplatePage(template: string, page: Prerender.PrerenderedPage): string {
+    return applyPrerenderedPage(template, { app: page.app, bodyEnd: page.bodyEnd })
+        .replace(ROUTE_HEAD_PLACEHOLDER, () => page.head ?? '');
+}
 
 /** プリレンダリング結果を HTML へ埋め込む（<div id="app"> の中身・head 末尾・body 末尾） */
 function applyPrerenderedPage(html: string, page: Prerender.PrerenderedPage): string {
@@ -60,7 +68,7 @@ function prerenderPages(): Plugin {
             try {
                 const {
                     renderPages, renderRouteDetailPages, loadPrerenderRouteTables, loadPrerenderRoutePages, normalizeRoutePages, buildLlmsFullText,
-                    assertRouteListHasDetailPages, buildSitemapXml, SITE_URL,
+                    assertRouteListHasDetailPages, buildSitemapXml, SITE_URL, renderPortPages, loadPrerenderPortPages, normalizePortPages,
                 } = await server.ssrLoadModule('/src/entrypoints/prerender.tsx') as typeof Prerender;
                 // SEAROUTE_SKIP_ROUTE_DATA=1 のときは航路データを取得しない（E2E など）。取得失敗はビルド失敗にする
                 const routeTables = process.env.SEAROUTE_SKIP_ROUTE_DATA === '1' ? [] : await loadPrerenderRouteTables();
@@ -96,8 +104,28 @@ function prerenderPages(): Plugin {
                     await writeFile(filePath, html);
                 }
                 await rm(templatePath);
+
+                // 港一覧・港ページ：dist/port.html を雛形に port/index.html・port/<placeId>/index.html を書き出し、雛形は消す
+                // SEAROUTE_PORT_PAGES_FILE があればそのファイル、SEAROUTE_SKIP_ROUTE_DATA=1 なら 0 件（港一覧だけ）、それ以外は配信元から取得する
+                const portPagesFile = process.env.SEAROUTE_PORT_PAGES_FILE;
+                const portData = portPagesFile
+                    ? normalizePortPages(JSON.parse(await readFile(resolve(root, portPagesFile), 'utf8')))
+                    : process.env.SEAROUTE_SKIP_ROUTE_DATA === '1' ? normalizePortPages(null) : await loadPrerenderPortPages();
+                const portTemplatePath = resolve(outDir, PORT_TEMPLATE);
+                const portTemplate = await readFile(portTemplatePath, 'utf8');
+                if (!portTemplate.includes(APP_ROOT) || !ROUTE_HEAD_PLACEHOLDER.test(portTemplate)) {
+                    throw new Error(`${PORT_TEMPLATE} に ${APP_ROOT} または searoute:route-head が見つかりません`);
+                }
+                const portPages = renderPortPages(portData, routePages);
+                for (const { fileName, page } of portPages) {
+                    const filePath = resolve(outDir, fileName);
+                    await mkdir(dirname(filePath), { recursive: true });
+                    await writeFile(filePath, applyTemplatePage(portTemplate, page));
+                }
+                await rm(portTemplatePath);
+
                 // sitemap.xml（lastmod は航路詳細の情報確認日だけ。公開は本番のみで、それ以外は .cloudflare/build.sh が消す）
-                await writeFile(resolve(outDir, 'sitemap.xml'), buildSitemapXml(Object.keys(pages), routePages, SITE_URL));
+                await writeFile(resolve(outDir, 'sitemap.xml'), buildSitemapXml(Object.keys(pages), routePages, SITE_URL, portPages.map(({ path }) => path)));
                 if (routeTables.length > 0) {
                     await writeFile(resolve(outDir, 'llms-full.txt'), buildLlmsFullText(routeTables, SITE_URL, new Date().toISOString(), routePages));
                 }
@@ -196,6 +224,8 @@ const DEV_PAGE_PATHS: Record<string, string> = {
 };
 
 const ROUTE_DETAIL_PATH = /^\/route\/([^/?#]+)(\/?)(?:\?.*)?$/;
+/** /port/・/port/<placeId>/（末尾スラッシュなしはリダイレクト） */
+const PORT_PAGE_PATH = /^\/port(?:\/([^/?#]+))?(\/?)(?:\?.*)?$/;
 /** 開発サーバーで描画して返す、プリレンダリングだけで中身を作るページ（URL → 雛形の HTML ファイル名） */
 const STATIC_PRERENDERED_PATHS: Record<string, string> = {
     '/privacy': 'privacy.html',
@@ -211,6 +241,7 @@ const STATIC_PRERENDERED_PATHS: Record<string, string> = {
  */
 function devPrerenderedPages(): Plugin {
     let routePages: Promise<RoutePageRecord[]> | null = null;
+    let portPagesData: Promise<unknown> | null = null;
     return {
         name: 'searoute-dev-prerendered-pages',
         apply: (_config, { command }) => command === 'serve' && !process.env.VITEST,
@@ -266,6 +297,46 @@ function devPrerenderedPages(): Plugin {
                         .replace(ROUTE_HEAD_PLACEHOLDER, () => page.head ?? '');
                     res.setHeader('Content-Type', 'text/html; charset=utf-8');
                     res.end(html);
+                } catch (error) {
+                    next(error);
+                }
+            });
+            // 港一覧（/port/）・港ページ（/port/<placeId>/）。データは SEAROUTE_PORT_PAGES_FILE があればそのファイル、なければ配信元
+            server.middlewares.use(async (req, res, next) => {
+                const match = PORT_PAGE_PATH.exec(req.url ?? '');
+                if (!match) return next();
+                const placeId = match[1];
+                if (!match[2]) {
+                    res.statusCode = 301;
+                    res.setHeader('Location', placeId ? `/port/${placeId}/` : '/port/');
+                    return res.end();
+                }
+                try {
+                    const prerender = await server.ssrLoadModule('/src/entrypoints/prerender.tsx') as typeof Prerender;
+                    routePages ??= fetch(`${ROUTE_DATA_ORIGIN}/lightweight/routePages.json?v=${Date.now()}`)
+                        .then(async (response) => {
+                            if (!response.ok) throw new Error(`routePages.json の取得に失敗しました: ${response.status}`);
+                            return prerender.normalizeRoutePages(await response.json());
+                        });
+                    const portPagesFile = process.env.SEAROUTE_PORT_PAGES_FILE;
+                    portPagesData ??= portPagesFile
+                        ? readFile(resolve(root, portPagesFile), 'utf8').then((text) => JSON.parse(text) as unknown)
+                        : fetch(`${ROUTE_DATA_ORIGIN}/lightweight/portPages.json?v=${Date.now()}`).then(async (response) => {
+                            if (!response.ok) throw new Error(`portPages.json の取得に失敗しました: ${response.status}`);
+                            return response.json() as Promise<unknown>;
+                        });
+                    const [records, rawPortPages] = await Promise.all([routePages, portPagesData]).catch((error: unknown) => {
+                        routePages = null;
+                        portPagesData = null;
+                        throw error;
+                    });
+                    const path = placeId ? `/port/${placeId}/` : '/port/';
+                    const found = prerender.renderPortPages(prerender.normalizePortPages(rawPortPages), records).find((item) => item.path === path);
+                    if (!found) return next();
+                    const source = await readFile(resolve(PAGES_ROOT, PORT_TEMPLATE), 'utf8');
+                    const template = await server.transformIndexHtml(`/${PAGES_DIR}/${PORT_TEMPLATE}`, source, req.originalUrl);
+                    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+                    res.end(applyTemplatePage(template, found.page));
                 } catch (error) {
                     next(error);
                 }
@@ -352,6 +423,8 @@ export default defineConfig({
                 about: resolve(PAGES_ROOT, 'about.html'),
                 // 航路詳細ページの雛形（プリレンダリングで route/<routeId>/index.html に展開し、dist からは消す）
                 routeDetail: resolve(PAGES_ROOT, ROUTE_DETAIL_TEMPLATE),
+                // 港一覧・港ページの雛形（同じく port/ 配下に展開して消す）
+                port: resolve(PAGES_ROOT, PORT_TEMPLATE),
             },
         },
     },

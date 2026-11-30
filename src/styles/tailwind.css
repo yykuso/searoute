@@ -45,8 +45,9 @@ html:has(.route-list-page, .route-detail-page, .privacy-page, .about-page) {
         --rl-border: var(--color-slate-300);
     }
 
-    /* 航路詳細ページの埋め込み地図に置く港名ラベル（MapLibre の Marker 要素） */
-    .route-detail-page .route-detail-port-label {
+    /* 航路詳細ページ・港ページの埋め込み地図に置く港名ラベル（MapLibre の Marker 要素） */
+    .route-detail-page .route-detail-port-label,
+    .port-page .route-detail-port-label {
         padding: 1px 6px;
         border: 2px solid var(--rl-sea-ink);
         border-radius: 6px;
@@ -56,6 +57,12 @@ html:has(.route-list-page, .route-detail-page, .privacy-page, .about-page) {
         font-weight: 600;
         line-height: 1.4;
         white-space: nowrap;
+    }
+    /* 港ページ：その地名の乗り場は赤（行き先は既定の青）。地図のマーカーの色は src/presentation/port/portMapColors.ts */
+    .port-page .port-map-label-here {
+        border-color: #dc2626;
+        color: #b91c1c;
+        z-index: 1;
     }
 
     /* 凡例の色見本（行の背景色＋左端の色帯と同じ） */

@@ -11,6 +11,7 @@
  */
 import type { CSSProperties } from 'react';
 import {
+    faAnchor,
     faBan,
     faBars,
     faBicycle,
@@ -41,6 +42,7 @@ import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 
 /** 使用するアイコンのみ（キーは旧版（Font Awesome 6.4.0 の Web フォント）のクラス名。旧名の別名も含む） */
 const ICONS: Record<string, IconDefinition> = {
+    'fa-anchor': faAnchor,
     'fa-ban': faBan,
     'fa-bars': faBars,
     'fa-bicycle': faBicycle,

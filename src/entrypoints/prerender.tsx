@@ -8,12 +8,15 @@ import type { FetchLike } from '../adapters/http/fetchWithRetry';
 import { createRouteListRepository } from '../adapters/data/routeListRepository';
 import { assertRouteListHasDetailPages, buildLlmsFullText, buildRouteListJsonLd } from '../application/routeListPublication';
 import { buildRouteDetailHead } from '../application/routeDetailPublication';
+import { buildPortListHead, buildPortPageHead } from '../application/portPagePublication';
 import { serializeRouteListSnapshot } from '../application/routeListSnapshot';
 import { buildSitemapXml } from '../application/sitemap';
 import { loadRouteListTables } from '../application/useCases/loadRouteListTables';
 import { ROUTE_DATA_BASE_URL } from '../config/routeData';
 import { getRelatedRoutes, normalizeRoutePages } from '../domain/routePage';
 import type { RoutePageRecord } from '../domain/routePage';
+import { buildPortPagePath, buildPortPageView, groupFeaturedPlaces, normalizePortPages } from '../domain/portPage';
+import type { PortPagesData } from '../domain/portPage';
 import type { RouteTableState } from '../application/viewModels/routeListViewModel';
 import { createDrawerViewModel } from '../application/viewModels/drawerViewModel';
 import { createMapViewModel } from '../application/viewModels/mapViewModel';
@@ -24,6 +27,7 @@ import { MapServicesProvider } from '../presentation/map/mapPageServices';
 import type { MapPageServices } from '../presentation/map/mapPageServices';
 import { RouteDetailPage } from '../presentation/routeDetail/RouteDetailPage';
 import { RouteListPage } from '../presentation/routeList/RouteListPage';
+import { PortListPage, PortPage } from '../presentation/port/PortPages';
 import { StaticCookieBanner } from '../presentation/common/StaticCookieBanner';
 import { AboutPage } from '../presentation/about/AboutPage';
 import { PrivacyPolicyPage } from '../presentation/privacy/PrivacyPolicyPage';
@@ -74,7 +78,7 @@ export function renderRouteListPage(routeTables: RouteTableState[] = []): string
     return renderToString(<RouteListPage viewModel={viewModel} />);
 }
 
-export { assertRouteListHasDetailPages, buildLlmsFullText, normalizeRoutePages };
+export { assertRouteListHasDetailPages, buildLlmsFullText, normalizePortPages, normalizeRoutePages };
 
 export type PrerenderedPage = { app: string; head?: string; bodyEnd?: string };
 
@@ -137,4 +141,44 @@ export async function loadPrerenderRoutePages(): Promise<RoutePageRecord[]> {
         throw new Error(`routePages.json の取得に失敗しました: ${response.status} ${url}`);
     }
     return normalizeRoutePages(await response.json());
+}
+
+/**
+ * 港一覧（port/index.html）と港ページ（port/<placeId>/index.html）。港一覧の雛形も港ページと同じ（pages/port.html）
+ * 航路詳細ページのない航路は出さないので routePages を渡す
+ */
+export function renderPortPages(data: PortPagesData, routePages: RoutePageRecord[]): Array<{ fileName: string; path: string; page: PrerenderedPage }> {
+    const pages = [{
+        fileName: 'port/index.html',
+        path: '/port/',
+        page: {
+            app: renderToString(<PortListPage groups={groupFeaturedPlaces(data.places)} />),
+            head: buildPortListHead(SITE_URL),
+            bodyEnd: withCookieBanner(),
+        },
+    }];
+    for (const record of data.pages) {
+        const view = buildPortPageView(record, data, routePages);
+        if (!view) continue;
+        pages.push({
+            fileName: `port/${encodeURIComponent(record.placeId)}/index.html`,
+            path: buildPortPagePath(record.placeId),
+            page: {
+                app: renderToString(<PortPage view={view} />),
+                head: buildPortPageHead(view, SITE_URL),
+                bodyEnd: withCookieBanner(),
+            },
+        });
+    }
+    return pages;
+}
+
+/** ビルド時に港ページのデータ（portPages.json）を取得する（失敗は reject。取得元の切り替えは vite.config.ts） */
+export async function loadPrerenderPortPages(): Promise<PortPagesData> {
+    const url = `${ROUTE_DATA_BASE_URL}/lightweight/portPages.json?v=${Date.now()}`;
+    const response = await fetch(url, { signal: AbortSignal.timeout(FETCH_TIMEOUT_MS) });
+    if (!response.ok) {
+        throw new Error(`portPages.json の取得に失敗しました: ${response.status} ${url}`);
+    }
+    return normalizePortPages(await response.json());
 }
