@@ -248,7 +248,6 @@ async function addGeoJsonPortLayer(): Promise<void> {
     map.addSource('geojson_port', {
         type: 'geojson',
         data: portGeojson as unknown as FeatureCollection,
-        attribution: "<a href='https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-C02-v3_2.html' target='_blank'>「国土数値情報（港湾データ）」</a>を加工して作成",
     });
     map.addLayer({
         id: 'geojson_port',

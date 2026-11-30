@@ -63,7 +63,7 @@ Cloudflare Pages が `.cloudflare/build.sh` を実行し、`deploy/` を公開�
 ## データソース
 
 - 航路データ: 独自に収集・作成
-- 港湾データ: [国土数値情報（港湾データ）](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-C02-v3_2.html)を加工して作成
+- 港湾データ: 独自に収集・作成
 - 地図タイル: OpenStreetMap、国土地理院、Esri
 
 ## プロジェクト構成
