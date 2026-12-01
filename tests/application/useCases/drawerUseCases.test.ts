@@ -11,8 +11,8 @@ function createDeps(search = '') {
     return {
         viewModel,
         deps: {
-            routeDetails: { loadRouteDetails: vi.fn(async () => ({ shipName: '第一船' })) },
-            imageSearch: { findShipImage: vi.fn(async () => ({ src: 'https://example.com/a.jpg', title: '第一船' })) },
+            routeDetails: { loadRouteDetails: vi.fn(async () => ({ shipName: '第一船', wikipedia: [{ title: '第一船', url: 'https://ja.wikipedia.org/wiki/x' }] })) },
+            imageSearch: { findRouteImage: vi.fn(async () => ({ src: 'https://example.com/a.jpg', title: '第一船' })) },
             analytics: { trackEvent: vi.fn() },
             geocoding: { reverseGeocode: vi.fn(async () => '東京都 千代田区') },
             routeMap: {
@@ -65,7 +65,7 @@ describe('drawerUseCases', () => {
         expect(show).toHaveBeenCalledWith(expect.objectContaining({ kind: 'route' }), '船社', '支社');
         expect(deps.marker.clearPin).toHaveBeenCalled();
         expect(deps.analytics.trackEvent).toHaveBeenCalledWith('marker_click', 'map', '船社（支社）');
-        expect(deps.imageSearch.findShipImage).toHaveBeenCalledWith('第一船', '船社（支社）');
+        expect(deps.imageSearch.findRouteImage).toHaveBeenCalledWith([{ title: '第一船', url: 'https://ja.wikipedia.org/wiki/x' }]);
     });
 
     it('港湾クリックで Google マップ検索URL付きのドロワーを表示する', () => {

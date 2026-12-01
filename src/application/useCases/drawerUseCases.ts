@@ -66,11 +66,10 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         showDrawer(body, title, subtitle);
     }
 
-    /** 船名・事業者名から画像を探して表示中の航路ドロワーへ反映する */
-    async function loadShipImage(body: DrawerBody, shipName: string | null, businessName: string): Promise<void> {
-        if (!shipName) return;
+    /** 航路に登録された Wikipedia 記事の画像を表示中の航路ドロワーへ反映する */
+    async function loadShipImage(body: DrawerBody, details: RouteDetails): Promise<void> {
         try {
-            const image = await imageSearch.findShipImage(shipName, businessName);
+            const image = await imageSearch.findRouteImage(details.wikipedia);
             if (image) {
                 updateDrawerBody(body, { shipImage: image });
             }
@@ -83,7 +82,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         const businessNameParts = splitBusinessName(properties.businessName);
         const body: DrawerBody = { kind: 'route', properties, details, sourceId, shipImage: null };
         showDrawerWithPinClear(body, businessNameParts.primary, businessNameParts.secondary);
-        void loadShipImage(body, details.shipName || properties.shipName || null, properties.businessName || '');
+        void loadShipImage(body, details);
     }
 
     function showPort(properties: PortProperties, portName: string): void {
