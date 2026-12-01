@@ -18,7 +18,9 @@ const HEADER_CLASS = {
     // html を青にすると高速スクロール時やフッターの下まで青くなるので、白い帯は受け入れている
     page: 'sticky top-0',
     // 地図の位置（public/css/common.css の #map）はこの高さ（ヘッダー＋safe-area）に合わせている
-    map: 'site-header-map fixed inset-x-0 top-0 box-content pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]',
+    // touch-none：ヘッダー上のピンチでページ全体が拡大されて地図画面が崩れるのを防ぐ（タップは効く）。
+    // ほかのページは拡大できないと読みにくい人がいるので付けない
+    map: 'site-header-map touch-none fixed inset-x-0 top-0 box-content pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]',
 };
 
 export function SiteHeader({ rootHref, current, variant = 'page' }: {
