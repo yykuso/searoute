@@ -237,29 +237,28 @@ describe('SeaRouteDrawerBody', () => {
         expect(document.body.textContent).not.toContain('2026-11-25');
     });
 
-    it('Wikipedia の関連記事を新しいタブのリンクで並べ、wikipedia.org 以外の URL は出さない', () => {
+    it('Wikipedia の記事リンクはドロワーに並べない（画像だけ出す）', () => {
         render(
             <SeaRouteDrawerBody
                 properties={{ routeId: 10101 }}
-                details={{ wikipedia: [
-                    { title: 'ハートランドフェリー', url: 'https://ja.wikipedia.org/wiki/A' },
-                    { title: '利尻島', url: 'https://ja.wikipedia.org/wiki/B' },
-                    { title: '怪しい', url: 'https://example.com/x' },
-                ] }}
+                details={{ wikipedia: [{ title: 'ハートランドフェリー', url: 'https://ja.wikipedia.org/wiki/A' }] }}
                 sourceId="geojson_sea_route"
             />,
         );
-        const links = [...document.querySelectorAll('a[href*="wikipedia.org"]')] as HTMLAnchorElement[];
-        expect(links.map((a) => [a.textContent, a.getAttribute('href'), a.target])).toEqual([
-            ['ハートランドフェリー', 'https://ja.wikipedia.org/wiki/A', '_blank'],
-            ['利尻島', 'https://ja.wikipedia.org/wiki/B', '_blank'],
-        ]);
-        expect(screen.queryByText('怪しい')).toBeNull();
+        expect(document.querySelector('a[href*="wikipedia.org"]')).toBeNull();
+        expect(screen.queryByText('Wikipedia')).toBeNull();
     });
 
-    it('詳細ページのあるレイヤーだけ航路詳細ページへのリンクを出す', () => {
-        const { rerender } = render(<SeaRouteDrawerBody properties={{ routeId: 10101 }} sourceId="geojson_sea_route" />);
-        expect(document.querySelector('a[href="/route/10101/"]')).toBeTruthy();
+    it('詳細ページのあるレイヤーだけ、表の外・画像の上に右寄せで航路詳細ページへのリンクを出す', () => {
+        const { rerender } = render(<SeaRouteDrawerBody properties={{ routeId: 10101 }} details={{ url: 'https://example.com/timetable' }} sourceId="geojson_sea_route" />);
+        const detailLink = document.querySelector('a[href="/route/10101/"]') as HTMLElement;
+        const scheduleLink = screen.getByText('運行スケジュール - example.com');
+        expect(detailLink.textContent).toContain('詳細ページ');
+        // 表（見出し付きの欄）の外、船の画像の上に右寄せで置く
+        expect(detailLink.closest('.border-b')).toBeNull();
+        expect(detailLink.closest('.text-right')).toBeTruthy();
+        expect(document.querySelector('#drawer-ship-image')?.compareDocumentPosition(detailLink)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+        expect(scheduleLink.closest('.border-b')?.querySelector('h3')?.textContent).toBe('リンク');
         rerender(<SeaRouteDrawerBody properties={{ routeId: 900001 }} sourceId="geojson_limited_sea_route" />);
         expect(document.querySelector('a[href^="/route/"]')).toBeNull();
     });
@@ -323,7 +322,11 @@ describe('PortDrawerBody', () => {
         expect(screen.getByText('フェリーターミナル')).toBeTruthy();
         expect(screen.getByText('利尻島').getAttribute('href')).toBe('/port/rishiri/');
         expect(screen.getByText('コルサコフ').tagName).not.toBe('A');
-        expect(document.querySelector('a[href="/port/wakkanai/"]')?.textContent).toBe('稚内の航路・乗り場');
+        const portPageLink = document.querySelector('a[href="/port/wakkanai/"]') as HTMLElement;
+        expect(portPageLink.textContent).toContain('稚内の航路・乗り場');
+        // 表（見出し付きの欄）の外に右寄せで置く
+        expect(portPageLink.closest('.border-b')).toBeNull();
+        expect(portPageLink.closest('.text-right')).toBeTruthy();
         expect(document.querySelector(`a[href="${GOOGLE}"]`)).toBeTruthy();
 
         fireEvent.click(screen.getByText('稚内～利尻'));
