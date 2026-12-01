@@ -1,5 +1,6 @@
 import type { ShareContext, ShareType } from '../../domain/shareContext';
 import type { PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
+import type { PortDrawerInfo } from '../portDrawerInfo';
 import type { ShipImage } from '../ports';
 
 /** ドロワー本文の表示モデル（HTML/JSX への変換は presentation が行う） */
@@ -11,11 +12,11 @@ export type DrawerBody =
         sourceId: string;
         shipImage: ShipImage | null;
     }
-    | {
+    | ({
         kind: 'port';
         properties: PortProperties;
         googleMapsUrl: string;
-    }
+    } & PortDrawerInfo)
     | {
         kind: 'coord';
         lat: string;

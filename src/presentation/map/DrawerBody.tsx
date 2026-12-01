@@ -3,9 +3,12 @@
  * application の DrawerBody 表示モデルを JSX に変換する
  */
 import type { ReactNode } from 'react';
+import type { PortDrawerPlace, PortDrawerRoute } from '../../application/portDrawerInfo';
 import type { ShipImage } from '../../application/ports';
 import { executeDrawerAction } from '../../application/viewModels/drawerViewModel';
 import type { DrawerBody as DrawerBodyModel } from '../../application/viewModels/drawerViewModel';
+import { getRouteInfoFromNote } from '../../domain/route';
+import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, getWikipediaLinks, splitDurationInfo } from '../../domain/routePage';
 import { summarizeCarriage } from '../../domain/seaRoute';
 import type { PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
 import { Icon } from '../common/Icon';
@@ -64,6 +67,16 @@ function DrawerSection({ iconClass, title, titleColorClass, iconColorClass, chil
 const ROUTE_ACTION_CLASS = 'min-w-0 flex-1 text-left text-gray-800 text-xs cursor-pointer hover:text-blue-600 underline hover:underline transition-colors';
 const LINK_CLASS = 'text-gray-800 underline text-xs hover:text-blue-600 transition-all duration-200 rounded';
 
+const NOTE_BADGE_CLASSES: Record<string, string> = {
+    season: 'border-yellow-500 bg-yellow-50',
+    suspend: 'border-red-500 bg-red-50',
+};
+
+/** 航路詳細ページ（/route/<id>/）がある航路レイヤーか */
+function hasRouteDetailPage(sourceId: string): boolean {
+    return Object.values(ROUTE_PAGE_LAYERS).some((layer) => layer.sourceId === sourceId);
+}
+
 const CREDIT_LINK_CLASS = 'underline hover:text-blue-500 transition-colors';
 
 /** 画像の作者・ライセンス表記（取得できた項目だけ出す。何もなければ画像ページへのリンクだけ） */
@@ -113,6 +126,11 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
     const freqInfo = details.freqInfo || properties.freqInfo;
     const info = details.info || properties.info;
     const shipName = details.shipName || properties.shipName;
+    const note = details.note || properties.note;
+    const noteLabel = getRouteInfoFromNote(note);
+    const durations = splitDurationInfo(details.durationInfo);
+    const wikipediaLinks = getWikipediaLinks(details);
+    const detailPagePath = routeId && hasRouteDetailPage(source) ? buildRouteDetailPath(routeId) : null;
 
     const { available: availableCarriages, allUnavailable } = summarizeCarriage(properties);
     let carriageBody: ReactNode = null;
@@ -129,6 +147,11 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
     return (
         <>
             <AccentBar color={properties.color || '#e5e7eb'} />
+            {noteLabel && (
+                <div className="mb-3">
+                    <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs text-slate-800 ${NOTE_BADGE_CLASSES[note as string] ?? ''}`}>{noteLabel}</span>
+                </div>
+            )}
             <DrawerSection iconClass="fas fa-route" title="航路" titleColorClass="text-blue-600" iconColorClass="text-blue-500">
                 <button
                     type="button"
@@ -153,6 +176,13 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
             <DrawerSection iconClass="fas fa-rotate" title="運行頻度" titleColorClass="text-red-600" iconColorClass="text-red-500">
                 {freqInfo ? <div className="text-gray-800 text-xs"><BlockLines value={freqInfo} /></div> : null}
             </DrawerSection>
+            <DrawerSection iconClass="fas fa-clock" title="乗船時間" titleColorClass="text-teal-600" iconColorClass="text-teal-500">
+                {durations.length > 0 ? (
+                    <div className="text-gray-800 text-xs">
+                        {durations.map((text, index) => <span className="block" key={index}>{text}</span>)}
+                    </div>
+                ) : null}
+            </DrawerSection>
             <DrawerSection iconClass="fas fa-car" title="航送" titleColorClass="text-orange-600" iconColorClass="text-orange-500">
                 {carriageBody}
             </DrawerSection>
@@ -163,7 +193,21 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
                 {shipName ? <ul className="text-gray-800 text-xs"><BlockLines value={shipName} prefix="・" /></ul> : null}
             </DrawerSection>
             <DrawerSection iconClass="fas fa-link" title="リンク" titleColorClass="text-indigo-600" iconColorClass="text-indigo-500">
-                {url ? <a href={url} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>運行スケジュール - {getLinkHostname(url)}</a> : null}
+                {url || detailPagePath ? (
+                    <div className="text-xs">
+                        {url && <a href={url} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>運行スケジュール - {getLinkHostname(url)}</a>}
+                        {detailPagePath && <a href={detailPagePath} className={`${LINK_CLASS} block`}>航路の詳細ページ</a>}
+                    </div>
+                ) : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fab fa-wikipedia-w" title="Wikipedia" titleColorClass="text-slate-600" iconColorClass="text-slate-500">
+                {wikipediaLinks.length > 0 ? (
+                    <div className="text-xs">
+                        {wikipediaLinks.map((link) => (
+                            <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>{link.title}</a>
+                        ))}
+                    </div>
+                ) : null}
             </DrawerSection>
             <div id="drawer-ship-image" className="mt-2">
                 {shipImage ? <ShipImageView image={shipImage} /> : null}
@@ -172,12 +216,53 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
     );
 }
 
-export function PortDrawerBody({ properties, googleMapsUrl }: { properties: PortProperties; googleMapsUrl: string }) {
+export function PortDrawerBody({ properties, googleMapsUrl, routes = [], destinations = [], portPagePath = null, placeName, guide }: {
+    properties: PortProperties;
+    googleMapsUrl: string;
+    routes?: PortDrawerRoute[];
+    destinations?: PortDrawerPlace[];
+    portPagePath?: string | null;
+    placeName?: string;
+    guide?: string;
+}) {
     return (
         <>
             <AccentBar color="#505050" />
+            <DrawerSection iconClass="fas fa-circle-info" title="乗り場案内" titleColorClass="text-teal-600" iconColorClass="text-teal-500">
+                {guide ? <div className="text-gray-800 text-xs">{guide}</div> : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fas fa-ship" title="発着航路" titleColorClass="text-blue-600" iconColorClass="text-blue-500">
+                {routes.length > 0 ? (
+                    <div className="min-w-0 flex-1">
+                        {routes.map(({ routeId, sourceId, routeName }) => (
+                            <button
+                                key={`${sourceId}:${routeId}`}
+                                type="button"
+                                className={`${ROUTE_ACTION_CLASS} block w-full`}
+                                data-drawer-action="open-route"
+                                data-route-id={routeId}
+                                data-source-id={sourceId}
+                                onClick={() => executeDrawerAction('open-route', { routeId, sourceId })}
+                            >{routeName}</button>
+                        ))}
+                    </div>
+                ) : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fas fa-location-dot" title="行き先" titleColorClass="text-red-600" iconColorClass="text-red-500">
+                {destinations.length > 0 ? (
+                    <div className="text-gray-800 text-xs">
+                        {destinations.map(({ placeId, name, href }, index) => [
+                            index > 0 ? '・' : null,
+                            href ? <a key={placeId} href={href} className={LINK_CLASS}>{name}</a> : <span key={placeId}>{name}</span>,
+                        ])}
+                    </div>
+                ) : null}
+            </DrawerSection>
             <DrawerSection iconClass="fas fa-map-marked-alt" title="地図" titleColorClass="text-green-600" iconColorClass="text-green-500">
-                <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Googleマップで開く</a>
+                <div className="text-xs">
+                    <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>Googleマップで開く</a>
+                    {portPagePath && <a href={portPagePath} className={`${LINK_CLASS} block`}>{placeName ? `${placeName}の航路・乗り場` : '港のページ'}</a>}
+                </div>
             </DrawerSection>
             <DrawerSection iconClass="fas fa-info-circle" title="情報" titleColorClass="text-yellow-600" iconColorClass="text-yellow-500">
                 {properties.info ? <div className="text-gray-800 text-xs"><BlockLines value={properties.info} /></div> : null}
@@ -213,7 +298,17 @@ export function DrawerBodyView({ body }: { body: DrawerBodyModel }) {
         return <SeaRouteDrawerBody properties={body.properties} details={body.details} sourceId={body.sourceId} shipImage={body.shipImage} />;
     }
     if (body.kind === 'port') {
-        return <PortDrawerBody properties={body.properties} googleMapsUrl={body.googleMapsUrl} />;
+        return (
+            <PortDrawerBody
+                properties={body.properties}
+                googleMapsUrl={body.googleMapsUrl}
+                routes={body.routes}
+                destinations={body.destinations}
+                portPagePath={body.portPagePath}
+                placeName={body.placeName}
+                guide={body.guide}
+            />
+        );
     }
     return <CoordinateDrawerBody lat={body.lat} lng={body.lng} address={body.address} />;
 }
