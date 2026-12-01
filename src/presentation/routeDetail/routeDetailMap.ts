@@ -5,6 +5,7 @@
  */
 import { ROUTE_DATA_BASE_URL } from '../../config/routeData';
 import type { RoutePort } from '../../domain/routePage';
+import { buildRouteLineLayers } from '../common/routeLineLayers';
 
 export type RouteDetailBounds = [number, number, number, number];
 
@@ -16,7 +17,6 @@ export interface RouteDetailMapOptions {
 }
 
 const MAP_STYLE_URL = '/style/maptiler-basic-ja-custom.json';
-const ROUTE_LINE_COLOR = '#1f4e79';
 /** 港が 1 つだけ（境界の幅が 0）のときのズーム */
 const SINGLE_PORT_ZOOM = 10;
 
@@ -114,14 +114,15 @@ async function renderRouteDetailMap(element: HTMLElement, options: RouteDetailMa
 
     map.on('load', () => {
         map.addSource('route', { type: 'vector', url: `pmtiles://${ROUTE_DATA_BASE_URL}/searoute.pmtiles` });
-        map.addLayer({
+        for (const layer of buildRouteLineLayers({
             id: 'route-line',
-            type: 'line',
             source: 'route',
-            'source-layer': options.sourceLayer,
+            sourceLayer: options.sourceLayer,
             filter: ['==', ['to-string', ['get', 'routeId']], options.routeId],
-            paint: { 'line-color': ['coalesce', ['get', 'color'], ROUTE_LINE_COLOR], 'line-width': 4 },
-        });
+            width: 4,
+        })) {
+            map.addLayer(layer);
+        }
         for (const port of options.ports) {
             const label = document.createElement('div');
             label.className = 'route-detail-port-label';

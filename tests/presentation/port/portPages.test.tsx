@@ -26,7 +26,7 @@ const data = normalizePortPages({
     }],
 });
 const routePages: RoutePageRecord[] = [
-    { routeId: '1', layer: 'seaRoute', businessName: '名鉄海上観光船', routeName: '師崎～日間賀島', freqInfo: '1日10往復', ports: [] },
+    { routeId: '1', layer: 'seaRoute', businessName: '名鉄海上観光船', routeName: '師崎～日間賀島', freqInfo: '1日10往復', color: '#ff0000', ports: [] },
     { routeId: '2', layer: 'seaRoute', routeName: '河和～日間賀島', note: 'season', info: '夏季のみ', ports: [] },
 ];
 
@@ -63,6 +63,11 @@ describe('港ページ', () => {
         expect(routes[0].textContent).toContain('1日10往復');
         expect(routes[1].textContent).toContain('季節運航');
         expect(routes[1].textContent).toContain('夏季のみ');
+        // 地図の線と同じ色で左に帯を付ける（季節運航は破線。色が無ければ既定の色）
+        expect((routes[0] as HTMLElement).style.borderLeftColor).toBe('rgb(255, 0, 0)');
+        expect((routes[0] as HTMLElement).style.borderLeftStyle).toBe('solid');
+        expect((routes[1] as HTMLElement).style.borderLeftColor).toBe('rgb(31, 78, 121)');
+        expect((routes[1] as HTMLElement).style.borderLeftStyle).toBe('dashed');
         expect(document.querySelector('dl dd')?.textContent).toContain('待合所の前');
     });
 

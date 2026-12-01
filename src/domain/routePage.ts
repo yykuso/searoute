@@ -37,6 +37,8 @@ export interface RoutePageRecord {
     /** 事業者・航路・島の Wikipedia 記事（参考情報） */
     wikipedia?: WikipediaLink[];
     note?: string;
+    /** 地図の線の色（#rrggbb） */
+    color?: string;
     bbox?: [number, number, number, number];
     lastChecked?: string;
     ports: RoutePort[];
