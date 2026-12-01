@@ -27,6 +27,7 @@ const LINK_CHIP_CLASS = `${CHIP_CLASS} border-(--rl-sea-deep) bg-white text-(--r
 /** 港ページのない地名（航路が 1 本だけなら航路詳細ページへ） */
 const MUTED_CHIP_CLASS = `${CHIP_CLASS} border-dashed border-slate-300 bg-white text-slate-600`;
 const COUNT_CLASS = 'text-xs text-slate-500';
+const AREA_LINK_CLASS = 'inline-block rounded-full border border-(--rl-sea) bg-(--rl-sea-tint) px-3 py-1 text-xs text-(--rl-sea-ink) no-underline hover:bg-white';
 
 function placeLabel(place: PortPlace): string {
     return place.region.length === 2 && !/^\d/.test(place.region) ? `${place.name}（${regionLabel(place.region)}）` : place.name;
@@ -39,20 +40,34 @@ export function PortListPage({ groups }: { groups: PortListGroup[] }) {
             <main className="mx-auto max-w-240 px-3 pt-3 pb-10">
                 <Breadcrumbs trail={[]} current="港一覧" />
                 <h1 className="mt-0.5 mb-2 text-[19px] leading-snug font-bold min-[601px]:text-[22px]">港一覧</h1>
-                <p className="mt-0 mb-4 text-slate-600">主な港・島ごとに、発着する航路と行ける場所をまとめています。数字は発着する航路の数です。</p>
+                <p className="mt-0 mb-3 text-slate-600">主な港・島ごとに、発着する航路と行ける場所をまとめています。数字は発着する航路の数です。</p>
+                <nav aria-label="地方" className="mb-2">
+                    <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                        {groups.map((group) => (
+                            <li key={group.area}>
+                                <a href={`#area-${group.area}`} className={AREA_LINK_CLASS}>{group.label}</a>
+                            </li>
+                        ))}
+                    </ul>
+                </nav>
                 {groups.map((group) => (
-                    <section key={group.region} className="mb-4">
+                    <section key={group.area} id={`area-${group.area}`} className="mb-3 scroll-mt-2">
                         <h2 className={H2_CLASS}>{group.label}</h2>
-                        <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
-                            {group.places.map((place) => (
-                                <li key={place.placeId}>
-                                    <a href={buildPortPagePath(place.placeId)} className={LINK_CHIP_CLASS}>
-                                        {place.name}
-                                        <span className={COUNT_CLASS}>{place.routeIds.length}</span>
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
+                        {group.prefectures.map((pref) => (
+                            <div key={pref.region} className="grid grid-cols-[4.5em_1fr] items-start gap-x-2 border-b border-slate-100 py-1.5 last:border-b-0">
+                                <h3 className="m-0 pt-1 text-xs font-semibold text-slate-500">{pref.label}</h3>
+                                <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                                    {pref.places.map((place) => (
+                                        <li key={place.placeId}>
+                                            <a href={buildPortPagePath(place.placeId)} className={LINK_CHIP_CLASS}>
+                                                {place.name}
+                                                <span className={COUNT_CLASS}>{place.routeIds.length}</span>
+                                            </a>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </div>
+                        ))}
                     </section>
                 ))}
                 <p className="mt-5 rounded-lg bg-slate-50 px-3 py-2.5 text-xs leading-relaxed text-slate-500">{NOTICE}</p>

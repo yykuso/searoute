@@ -143,26 +143,51 @@ export function placeHref(place: PortPlace, routeIds: ReadonlySet<string>): stri
     return null;
 }
 
-export interface PortListGroup {
+export interface PortListPrefecture {
     region: string;
     label: string;
     places: PortPlace[];
 }
 
-/** 港一覧：港一覧に載せる地名を都道府県順に、同じ都道府県の中は航路の多い順に並べる */
+export interface PortListGroup {
+    /** 地方 ID（ページ内リンク #area-<id> に使う） */
+    area: string;
+    label: string;
+    prefectures: PortListPrefecture[];
+}
+
+/** 8 地方区分（三重県は近畿、沖縄県は九州・沖縄）。last はその地方の最後の都道府県コード */
+const AREAS = [
+    { area: 'hokkaido', label: '北海道', last: 1 },
+    { area: 'tohoku', label: '東北', last: 7 },
+    { area: 'kanto', label: '関東', last: 14 },
+    { area: 'chubu', label: '中部', last: 23 },
+    { area: 'kinki', label: '近畿', last: 30 },
+    { area: 'chugoku', label: '中国', last: 35 },
+    { area: 'shikoku', label: '四国', last: 39 },
+    { area: 'kyushu', label: '九州・沖縄', last: 47 },
+];
+
+/** 港一覧：港一覧に載せる地名を 8 地方 → 都道府県順にまとめ、同じ都道府県の中は航路の多い順に並べる（日本の地名だけ） */
 export function groupFeaturedPlaces(places: PortPlace[]): PortListGroup[] {
-    const groups = new Map<string, PortPlace[]>();
+    const byRegion = new Map<string, PortPlace[]>();
     for (const place of places) {
-        if (!place.featured) continue;
-        groups.set(place.region, [...(groups.get(place.region) ?? []), place]);
+        if (!place.featured || !isJapanRegion(place.region)) continue;
+        byRegion.set(place.region, [...(byRegion.get(place.region) ?? []), place]);
     }
-    return [...groups]
+    const prefectures: PortListPrefecture[] = [...byRegion]
         .sort(([first], [second]) => first.localeCompare(second))
         .map(([region, items]) => ({
             region,
             label: regionLabel(region),
             places: items.sort((first, second) => second.routeIds.length - first.routeIds.length || first.name.localeCompare(second.name, 'ja')),
         }));
+    return AREAS
+        .map(({ area, label, last }, index) => {
+            const first = index === 0 ? 1 : AREAS[index - 1].last + 1;
+            return { area, label, prefectures: prefectures.filter((pref) => Number(pref.region) >= first && Number(pref.region) <= last) };
+        })
+        .filter((group) => group.prefectures.length > 0);
 }
 
 export interface PortPageRouteView {
