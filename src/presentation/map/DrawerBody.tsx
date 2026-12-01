@@ -3,6 +3,7 @@
  * application の DrawerBody 表示モデルを JSX に変換する
  */
 import type { ReactNode } from 'react';
+import type { PortDrawerPlace, PortDrawerRoute } from '../../application/portDrawerInfo';
 import type { ShipImage } from '../../application/ports';
 import { executeDrawerAction } from '../../application/viewModels/drawerViewModel';
 import type { DrawerBody as DrawerBodyModel } from '../../application/viewModels/drawerViewModel';
@@ -215,12 +216,53 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
     );
 }
 
-export function PortDrawerBody({ properties, googleMapsUrl }: { properties: PortProperties; googleMapsUrl: string }) {
+export function PortDrawerBody({ properties, googleMapsUrl, routes = [], destinations = [], portPagePath = null, placeName, guide }: {
+    properties: PortProperties;
+    googleMapsUrl: string;
+    routes?: PortDrawerRoute[];
+    destinations?: PortDrawerPlace[];
+    portPagePath?: string | null;
+    placeName?: string;
+    guide?: string;
+}) {
     return (
         <>
             <AccentBar color="#505050" />
+            <DrawerSection iconClass="fas fa-circle-info" title="乗り場案内" titleColorClass="text-teal-600" iconColorClass="text-teal-500">
+                {guide ? <div className="text-gray-800 text-xs">{guide}</div> : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fas fa-ship" title="発着航路" titleColorClass="text-blue-600" iconColorClass="text-blue-500">
+                {routes.length > 0 ? (
+                    <div className="min-w-0 flex-1">
+                        {routes.map(({ routeId, sourceId, routeName }) => (
+                            <button
+                                key={`${sourceId}:${routeId}`}
+                                type="button"
+                                className={`${ROUTE_ACTION_CLASS} block w-full`}
+                                data-drawer-action="open-route"
+                                data-route-id={routeId}
+                                data-source-id={sourceId}
+                                onClick={() => executeDrawerAction('open-route', { routeId, sourceId })}
+                            >{routeName}</button>
+                        ))}
+                    </div>
+                ) : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fas fa-location-dot" title="行き先" titleColorClass="text-red-600" iconColorClass="text-red-500">
+                {destinations.length > 0 ? (
+                    <div className="text-gray-800 text-xs">
+                        {destinations.map(({ placeId, name, href }, index) => [
+                            index > 0 ? '・' : null,
+                            href ? <a key={placeId} href={href} className={LINK_CLASS}>{name}</a> : <span key={placeId}>{name}</span>,
+                        ])}
+                    </div>
+                ) : null}
+            </DrawerSection>
             <DrawerSection iconClass="fas fa-map-marked-alt" title="地図" titleColorClass="text-green-600" iconColorClass="text-green-500">
-                <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Googleマップで開く</a>
+                <div className="text-xs">
+                    <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>Googleマップで開く</a>
+                    {portPagePath && <a href={portPagePath} className={`${LINK_CLASS} block`}>{placeName ? `${placeName}の航路・乗り場` : '港のページ'}</a>}
+                </div>
             </DrawerSection>
             <DrawerSection iconClass="fas fa-info-circle" title="情報" titleColorClass="text-yellow-600" iconColorClass="text-yellow-500">
                 {properties.info ? <div className="text-gray-800 text-xs"><BlockLines value={properties.info} /></div> : null}
@@ -256,7 +298,17 @@ export function DrawerBodyView({ body }: { body: DrawerBodyModel }) {
         return <SeaRouteDrawerBody properties={body.properties} details={body.details} sourceId={body.sourceId} shipImage={body.shipImage} />;
     }
     if (body.kind === 'port') {
-        return <PortDrawerBody properties={body.properties} googleMapsUrl={body.googleMapsUrl} />;
+        return (
+            <PortDrawerBody
+                properties={body.properties}
+                googleMapsUrl={body.googleMapsUrl}
+                routes={body.routes}
+                destinations={body.destinations}
+                portPagePath={body.portPagePath}
+                placeName={body.placeName}
+                guide={body.guide}
+            />
+        );
     }
     return <CoordinateDrawerBody lat={body.lat} lng={body.lng} address={body.address} />;
 }

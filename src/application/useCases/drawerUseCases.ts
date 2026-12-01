@@ -10,7 +10,7 @@ import {
     getPortName,
     splitBusinessName,
 } from '../../domain/seaRoute';
-import type { PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
+import type { PortCollection, PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
 import type {
     AnalyticsPort,
     GeocodingService,
@@ -31,6 +31,7 @@ import {
     updateDrawerBody,
 } from '../viewModels/drawerViewModel';
 import type { DrawerBody, DrawerViewModel } from '../viewModels/drawerViewModel';
+import { buildPortDrawerInfo } from '../portDrawerInfo';
 import { restoreDrawerFromUrl } from './shareUseCases';
 
 export interface DrawerUseCaseDeps {
@@ -85,8 +86,27 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         void loadShipImage(body, details);
     }
 
-    function showPort(properties: PortProperties, portName: string): void {
-        const body: DrawerBody = { kind: 'port', properties, googleMapsUrl: buildPortGoogleMapsUrl(portName) };
+    /** 港データ（起動時に読み込み済み・キャッシュ）。取れなければ null */
+    async function loadPortData(): Promise<PortCollection | null> {
+        try {
+            return await ports.getPorts();
+        } catch {
+            return null;
+        }
+    }
+
+    /**
+     * 港ドロワーを表示する。発着航路などは portData から portId で引く
+     * （MapLibre のクリック時 properties は入れ子が文字列化されるため使わない）
+     */
+    function showPort(properties: PortProperties, portName: string, portData: PortCollection | null): void {
+        const portId = typeof properties.portId === 'string' ? properties.portId : undefined;
+        const body: DrawerBody = {
+            kind: 'port',
+            properties,
+            googleMapsUrl: buildPortGoogleMapsUrl(portName),
+            ...buildPortDrawerInfo(portId, portData),
+        };
         showDrawerWithPinClear(body, portName, '港湾情報');
     }
 
@@ -108,11 +128,12 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
     }
 
     /** 地図上の港湾クリック */
-    function selectPort(event: PortClickEvent): void {
+    async function selectPort(event: PortClickEvent): Promise<void> {
         const portName = getPortName(event.properties);
         const [lng, lat] = event.coordinates;
+        const portData = await loadPortData();
         drawerViewModel.setContext({ type: 'port', lat, lng, name: portName });
-        showPort(event.properties, portName);
+        showPort(event.properties, portName, portData);
     }
 
     /** 右クリック・長押し地点の座標ドロワー */
@@ -174,13 +195,13 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
             route: openRoute,
             port: async (lat: number, lng: number, name: string) => {
                 camera.flyTo({ center: [lng, lat], zoom: 12, duration: 1000 });
-                const portData = await ports.getPorts();
+                const portData = await loadPortData();
                 const feature = portData?.features.find(f =>
                     (f.properties.Name || f.properties.portName) === name
                 );
                 const properties: PortProperties = feature?.properties ?? { Name: name };
                 drawerViewModel.setContext({ type: 'port', lat, lng, name });
-                showPort(properties, name);
+                showPort(properties, name, portData);
                 return true;
             },
             coord: async (lat: number, lng: number) => {

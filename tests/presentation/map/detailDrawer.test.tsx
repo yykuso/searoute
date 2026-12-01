@@ -10,7 +10,7 @@ import {
 import { drawerViewModel } from '../../../src/application/viewModels/drawerViewModel';
 import { DetailDrawer } from '../../../src/presentation/map/DetailDrawer';
 import { createDetailDrawerController } from '../../../src/presentation/map/detailDrawerController';
-import { SeaRouteDrawerBody } from '../../../src/presentation/map/DrawerBody';
+import { PortDrawerBody, SeaRouteDrawerBody } from '../../../src/presentation/map/DrawerBody';
 
 afterEach(() => {
     cleanup();
@@ -297,6 +297,46 @@ describe('SeaRouteDrawerBody', () => {
         expect(document.querySelector('.ship-image-credit')?.textContent).toBe('画像: 画像の出典');
         rerender(<SeaRouteDrawerBody properties={{}} shipImage={{ src: 'https://upload.wikimedia.org/a.jpg', title: 'A' }} />);
         expect(document.querySelector('.ship-image-credit')).toBeNull();
+    });
+});
+
+describe('PortDrawerBody', () => {
+    const GOOGLE = 'https://www.google.com/maps/search/x';
+
+    it('乗り場案内・発着航路・行き先・港ページリンクを表示し、航路を押すと open-route を実行する', () => {
+        const openRoute = vi.fn();
+        const dispose = registerDrawerAction('open-route', openRoute);
+        render(
+            <PortDrawerBody
+                properties={{ portName: '稚内（フェリーターミナル）' }}
+                googleMapsUrl={GOOGLE}
+                guide="フェリーターミナル"
+                routes={[{ routeId: '10101', sourceId: 'geojson_sea_route', routeName: '稚内～利尻' }]}
+                destinations={[
+                    { placeId: 'rishiri', name: '利尻島', href: '/port/rishiri/' },
+                    { placeId: 'korsakov', name: 'コルサコフ', href: null },
+                ]}
+                portPagePath="/port/wakkanai/"
+                placeName="稚内"
+            />,
+        );
+        expect(screen.getByText('フェリーターミナル')).toBeTruthy();
+        expect(screen.getByText('利尻島').getAttribute('href')).toBe('/port/rishiri/');
+        expect(screen.getByText('コルサコフ').tagName).not.toBe('A');
+        expect(document.querySelector('a[href="/port/wakkanai/"]')?.textContent).toBe('稚内の航路・乗り場');
+        expect(document.querySelector(`a[href="${GOOGLE}"]`)).toBeTruthy();
+
+        fireEvent.click(screen.getByText('稚内～利尻'));
+        expect(openRoute).toHaveBeenCalledWith({ routeId: '10101', sourceId: 'geojson_sea_route' });
+        dispose();
+    });
+
+    it('発着航路・行き先・港ページが無ければその欄を出さない', () => {
+        render(<PortDrawerBody properties={{}} googleMapsUrl={GOOGLE} routes={[]} destinations={[]} portPagePath={null} />);
+        expect(screen.queryByText('発着航路')).toBeNull();
+        expect(screen.queryByText('行き先')).toBeNull();
+        expect(document.querySelector('a[href^="/port/"]')).toBeNull();
+        expect(document.querySelector(`a[href="${GOOGLE}"]`)).toBeTruthy();
     });
 });
 

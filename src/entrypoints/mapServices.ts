@@ -88,6 +88,10 @@ export function createMapServices({
     registerDrawerAction('zoom-route-section', ({ routeId, lineId, sourceId }) => {
         void routeMap.zoomToRouteSection(routeId as string, lineId as string, sourceId as string);
     });
+    // 港ドロワーの発着航路から、その航路へ移動して航路ドロワーを開く
+    registerDrawerAction('open-route', ({ routeId, sourceId }) => {
+        if (routeId && sourceId) void drawer.openRoute(routeId, sourceId);
+    });
     registerDrawerCloseHandler(removeRouteHighlight);
     registerDrawerCloseHandler(() => marker.clearPin());
 

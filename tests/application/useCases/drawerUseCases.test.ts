@@ -68,19 +68,58 @@ describe('drawerUseCases', () => {
         expect(deps.imageSearch.findRouteImage).toHaveBeenCalledWith([{ title: '第一船', url: 'https://ja.wikipedia.org/wiki/x' }]);
     });
 
-    it('港湾クリックで Google マップ検索URL付きのドロワーを表示する', () => {
+    it('港湾クリックで Google マップ検索URL付きのドロワーを表示する（旧データは航路なし）', async () => {
         const show = vi.fn(() => true);
         configureDrawerPresenter({ show });
         const { deps, viewModel } = createDeps();
 
-        createDrawerUseCases(deps).selectPort({ properties: { Name: '神戸' }, coordinates: [135.18, 34.68] });
+        await createDrawerUseCases(deps).selectPort({ properties: { Name: '神戸' }, coordinates: [135.18, 34.68] });
 
         expect(viewModel.getState().context).toEqual({ type: 'port', lat: 34.68, lng: 135.18, name: '神戸' });
         expect(show).toHaveBeenCalledWith(
-            { kind: 'port', properties: { Name: '神戸' }, googleMapsUrl: `https://www.google.com/maps/search/${encodeURIComponent('神戸港')}` },
+            {
+                kind: 'port',
+                properties: { Name: '神戸' },
+                googleMapsUrl: `https://www.google.com/maps/search/${encodeURIComponent('神戸港')}`,
+                routes: [],
+                destinations: [],
+                portPagePath: null,
+                placeName: undefined,
+                guide: undefined,
+            },
             '神戸',
             '港湾情報',
         );
+    });
+
+    it('港湾クリックでは読み込み済み portData から portId で発着航路・行き先を引く', async () => {
+        const show = vi.fn(() => true);
+        configureDrawerPresenter({ show });
+        const { deps } = createDeps();
+        deps.ports.getPorts = vi.fn(async () => ({
+            type: 'FeatureCollection' as const,
+            places: { wakkanai: { name: '稚内', hasPage: true }, rishiri: { name: '利尻島' } },
+            features: [{
+                type: 'Feature' as const,
+                properties: {
+                    portId: 'JP01001', portName: '稚内', placeId: 'wakkanai', guide: 'フェリーターミナル',
+                    routes: [{ routeId: '10101', layer: 'seaRoute', routeName: '稚内～利尻', dests: ['rishiri'] }],
+                },
+                geometry: null,
+            }],
+        }));
+
+        // MapLibre のクリック時 properties は入れ子が文字列化されるので、routes は使わない
+        await createDrawerUseCases(deps).selectPort({ properties: { portId: 'JP01001', portName: '稚内', routes: '[]' }, coordinates: [141.68, 45.41] });
+
+        expect(show).toHaveBeenCalledWith(expect.objectContaining({
+            kind: 'port',
+            routes: [{ routeId: '10101', sourceId: 'geojson_sea_route', routeName: '稚内～利尻' }],
+            destinations: [{ placeId: 'rishiri', name: '利尻島', href: null }],
+            portPagePath: '/port/wakkanai/',
+            placeName: '稚内',
+            guide: 'フェリーターミナル',
+        }), '稚内', '港湾情報');
     });
 
     it('座標ドロワーはピンを立てて住所を非同期で反映する', async () => {
