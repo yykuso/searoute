@@ -322,7 +322,11 @@ describe('PortDrawerBody', () => {
         expect(screen.getByText('フェリーターミナル')).toBeTruthy();
         expect(screen.getByText('利尻島').getAttribute('href')).toBe('/port/rishiri/');
         expect(screen.getByText('コルサコフ').tagName).not.toBe('A');
-        expect(document.querySelector('a[href="/port/wakkanai/"]')?.textContent).toBe('稚内の航路・乗り場');
+        const portPageLink = document.querySelector('a[href="/port/wakkanai/"]') as HTMLElement;
+        expect(portPageLink.textContent).toContain('稚内の航路・乗り場');
+        // 表（見出し付きの欄）の外に右寄せで置く
+        expect(portPageLink.closest('.border-b')).toBeNull();
+        expect(portPageLink.closest('.text-right')).toBeTruthy();
         expect(document.querySelector(`a[href="${GOOGLE}"]`)).toBeTruthy();
 
         fireEvent.click(screen.getByText('稚内～利尻'));

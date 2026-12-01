@@ -249,14 +249,16 @@ export function PortDrawerBody({ properties, googleMapsUrl, routes = [], destina
                 ) : null}
             </DrawerSection>
             <DrawerSection iconClass="fas fa-map-marked-alt" title="地図" titleColorClass="text-green-600" iconColorClass="text-green-500">
-                <div className="text-xs">
-                    <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>Googleマップで開く</a>
-                    {portPagePath && <a href={portPagePath} className={`${LINK_CLASS} block`}>{placeName ? `${placeName}の航路・乗り場` : '港のページ'}</a>}
-                </div>
+                <a href={googleMapsUrl} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>Googleマップで開く</a>
             </DrawerSection>
             <DrawerSection iconClass="fas fa-info-circle" title="情報" titleColorClass="text-yellow-600" iconColorClass="text-yellow-500">
                 {properties.info ? <div className="text-gray-800 text-xs"><BlockLines value={properties.info} /></div> : null}
             </DrawerSection>
+            {portPagePath && (
+                <div className="text-right">
+                    <a href={portPagePath} className={LINK_CLASS}>{placeName ? `${placeName}の航路・乗り場` : '港のページ'} ›</a>
+                </div>
+            )}
         </>
     );
 }
