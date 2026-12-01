@@ -40,6 +40,9 @@ export function buildRouteDetailDescription(record: RoutePageRecord): string {
     if (record.freqInfo) {
         sentences.push(`運航頻度：${record.freqInfo}。`);
     }
+    if (record.durationInfo) {
+        sentences.push(`乗船時間：${record.durationInfo}。`);
+    }
     if (record.shipName) {
         sentences.push(`使用船舶：${record.shipName.replace(/,\s*/g, '、')}。`);
     }

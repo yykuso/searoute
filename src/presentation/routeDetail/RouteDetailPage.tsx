@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react';
 import { buildRouteMapPath, getRouteInfoFromNote } from '../../domain/route';
-import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, getVehicleLabels } from '../../domain/routePage';
+import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, getVehicleLabels, getWikipediaLinks, splitDurationInfo } from '../../domain/routePage';
 import type { RoutePageRecord } from '../../domain/routePage';
 import { Icon } from '../common/Icon';
 import { SiteFooter } from '../common/SiteFooter';
@@ -55,6 +55,13 @@ function InfoRows({ record }: { record: RoutePageRecord }) {
         });
     }
     if (record.freqInfo) rows.push({ label: '運航頻度', value: record.freqInfo });
+    const durations = splitDurationInfo(record.durationInfo);
+    if (durations.length > 0) {
+        rows.push({
+            label: '乗船時間',
+            value: durations.map((text, index) => <span key={index} className="block">{text}</span>),
+        });
+    }
     if (record.shipName) rows.push({ label: '船名', value: record.shipName.split(/\s*,\s*/).join('、') });
     if (vehicles.length > 0) rows.push({ label: '車両航送', value: `${vehicles.join('・')} 可` });
     if (record.info) rows.push({ label: '情報', value: record.info });
@@ -69,6 +76,31 @@ function InfoRows({ record }: { record: RoutePageRecord }) {
                 </div>
             ))}
         </dl>
+    );
+}
+
+function WikipediaLinks({ record }: { record: RoutePageRecord }) {
+    const links = getWikipediaLinks(record);
+    if (links.length === 0) return null;
+    return (
+        <>
+            <h2 className={H2_CLASS}>Wikipedia の関連記事</h2>
+            <ul className="route-detail-wikipedia m-0 flex list-none flex-wrap gap-2 p-0">
+                {links.map((link) => (
+                    <li key={link.url}>
+                        <a
+                            href={link.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-(--rl-sea-deep) bg-white px-3 py-1.5 text-(--rl-sea-ink) no-underline hover:bg-(--rl-sea-tint)"
+                        >
+                            <Icon className="fab fa-wikipedia-w" />
+                            {link.title}
+                        </a>
+                    </li>
+                ))}
+            </ul>
+        </>
     );
 }
 
@@ -135,6 +167,8 @@ export function RouteDetailPage({ record, related }: { record: RoutePageRecord; 
 
                 <h2 className={H2_CLASS}>航路の情報</h2>
                 <InfoRows record={record} />
+
+                <WikipediaLinks record={record} />
 
                 {related.length > 0 && (
                     <>
