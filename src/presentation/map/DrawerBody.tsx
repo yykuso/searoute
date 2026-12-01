@@ -194,14 +194,14 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
             <DrawerSection iconClass="fas fa-link" title="リンク" titleColorClass="text-indigo-600" iconColorClass="text-indigo-500">
                 {url ? <a href={url} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>運行スケジュール - {getLinkHostname(url)}</a> : null}
             </DrawerSection>
-            <div id="drawer-ship-image" className="mt-2">
-                {shipImage ? <ShipImageView image={shipImage} /> : null}
-            </div>
             {detailPagePath && (
-                <div className="mt-3 text-right">
+                <div className="text-right">
                     <a href={detailPagePath} className={LINK_CLASS}>航路の詳細ページ ›</a>
                 </div>
             )}
+            <div id="drawer-ship-image" className="mt-2">
+                {shipImage ? <ShipImageView image={shipImage} /> : null}
+            </div>
         </>
     );
 }

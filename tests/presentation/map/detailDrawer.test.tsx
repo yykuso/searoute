@@ -249,15 +249,15 @@ describe('SeaRouteDrawerBody', () => {
         expect(screen.queryByText('Wikipedia')).toBeNull();
     });
 
-    it('詳細ページのあるレイヤーだけ、表の外の一番下に右寄せで航路詳細ページへのリンクを出す', () => {
+    it('詳細ページのあるレイヤーだけ、表の外・画像の上に右寄せで航路詳細ページへのリンクを出す', () => {
         const { rerender } = render(<SeaRouteDrawerBody properties={{ routeId: 10101 }} details={{ url: 'https://example.com/timetable' }} sourceId="geojson_sea_route" />);
         const detailLink = document.querySelector('a[href="/route/10101/"]') as HTMLElement;
         const scheduleLink = screen.getByText('運行スケジュール - example.com');
         expect(detailLink.textContent).toContain('詳細ページ');
-        // 表（見出し付きの欄）の外、ドロワーの一番下に右寄せで置く
+        // 表（見出し付きの欄）の外、船の画像の上に右寄せで置く
         expect(detailLink.closest('.border-b')).toBeNull();
         expect(detailLink.closest('.text-right')).toBeTruthy();
-        expect(document.querySelector('#drawer-ship-image')?.compareDocumentPosition(detailLink)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+        expect(document.querySelector('#drawer-ship-image')?.compareDocumentPosition(detailLink)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
         expect(scheduleLink.closest('.border-b')?.querySelector('h3')?.textContent).toBe('リンク');
         rerender(<SeaRouteDrawerBody properties={{ routeId: 900001 }} sourceId="geojson_limited_sea_route" />);
         expect(document.querySelector('a[href^="/route/"]')).toBeNull();
