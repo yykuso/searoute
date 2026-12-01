@@ -159,6 +159,27 @@ describe('drawerUseCases', () => {
         expect(deps.navigation.replaceState).toHaveBeenCalledWith('/index.html');
     });
 
+    it('共有URLの港は、同じ名前の乗り場のうち共有座標に最も近いものの航路を出す', async () => {
+        const show = vi.fn(() => true);
+        configureDrawerPresenter({ show });
+        const { deps } = createDeps(`?share=port&lat=33.55&lng=129.86&name=${encodeURIComponent('松島')}`);
+        const pier = (portId: string, lng: number, lat: number, routeName: string) => ({
+            type: 'Feature' as const,
+            properties: { portId, portName: '松島', routes: [{ routeId: portId, layer: 'seaRoute', routeName, dests: [] }] },
+            geometry: { type: 'Point', coordinates: [lng, lat] },
+        });
+        deps.ports.getPorts = vi.fn(async () => ({
+            type: 'FeatureCollection' as const,
+            features: [pier('JP04022', 141.06, 38.37, '宮城の遊覧船'), pier('JP41013', 129.86, 33.55, '呼子～松島')],
+        }));
+
+        await createDrawerUseCases(deps).restoreFromUrl();
+
+        expect(show).toHaveBeenCalledWith(expect.objectContaining({
+            routes: [{ routeId: 'JP41013', sourceId: 'geojson_sea_route', routeName: '呼子～松島' }],
+        }), '松島', '港湾情報');
+    });
+
     it('共有URLの航路が見つからなければクエリを残す', async () => {
         const { deps } = createDeps('?share=route&routeId=42&sourceId=geojson_sea_route');
         deps.routeMap.focusSharedRoute.mockResolvedValue([]);

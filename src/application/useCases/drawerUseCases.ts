@@ -47,6 +47,21 @@ export interface DrawerUseCaseDeps {
     drawerViewModel?: Pick<DrawerViewModel, 'setContext'>;
 }
 
+/** 名前が一致する乗り場のうち、指定座標に最も近いもの（同名の乗り場が各地にあるため） */
+function findNearestPortByName(portData: PortCollection | null, name: string, lat: number, lng: number) {
+    const candidates = portData?.features.filter(f => (f.properties.Name || f.properties.portName) === name) ?? [];
+    const distance = (feature: (typeof candidates)[number]): number => {
+        const coordinates = feature.geometry?.coordinates;
+        if (!Array.isArray(coordinates)) return Infinity;
+        const [x, y] = coordinates as number[];
+        return (x - lng) ** 2 + (y - lat) ** 2;
+    };
+    return candidates.reduce<(typeof candidates)[number] | undefined>(
+        (best, feature) => (!best || distance(feature) < distance(best) ? feature : best),
+        undefined,
+    );
+}
+
 export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
     const {
         routeDetails,
@@ -196,9 +211,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
             port: async (lat: number, lng: number, name: string) => {
                 camera.flyTo({ center: [lng, lat], zoom: 12, duration: 1000 });
                 const portData = await loadPortData();
-                const feature = portData?.features.find(f =>
-                    (f.properties.Name || f.properties.portName) === name
-                );
+                const feature = findNearestPortByName(portData, name, lat, lng);
                 const properties: PortProperties = feature?.properties ?? { Name: name };
                 drawerViewModel.setContext({ type: 'port', lat, lng, name });
                 showPort(properties, name, portData);

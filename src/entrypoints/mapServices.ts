@@ -6,6 +6,7 @@
  */
 import { createDrawerUseCases } from '../application/useCases/drawerUseCases';
 import { createPlaceSearch, createRouteSearch } from '../application/useCases/placeSearchUseCases';
+import { createOpenRouteWithLayer } from '../application/useCases/openRouteWithLayer';
 import type { RouteSearchTarget } from '../application/useCases/placeSearchUseCases';
 import { createRouteListRepository } from '../adapters/data/routeListRepository';
 import { ROUTE_LIST_DATA_SOURCES } from '../config/routeLayers';
@@ -88,10 +89,6 @@ export function createMapServices({
     registerDrawerAction('zoom-route-section', ({ routeId, lineId, sourceId }) => {
         void routeMap.zoomToRouteSection(routeId as string, lineId as string, sourceId as string);
     });
-    // 港ドロワーの発着航路から、その航路へ移動して航路ドロワーを開く
-    registerDrawerAction('open-route', ({ routeId, sourceId }) => {
-        if (routeId && sourceId) void drawer.openRoute(routeId, sourceId);
-    });
     registerDrawerCloseHandler(removeRouteHighlight);
     registerDrawerCloseHandler(() => marker.clearPin());
 
@@ -126,16 +123,18 @@ export function createMapServices({
                 onBackgroundClick: drawer.handleBackgroundClick,
             });
 
-            // 検索欄で航路の候補を選んだら、レイヤーを有効にしてから共有URLと同じ手順で航路を開く
-            const openRouteFromSearch = async ({ routeId, sourceId }: RouteSearchTarget) => {
-                if (!layerManager.isLayerActive(sourceId)) {
-                    await mapViewModel.setLayerEnabled(sourceId, true);
-                }
-                onLayerEnabled(sourceId);
-                await drawer.openRoute(routeId, sourceId);
-            };
+            // 検索欄の航路候補・港ドロワーの発着航路：レイヤーを有効にしてから共有URLと同じ手順で航路を開く
+            const openRouteWithLayer = createOpenRouteWithLayer({
+                isLayerActive: layerManager.isLayerActive,
+                enableLayer: (sourceId) => mapViewModel.setLayerEnabled(sourceId, true),
+                onLayerEnabled,
+                openRoute: (routeId, sourceId) => drawer.openRoute(routeId, sourceId),
+            });
+            registerDrawerAction('open-route', ({ routeId, sourceId }) => {
+                if (routeId && sourceId) void openRouteWithLayer(routeId, sourceId);
+            });
             map.on('load', () => addGeocoderControlWhenIdle(placeSearch, {
-                onRouteSelected: (target) => { void openRouteFromSearch(target); },
+                onRouteSelected: ({ routeId, sourceId }: RouteSearchTarget) => { void openRouteWithLayer(routeId, sourceId); },
             }));
             return {
                 onceLoad: (callback) => { map.once('load', callback); },
