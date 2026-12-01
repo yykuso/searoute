@@ -1,12 +1,9 @@
 /**
- * Wikipedia API を使って船・会社の画像を検索する（ImageSearchPort の実装）
+ * Wikipedia API で航路に登録された記事の画像を取得する（ImageSearchPort の実装）
  * 表示用HTMLの生成は presentation 側で行う
  */
 import type { ImageSearchPort, ShipImage } from '../../application/ports';
-
-interface WikipediaSearchResponse {
-    query?: { search?: Array<{ title: string }> };
-}
+import type { WikipediaLink } from '../../domain/routePage';
 
 interface WikipediaPageImagesResponse {
     query?: { pages?: Record<string, { thumbnail?: { source?: string }; pageimage?: string }> };
@@ -73,53 +70,32 @@ async function fetchImageCredit(fileName: string): Promise<ImageCredit> {
 }
 
 /**
- * Wikipedia でクエリを検索し、サムネイル画像URL・ページタイトル・画像の作者とライセンスを返す
+ * 記事タイトルからサムネイル画像URL・画像の作者とライセンスを返す（検索はしない）
  */
-export async function fetchWikipediaImage(query: string): Promise<ShipImage | null> {
-    // Step1: ページタイトルを検索
-    const searchUrl = `${API_BASE}?action=query&list=search&srsearch=${encodeURIComponent(query)}&format=json&origin=*`;
-    const searchRes = await fetch(searchUrl);
-    if (!searchRes.ok) return null;
-    const searchData = await searchRes.json() as WikipediaSearchResponse;
-    const hit = searchData?.query?.search?.[0];
-    if (!hit) return null;
-    const pageTitle = hit.title;
-
-    // Step2: そのページのサムネイル画像を取得
+export async function fetchWikipediaPageImage(pageTitle: string): Promise<ShipImage | null> {
     const imgUrl = `${API_BASE}?action=query&titles=${encodeURIComponent(pageTitle)}&prop=pageimages&piprop=thumbnail|name&pithumbsize=400&format=json&origin=*`;
     const imgRes = await fetch(imgUrl);
     if (!imgRes.ok) return null;
     const imgData = await imgRes.json() as WikipediaPageImagesResponse;
-    const pages = imgData?.query?.pages;
-    if (!pages) return null;
-    const page = Object.values(pages)[0];
+    const page = Object.values(imgData?.query?.pages ?? {})[0];
     const src = page?.thumbnail?.source ?? null;
     if (!src) return null;
 
-    // Step3: 画像ファイルの作者・ライセンスを取得
     const credit = page?.pageimage ? await fetchImageCredit(page.pageimage) : {};
     return { src, title: pageTitle, ...credit };
 }
 
 /**
- * 「会社名 + 船名」で検索し、ヒットしなければ「会社名」のみで再試行
- * shipName が null/空のときは null
- * @param shipName - カンマ区切りの船名（最初の1隻を使用）
+ * 航路データに登録された Wikipedia 記事の 1 つ目の画像を返す。記事が無い・画像が無い・失敗なら null
  */
-export async function findShipImage(shipName: string | null | undefined, businessName: string): Promise<ShipImage | null> {
-    if (!shipName) return null;
-
-    const firstShip = shipName.split(',')[0].trim();
-
-    let result = businessName
-        ? await fetchWikipediaImage(`${businessName} ${firstShip}`)
-        : null;
-
-    if (!result && businessName) {
-        result = await fetchWikipediaImage(businessName);
+export async function findRouteImage(links: WikipediaLink[] | undefined): Promise<ShipImage | null> {
+    const first = links?.[0];
+    if (!first?.title) return null;
+    try {
+        return await fetchWikipediaPageImage(first.title);
+    } catch {
+        return null;
     }
-
-    return result;
 }
 
-export const wikipediaImageSearch: ImageSearchPort = { findShipImage };
+export const wikipediaImageSearch: ImageSearchPort = { findRouteImage };

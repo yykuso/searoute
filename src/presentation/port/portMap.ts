@@ -5,6 +5,8 @@
  */
 import { ROUTE_DATA_BASE_URL } from '../../config/routeData';
 import { DEST_COLOR, HERE_COLOR } from './portMapColors';
+import { buildRouteLineLayers } from '../common/routeLineLayers';
+import { FULLSCREEN_LOCALE } from '../common/mapFullscreen';
 
 interface MapPort {
     name: string;
@@ -21,7 +23,6 @@ export interface PortMapOptions {
 type Bounds = [number, number, number, number];
 
 const MAP_STYLE_URL = '/style/maptiler-basic-ja-custom.json';
-const ROUTE_LINE_COLOR = '#1f4e79';
 const SINGLE_PORT_ZOOM = 12;
 /** 乗り場が近いときに寄りすぎないようにする上限 */
 const MAX_FIT_ZOOM = 13;
@@ -99,24 +100,29 @@ async function renderPortMap(element: HTMLElement, options: PortMapOptions, boun
         ...(isPoint
             ? { center: [west, south] as [number, number], zoom: SINGLE_PORT_ZOOM }
             : { bounds, fitBoundsOptions: { padding: { top: 64, bottom: 32, left: 48, right: 48 }, maxZoom: MAX_FIT_ZOOM } }),
+        // 最大化している間は FullscreenControl が cooperativeGestures を外し、戻すと元に戻す
         cooperativeGestures: true,
         attributionControl: { compact: true },
+        locale: FULLSCREEN_LOCALE,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    // 全画面 API がない環境（iPhone の Safari など）では CSS で画面いっぱいに広げる
+    map.addControl(new maplibregl.FullscreenControl(), 'top-right');
 
     map.on('load', () => {
         map.addSource('route', { type: 'vector', url: `pmtiles://${ROUTE_DATA_BASE_URL}/searoute.pmtiles` });
         const layers = [...new Set(options.routes.map((route) => route.layer))];
         for (const layer of layers) {
             const routeIds = options.routes.filter((route) => route.layer === layer).map((route) => route.routeId);
-            map.addLayer({
+            for (const lineLayer of buildRouteLineLayers({
                 id: `route-line-${layer}`,
-                type: 'line',
                 source: 'route',
-                'source-layer': layer,
+                sourceLayer: layer,
                 filter: ['in', ['to-string', ['get', 'routeId']], ['literal', routeIds]],
-                paint: { 'line-color': ['coalesce', ['get', 'color'], ROUTE_LINE_COLOR], 'line-width': 3 },
-            });
+                width: 3,
+            })) {
+                map.addLayer(lineLayer);
+            }
         }
         // 行き先を先に置き、その地名の乗り場を上に重ねる
         for (const port of options.destPorts) {

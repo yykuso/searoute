@@ -4,9 +4,10 @@
  */
 import type { RouteRow } from '../domain/route';
 import type { RouteFilters } from '../domain/routeFilter';
+import type { WikipediaLink } from '../domain/routePage';
 import type {
     GeoJsonFeature,
-    GeoJsonFeatureCollection,
+    PortCollection,
     PortProperties,
     RouteDetails,
     RouteProperties,
@@ -35,7 +36,7 @@ export interface RouteListRepository {
 
 /** 港湾データの取得 */
 export interface PortRepository {
-    getPorts(): Promise<GeoJsonFeatureCollection<PortProperties>>;
+    getPorts(): Promise<PortCollection>;
 }
 
 export interface GeocoderFeature {
@@ -69,7 +70,8 @@ export interface ShipImage {
 
 /** 船・事業者画像の検索 */
 export interface ImageSearchPort {
-    findShipImage(shipName: string | null | undefined, businessName: string): Promise<ShipImage | null>;
+    /** 登録済み Wikipedia 記事の 1 つ目の画像（無ければ null） */
+    findRouteImage(links: WikipediaLink[] | undefined): Promise<ShipImage | null>;
 }
 
 /** アクセス解析 */

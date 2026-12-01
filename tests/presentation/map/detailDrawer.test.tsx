@@ -10,7 +10,7 @@ import {
 import { drawerViewModel } from '../../../src/application/viewModels/drawerViewModel';
 import { DetailDrawer } from '../../../src/presentation/map/DetailDrawer';
 import { createDetailDrawerController } from '../../../src/presentation/map/detailDrawerController';
-import { SeaRouteDrawerBody } from '../../../src/presentation/map/DrawerBody';
+import { PortDrawerBody, SeaRouteDrawerBody } from '../../../src/presentation/map/DrawerBody';
 
 afterEach(() => {
     cleanup();
@@ -223,6 +223,46 @@ describe('SeaRouteDrawerBody', () => {
         unregister.forEach((dispose) => dispose());
     });
 
+    it('乗船時間を区間ごとの行で、運航状況をバッジで表示し、情報確認日は出さない', () => {
+        render(
+            <SeaRouteDrawerBody
+                properties={{ routeId: 10102, routeName: '本線' }}
+                details={{ durationInfo: '稚内～香深 約1時間55分、稚内～鴛泊 約1時間40分', note: 'season', lastChecked: '2026-11-25' }}
+                sourceId="geojson_sea_route"
+            />,
+        );
+        expect(screen.getByText('稚内～香深 約1時間55分')).toBeTruthy();
+        expect(screen.getByText('稚内～鴛泊 約1時間40分')).toBeTruthy();
+        expect(screen.getByText('季節運航')).toBeTruthy();
+        expect(document.body.textContent).not.toContain('2026-11-25');
+    });
+
+    it('Wikipedia の記事リンクはドロワーに並べない（画像だけ出す）', () => {
+        render(
+            <SeaRouteDrawerBody
+                properties={{ routeId: 10101 }}
+                details={{ wikipedia: [{ title: 'ハートランドフェリー', url: 'https://ja.wikipedia.org/wiki/A' }] }}
+                sourceId="geojson_sea_route"
+            />,
+        );
+        expect(document.querySelector('a[href*="wikipedia.org"]')).toBeNull();
+        expect(screen.queryByText('Wikipedia')).toBeNull();
+    });
+
+    it('詳細ページのあるレイヤーだけ、表の外・画像の上に右寄せで航路詳細ページへのリンクを出す', () => {
+        const { rerender } = render(<SeaRouteDrawerBody properties={{ routeId: 10101 }} details={{ url: 'https://example.com/timetable' }} sourceId="geojson_sea_route" />);
+        const detailLink = document.querySelector('a[href="/route/10101/"]') as HTMLElement;
+        const scheduleLink = screen.getByText('運行スケジュール - example.com');
+        expect(detailLink.textContent).toContain('詳細ページ');
+        // 表（見出し付きの欄）の外、船の画像の上に右寄せで置く
+        expect(detailLink.closest('.border-b')).toBeNull();
+        expect(detailLink.closest('.text-right')).toBeTruthy();
+        expect(document.querySelector('#drawer-ship-image')?.compareDocumentPosition(detailLink)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
+        expect(scheduleLink.closest('.border-b')?.querySelector('h3')?.textContent).toBe('リンク');
+        rerender(<SeaRouteDrawerBody properties={{ routeId: 900001 }} sourceId="geojson_limited_sea_route" />);
+        expect(document.querySelector('a[href^="/route/"]')).toBeNull();
+    });
+
     it('HTML風の文字列を要素化しない', () => {
         render(<SeaRouteDrawerBody properties={{ routeName: '<img src=x onerror=alert(1)>' }} />);
         expect(document.querySelector('img')).toBeNull();
@@ -256,6 +296,50 @@ describe('SeaRouteDrawerBody', () => {
         expect(document.querySelector('.ship-image-credit')?.textContent).toBe('画像: 画像の出典');
         rerender(<SeaRouteDrawerBody properties={{}} shipImage={{ src: 'https://upload.wikimedia.org/a.jpg', title: 'A' }} />);
         expect(document.querySelector('.ship-image-credit')).toBeNull();
+    });
+});
+
+describe('PortDrawerBody', () => {
+    const GOOGLE = 'https://www.google.com/maps/search/x';
+
+    it('乗り場案内・発着航路・行き先・港ページリンクを表示し、航路を押すと open-route を実行する', () => {
+        const openRoute = vi.fn();
+        const dispose = registerDrawerAction('open-route', openRoute);
+        render(
+            <PortDrawerBody
+                properties={{ portName: '稚内（フェリーターミナル）' }}
+                googleMapsUrl={GOOGLE}
+                guide="フェリーターミナル"
+                routes={[{ routeId: '10101', sourceId: 'geojson_sea_route', routeName: '稚内～利尻' }]}
+                destinations={[
+                    { placeId: 'rishiri', name: '利尻島', href: '/port/rishiri/' },
+                    { placeId: 'korsakov', name: 'コルサコフ', href: null },
+                ]}
+                portPagePath="/port/wakkanai/"
+                placeName="稚内"
+            />,
+        );
+        expect(screen.getByText('フェリーターミナル')).toBeTruthy();
+        expect(screen.getByText('利尻島').getAttribute('href')).toBe('/port/rishiri/');
+        expect(screen.getByText('コルサコフ').tagName).not.toBe('A');
+        const portPageLink = document.querySelector('a[href="/port/wakkanai/"]') as HTMLElement;
+        expect(portPageLink.textContent).toContain('稚内の航路・乗り場');
+        // 表（見出し付きの欄）の外に右寄せで置く
+        expect(portPageLink.closest('.border-b')).toBeNull();
+        expect(portPageLink.closest('.text-right')).toBeTruthy();
+        expect(document.querySelector(`a[href="${GOOGLE}"]`)).toBeTruthy();
+
+        fireEvent.click(screen.getByText('稚内～利尻'));
+        expect(openRoute).toHaveBeenCalledWith({ routeId: '10101', sourceId: 'geojson_sea_route' });
+        dispose();
+    });
+
+    it('発着航路・行き先・港ページが無ければその欄を出さない', () => {
+        render(<PortDrawerBody properties={{}} googleMapsUrl={GOOGLE} routes={[]} destinations={[]} portPagePath={null} />);
+        expect(screen.queryByText('発着航路')).toBeNull();
+        expect(screen.queryByText('行き先')).toBeNull();
+        expect(document.querySelector('a[href^="/port/"]')).toBeNull();
+        expect(document.querySelector(`a[href="${GOOGLE}"]`)).toBeTruthy();
     });
 });
 

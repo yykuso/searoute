@@ -5,6 +5,8 @@
  */
 import { ROUTE_DATA_BASE_URL } from '../../config/routeData';
 import type { RoutePort } from '../../domain/routePage';
+import { buildRouteLineLayers } from '../common/routeLineLayers';
+import { FULLSCREEN_LOCALE } from '../common/mapFullscreen';
 
 export type RouteDetailBounds = [number, number, number, number];
 
@@ -16,7 +18,6 @@ export interface RouteDetailMapOptions {
 }
 
 const MAP_STYLE_URL = '/style/maptiler-basic-ja-custom.json';
-const ROUTE_LINE_COLOR = '#1f4e79';
 /** 港が 1 つだけ（境界の幅が 0）のときのズーム */
 const SINGLE_PORT_ZOOM = 10;
 
@@ -107,21 +108,26 @@ async function renderRouteDetailMap(element: HTMLElement, options: RouteDetailMa
         ...(isPoint
             ? { center: [west, south] as [number, number], zoom: SINGLE_PORT_ZOOM }
             : { bounds, fitBoundsOptions: { padding: 40 } }),
+        // 最大化している間は FullscreenControl が cooperativeGestures を外し、戻すと元に戻す
         cooperativeGestures: true,
         attributionControl: { compact: true },
+        locale: FULLSCREEN_LOCALE,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    // 全画面 API がない環境（iPhone の Safari など）では CSS で画面いっぱいに広げる
+    map.addControl(new maplibregl.FullscreenControl(), 'top-right');
 
     map.on('load', () => {
         map.addSource('route', { type: 'vector', url: `pmtiles://${ROUTE_DATA_BASE_URL}/searoute.pmtiles` });
-        map.addLayer({
+        for (const layer of buildRouteLineLayers({
             id: 'route-line',
-            type: 'line',
             source: 'route',
-            'source-layer': options.sourceLayer,
+            sourceLayer: options.sourceLayer,
             filter: ['==', ['to-string', ['get', 'routeId']], options.routeId],
-            paint: { 'line-color': ['coalesce', ['get', 'color'], ROUTE_LINE_COLOR], 'line-width': 4 },
-        });
+            width: 4,
+        })) {
+            map.addLayer(layer);
+        }
         for (const port of options.ports) {
             const label = document.createElement('div');
             label.className = 'route-detail-port-label';

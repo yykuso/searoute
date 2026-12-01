@@ -24,6 +24,12 @@ export interface RouteDetails {
     freqInfo?: string;
     info?: string;
     shipName?: string;
+    /** 乗船時間（区間・船種で違うものは「、」区切り） */
+    durationInfo?: string;
+    /** 事業者・航路・島の Wikipedia 記事 */
+    wikipedia?: Array<{ title: string; url: string }>;
+    /** 運航状況（season: 季節運航 / suspend: 運休） */
+    note?: string;
     bbox?: number[];
     [key: string]: unknown;
 }
@@ -33,7 +39,23 @@ export interface PortProperties {
     Name?: string;
     portName?: string;
     info?: string;
+    portId?: string;
+    placeId?: string;
+    /** 乗り場の案内 */
+    guide?: string;
+    /** 発着する航路 */
+    routes?: PortRoute[];
     [key: string]: unknown;
+}
+
+/** 乗り場を発着する航路（portData.geojson） */
+export interface PortRoute {
+    routeId: string;
+    /** pmtiles のレイヤー名（seaRoute / seaRoute_limited など） */
+    layer: string;
+    routeName?: string;
+    /** 行き先の placeId */
+    dests: string[];
 }
 
 export interface GeoJsonFeature<P = Record<string, unknown>> {
@@ -46,6 +68,11 @@ export interface GeoJsonFeature<P = Record<string, unknown>> {
 export interface GeoJsonFeatureCollection<P = Record<string, unknown>> {
     type: 'FeatureCollection';
     features: Array<GeoJsonFeature<P>>;
+}
+
+/** 港データ（portData.geojson）。places は placeId → 地名・港ページの有無 */
+export interface PortCollection extends GeoJsonFeatureCollection<PortProperties> {
+    places?: Record<string, { name: string; hasPage?: boolean }>;
 }
 
 export interface BusinessNameParts {
