@@ -6,6 +6,7 @@
 import { ROUTE_DATA_BASE_URL } from '../../config/routeData';
 import type { RoutePort } from '../../domain/routePage';
 import { buildRouteLineLayers } from '../common/routeLineLayers';
+import { FULLSCREEN_LOCALE } from '../common/mapFullscreen';
 
 export type RouteDetailBounds = [number, number, number, number];
 
@@ -107,10 +108,14 @@ async function renderRouteDetailMap(element: HTMLElement, options: RouteDetailMa
         ...(isPoint
             ? { center: [west, south] as [number, number], zoom: SINGLE_PORT_ZOOM }
             : { bounds, fitBoundsOptions: { padding: 40 } }),
+        // 最大化している間は FullscreenControl が cooperativeGestures を外し、戻すと元に戻す
         cooperativeGestures: true,
         attributionControl: { compact: true },
+        locale: FULLSCREEN_LOCALE,
     });
     map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    // 全画面 API がない環境（iPhone の Safari など）では CSS で画面いっぱいに広げる
+    map.addControl(new maplibregl.FullscreenControl(), 'top-right');
 
     map.on('load', () => {
         map.addSource('route', { type: 'vector', url: `pmtiles://${ROUTE_DATA_BASE_URL}/searoute.pmtiles` });
