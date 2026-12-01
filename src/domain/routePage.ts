@@ -111,7 +111,7 @@ export function splitDurationInfo(durationInfo: string | undefined): string[] {
 }
 
 /** href に入れてよい Wikipedia 記事だけ返す（https の *.wikipedia.org に限る） */
-export function getWikipediaLinks(record: RoutePageRecord): WikipediaLink[] {
+export function getWikipediaLinks(record: Pick<RoutePageRecord, 'wikipedia'>): WikipediaLink[] {
     if (!Array.isArray(record.wikipedia)) return [];
     return record.wikipedia.filter((link): link is WikipediaLink => {
         if (!link || typeof link.title !== 'string' || !link.title || typeof link.url !== 'string') return false;

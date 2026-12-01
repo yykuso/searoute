@@ -223,6 +223,47 @@ describe('SeaRouteDrawerBody', () => {
         unregister.forEach((dispose) => dispose());
     });
 
+    it('乗船時間を区間ごとの行で、運航状況をバッジで表示し、情報確認日は出さない', () => {
+        render(
+            <SeaRouteDrawerBody
+                properties={{ routeId: 10102, routeName: '本線' }}
+                details={{ durationInfo: '稚内～香深 約1時間55分、稚内～鴛泊 約1時間40分', note: 'season', lastChecked: '2026-11-25' }}
+                sourceId="geojson_sea_route"
+            />,
+        );
+        expect(screen.getByText('稚内～香深 約1時間55分')).toBeTruthy();
+        expect(screen.getByText('稚内～鴛泊 約1時間40分')).toBeTruthy();
+        expect(screen.getByText('季節運航')).toBeTruthy();
+        expect(document.body.textContent).not.toContain('2026-11-25');
+    });
+
+    it('Wikipedia の関連記事を新しいタブのリンクで並べ、wikipedia.org 以外の URL は出さない', () => {
+        render(
+            <SeaRouteDrawerBody
+                properties={{ routeId: 10101 }}
+                details={{ wikipedia: [
+                    { title: 'ハートランドフェリー', url: 'https://ja.wikipedia.org/wiki/A' },
+                    { title: '利尻島', url: 'https://ja.wikipedia.org/wiki/B' },
+                    { title: '怪しい', url: 'https://example.com/x' },
+                ] }}
+                sourceId="geojson_sea_route"
+            />,
+        );
+        const links = [...document.querySelectorAll('a[href*="wikipedia.org"]')] as HTMLAnchorElement[];
+        expect(links.map((a) => [a.textContent, a.getAttribute('href'), a.target])).toEqual([
+            ['ハートランドフェリー', 'https://ja.wikipedia.org/wiki/A', '_blank'],
+            ['利尻島', 'https://ja.wikipedia.org/wiki/B', '_blank'],
+        ]);
+        expect(screen.queryByText('怪しい')).toBeNull();
+    });
+
+    it('詳細ページのあるレイヤーだけ航路詳細ページへのリンクを出す', () => {
+        const { rerender } = render(<SeaRouteDrawerBody properties={{ routeId: 10101 }} sourceId="geojson_sea_route" />);
+        expect(document.querySelector('a[href="/route/10101/"]')).toBeTruthy();
+        rerender(<SeaRouteDrawerBody properties={{ routeId: 900001 }} sourceId="geojson_limited_sea_route" />);
+        expect(document.querySelector('a[href^="/route/"]')).toBeNull();
+    });
+
     it('HTML風の文字列を要素化しない', () => {
         render(<SeaRouteDrawerBody properties={{ routeName: '<img src=x onerror=alert(1)>' }} />);
         expect(document.querySelector('img')).toBeNull();
