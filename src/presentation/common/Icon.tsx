@@ -37,7 +37,7 @@ import {
     faShip,
     faXmark,
 } from '@fortawesome/free-solid-svg-icons';
-import { faGithub, faTwitter } from '@fortawesome/free-brands-svg-icons';
+import { faGithub, faTwitter, faWikipediaW } from '@fortawesome/free-brands-svg-icons';
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 
 /** 使用するアイコンのみ（キーは旧版（Font Awesome 6.4.0 の Web フォント）のクラス名。旧名の別名も含む） */
@@ -70,6 +70,7 @@ const ICONS: Record<string, IconDefinition> = {
     'fa-share-nodes': faShareNodes,
     'fa-ship': faShip,
     'fa-twitter': faTwitter,
+    'fa-wikipedia-w': faWikipediaW,
     'fa-xmark': faXmark,
 };
 

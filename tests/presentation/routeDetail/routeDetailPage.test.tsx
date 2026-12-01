@@ -21,6 +21,11 @@ function fullRecord(): RoutePageRecord {
         bike: 1,
         bicycle: 1,
         shipName: 'アマポーラ宗谷, サイプリア宗谷, ボレアース宗谷',
+        durationInfo: '稚内～香深 約1時間55分、稚内～鴛泊 約1時間40分',
+        wikipedia: [
+            { title: 'ハートランドフェリー', url: 'https://ja.wikipedia.org/wiki/%E3%83%8F%E3%83%BC%E3%83%88%E3%83%A9%E3%83%B3%E3%83%89%E3%83%95%E3%82%A7%E3%83%AA%E3%83%BC' },
+            { title: '利尻島', url: 'https://ja.wikipedia.org/wiki/%E5%88%A9%E5%B0%BB%E5%B3%B6' },
+        ],
         bbox: [141.04616, 45.24146, 141.71621, 45.47422],
         lastChecked: '2026-11-25',
         ports: [
@@ -52,7 +57,9 @@ describe('RouteDetailPage', () => {
         expect(compact(screen.getByRole('heading', { level: 1 }).textContent)).toBe('稚内～利礼島（鴛泊）～礼文（香深）');
         expect(compact(document.querySelector('.route-detail-operator')?.textContent)).toBe('ハートランドフェリー');
 
-        expect(dtTexts()).toEqual(['事業者', '発着港', '運航頻度', '船名', '車両航送', '情報確認日']);
+        expect(dtTexts()).toEqual(['事業者', '発着港', '運航頻度', '乗船時間', '船名', '車両航送', '情報確認日']);
+        expect([...(ddFor('乗船時間')?.querySelectorAll('span') ?? [])].map((element) => element.textContent))
+            .toEqual(['稚内～香深 約1時間55分', '稚内～鴛泊 約1時間40分']);
         expect(compact(ddFor('発着港')?.textContent)).toBe('稚内⇄鴛泊⇄香深');
         expect(compact(ddFor('船名')?.textContent)).toBe('アマポーラ宗谷、サイプリア宗谷、ボレアース宗谷');
         expect(compact(ddFor('車両航送')?.textContent)).toBe('自動車・バイク・自転車可');
@@ -63,6 +70,13 @@ describe('RouteDetailPage', () => {
         expect(officialLink.getAttribute('href')).toBe('https://heartlandferry.jp/timetable/');
         expect(officialLink.getAttribute('target')).toBe('_blank');
         expect(officialLink.getAttribute('rel')).toBe('noopener noreferrer');
+
+        expect(screen.getByRole('heading', { level: 2, name: 'Wikipedia の関連記事' })).toBeTruthy();
+        const wikiLinks = [...document.querySelectorAll('.route-detail-wikipedia a')];
+        expect(wikiLinks.map((element) => compact(element.textContent))).toEqual(['ハートランドフェリー', '利尻島']);
+        expect(wikiLinks[1].getAttribute('href')).toBe('https://ja.wikipedia.org/wiki/%E5%88%A9%E5%B0%BB%E5%B3%B6');
+        expect(wikiLinks[1].getAttribute('target')).toBe('_blank');
+        expect(wikiLinks[1].getAttribute('rel')).toBe('noopener noreferrer');
 
         expect(screen.getByRole('heading', { level: 2, name: '同じ事業者の航路' })).toBeTruthy();
         expect(screen.getByRole('link', { name: /利礼島（沓形）～礼文（香深）/ }).getAttribute('href')).toBe('/route/10102/');
@@ -98,9 +112,24 @@ describe('RouteDetailPage', () => {
         expect(compact(ddFor('発着港')?.textContent)).toBe('博多');
         expect(screen.queryByRole('link', { name: /時刻表（公式サイト）/ })).toBeNull();
         expect(screen.queryByRole('heading', { name: '同じ事業者の航路' })).toBeNull();
+        expect(screen.queryByRole('heading', { name: 'Wikipedia の関連記事' })).toBeNull();
         expect(screen.getByRole('link', { name: /大きな地図で見る/ }).getAttribute('href'))
             .toBe('/?share=route&routeId=99999&sourceId=geojson_international_sea_route');
         expect(document.querySelector('nav[aria-label="パンくずリスト"] a[href="/routeList#international"]')).toBeTruthy();
+    });
+
+    it('Wikipedia 以外・http の URL は出さず、残りが無ければ見出しも出さない', () => {
+        const record: RoutePageRecord = {
+            ...fullRecord(),
+            wikipedia: [
+                { title: '偽', url: 'https://example.com/wiki/x' },
+                { title: '平文', url: 'http://ja.wikipedia.org/wiki/x' },
+                { title: 'JS', url: 'javascript:alert(1)' },
+            ],
+        };
+        render(<RouteDetailPage record={record} related={[]} />);
+        expect(screen.queryByRole('heading', { name: 'Wikipedia の関連記事' })).toBeNull();
+        expect(document.querySelector('.route-detail-wikipedia')).toBeNull();
     });
 
     it('季節運航などの note をバッジで示す', () => {

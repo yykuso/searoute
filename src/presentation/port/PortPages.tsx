@@ -5,6 +5,7 @@
  */
 import { getRouteInfoFromNote } from '../../domain/route';
 import { buildRouteDetailPath } from '../../domain/routePage';
+import { routeBarStyle } from '../common/routeLineLayers';
 import { buildPortPagePath, regionLabel } from '../../domain/portPage';
 import type { PortListGroup, PortPageView, PortPlace } from '../../domain/portPage';
 import { SiteFooter } from '../common/SiteFooter';
@@ -137,7 +138,7 @@ export function PortPage({ view }: { view: PortPageView }) {
                     {routes.map(({ route, record, pierNames, dests }) => {
                         const noteLabel = getRouteInfoFromNote(record.note);
                         return (
-                            <li key={route.routeId} className="border-b border-slate-200 py-2">
+                            <li key={route.routeId} className="border-b border-l-4 border-b-slate-200 py-2 pl-2" style={routeBarStyle(record)}>
                                 {record.businessName && <div className="text-xs font-semibold text-(--rl-sea-ink)">{record.businessName}</div>}
                                 <div className="flex flex-wrap items-center gap-1.5">
                                     <a href={buildRouteDetailPath(record.routeId)} className="font-bold text-(--rl-sea-ink) underline">
