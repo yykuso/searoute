@@ -54,6 +54,8 @@ test('マップUIのピンチ拡大と意図しないドラッグを抑止する
     await expect(page.locator('html')).toHaveCSS('overscroll-behavior-y', 'none');
     await expect(page.locator('body')).toHaveCSS('overscroll-behavior-y', 'none');
 
+    await expect(page.locator('header.site-header-map')).toHaveCSS('touch-action', 'none');
+
     const controls = page.locator('.maplibregl-ctrl');
     await expect(controls.first()).toBeVisible({ timeout: 30_000 });
 
