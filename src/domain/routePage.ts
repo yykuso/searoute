@@ -14,6 +14,11 @@ export interface RoutePort {
     lat: number;
 }
 
+export interface WikipediaLink {
+    title: string;
+    url: string;
+}
+
 export interface RoutePageRecord {
     routeId: string;
     layer: RoutePageLayer;
@@ -27,7 +32,13 @@ export interface RoutePageRecord {
     bike?: number;
     bicycle?: number;
     shipName?: string;
+    /** 乗船時間（文章。区間・船種で違うものは「、」区切りで併記） */
+    durationInfo?: string;
+    /** 事業者・航路・島の Wikipedia 記事（参考情報） */
+    wikipedia?: WikipediaLink[];
     note?: string;
+    /** 地図の線の色（#rrggbb） */
+    color?: string;
     bbox?: [number, number, number, number];
     lastChecked?: string;
     ports: RoutePort[];
@@ -77,6 +88,40 @@ export function getVehicleLabels(record: RoutePageRecord): string[] {
     if (record.bike === 1) labels.push('バイク');
     if (record.bicycle === 1) labels.push('自転車');
     return labels;
+}
+
+/** 乗船時間を区間ごとに分ける（「、」で分け、括弧の中の「、」では分けない） */
+export function splitDurationInfo(durationInfo: string | undefined): string[] {
+    if (!durationInfo) return [];
+    const parts: string[] = [];
+    let depth = 0;
+    let current = '';
+    for (const char of durationInfo) {
+        if (char === '（' || char === '(') depth += 1;
+        if ((char === '）' || char === ')') && depth > 0) depth -= 1;
+        if (char === '、' && depth === 0) {
+            parts.push(current);
+            current = '';
+            continue;
+        }
+        current += char;
+    }
+    parts.push(current);
+    return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+/** href に入れてよい Wikipedia 記事だけ返す（https の *.wikipedia.org に限る） */
+export function getWikipediaLinks(record: RoutePageRecord): WikipediaLink[] {
+    if (!Array.isArray(record.wikipedia)) return [];
+    return record.wikipedia.filter((link): link is WikipediaLink => {
+        if (!link || typeof link.title !== 'string' || !link.title || typeof link.url !== 'string') return false;
+        try {
+            const url = new URL(link.url);
+            return url.protocol === 'https:' && url.hostname.endsWith('.wikipedia.org');
+        } catch {
+            return false;
+        }
+    });
 }
 
 /** 同じ事業者の他航路（routeId 昇順・最大 10 件） */

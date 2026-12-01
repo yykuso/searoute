@@ -5,6 +5,7 @@
  */
 import { ROUTE_DATA_BASE_URL } from '../../config/routeData';
 import { DEST_COLOR, HERE_COLOR } from './portMapColors';
+import { buildRouteLineLayers } from '../common/routeLineLayers';
 
 interface MapPort {
     name: string;
@@ -21,7 +22,6 @@ export interface PortMapOptions {
 type Bounds = [number, number, number, number];
 
 const MAP_STYLE_URL = '/style/maptiler-basic-ja-custom.json';
-const ROUTE_LINE_COLOR = '#1f4e79';
 const SINGLE_PORT_ZOOM = 12;
 /** 乗り場が近いときに寄りすぎないようにする上限 */
 const MAX_FIT_ZOOM = 13;
@@ -117,14 +117,15 @@ async function renderPortMap(element: HTMLElement, options: PortMapOptions, boun
         const layers = [...new Set(options.routes.map((route) => route.layer))];
         for (const layer of layers) {
             const routeIds = options.routes.filter((route) => route.layer === layer).map((route) => route.routeId);
-            map.addLayer({
+            for (const lineLayer of buildRouteLineLayers({
                 id: `route-line-${layer}`,
-                type: 'line',
                 source: 'route',
-                'source-layer': layer,
+                sourceLayer: layer,
                 filter: ['in', ['to-string', ['get', 'routeId']], ['literal', routeIds]],
-                paint: { 'line-color': ['coalesce', ['get', 'color'], ROUTE_LINE_COLOR], 'line-width': 3 },
-            });
+                width: 3,
+            })) {
+                map.addLayer(lineLayer);
+            }
         }
         // 行き先を先に置き、その地名の乗り場を上に重ねる
         for (const port of options.destPorts) {

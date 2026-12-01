@@ -3,6 +3,8 @@ import {
     ROUTE_PAGE_LAYERS,
     buildRouteDetailPath,
     getRelatedRoutes,
+    getWikipediaLinks,
+    splitDurationInfo,
     getVehicleLabels,
     normalizeRoutePages,
 } from '../../src/domain/routePage';
@@ -84,5 +86,28 @@ describe('getRelatedRoutes', () => {
         const result = getRelatedRoutes(all.find((r) => r.routeId === '11')!, all);
         expect(result).toHaveLength(10);
         expect(result.map((r) => r.routeId)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '10']);
+    });
+});
+
+describe('splitDurationInfo', () => {
+    it('「、」で区間ごとに分け、括弧の中の「、」では分けない', () => {
+        expect(splitDurationInfo('稚内～香深 約1時間55分、稚内～鴛泊 約1時間40分')).toEqual(['稚内～香深 約1時間55分', '稚内～鴛泊 約1時間40分']);
+        expect(splitDurationInfo('A～B 約2時間（C経由、D寄港は約3時間）、B～C 約50分')).toEqual(['A～B 約2時間（C経由、D寄港は約3時間）', 'B～C 約50分']);
+        expect(splitDurationInfo('約32～40分')).toEqual(['約32～40分']);
+        expect(splitDurationInfo(undefined)).toEqual([]);
+    });
+});
+
+describe('getWikipediaLinks', () => {
+    it('https の *.wikipedia.org だけ残す', () => {
+        const ok = { title: '利尻島', url: 'https://ja.wikipedia.org/wiki/x' };
+        const record = {
+            routeId: '1',
+            layer: 'seaRoute' as const,
+            ports: [],
+            wikipedia: [ok, { title: 'x', url: 'https://evil.example/wikipedia.org' }, { title: 'y', url: 'not a url' }, { title: '', url: 'https://ja.wikipedia.org/wiki/z' }],
+        };
+        expect(getWikipediaLinks(record)).toEqual([ok]);
+        expect(getWikipediaLinks({ routeId: '2', layer: 'seaRoute', ports: [] })).toEqual([]);
     });
 });
