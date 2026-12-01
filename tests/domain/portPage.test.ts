@@ -71,11 +71,28 @@ describe('regionLabel・buildPortPagePath・placeHref', () => {
 });
 
 describe('groupFeaturedPlaces', () => {
-    it('港一覧に載せる地名を都道府県ごとに、航路の多い順で並べる', () => {
+    it('港一覧に載せる地名を 8 地方 → 都道府県の順にまとめ、同じ都道府県の中は航路の多い順に並べる', () => {
         const groups = groupFeaturedPlaces(normalizePortPages(raw).places);
         expect(groups).toHaveLength(1);
-        expect(groups[0]).toMatchObject({ region: '23', label: '愛知県' });
-        expect(groups[0].places.map((place) => place.placeId)).toEqual(['himakajima-aichi']);
+        expect(groups[0]).toMatchObject({ area: 'chubu', label: '中部' });
+        expect(groups[0].prefectures).toHaveLength(1);
+        expect(groups[0].prefectures[0]).toMatchObject({ region: '23', label: '愛知県' });
+        expect(groups[0].prefectures[0].places.map((place) => place.placeId)).toEqual(['himakajima-aichi']);
+    });
+
+    it('三重県は近畿、沖縄県は九州・沖縄に入れ、地方は北から順に並べる', () => {
+        const place = (placeId: string, region: string, routeCount: number) => ({
+            placeId, name: placeId, kind: 'town' as const, region, featured: true, hasPage: true, routeIds: Array.from({ length: routeCount }, (_, i) => String(i)),
+        });
+        const groups = groupFeaturedPlaces([
+            place('naha', '47', 3), place('toba', '24', 2), place('osaka', '27', 5), place('hakodate', '01', 2), place('fukuoka', '40', 4), place('ise', '24', 4),
+        ]);
+        expect(groups.map((group) => group.label)).toEqual(['北海道', '近畿', '九州・沖縄']);
+        expect(groups[1].prefectures.map((pref) => [pref.label, pref.places.map((item) => item.placeId)])).toEqual([
+            ['三重県', ['ise', 'toba']],
+            ['大阪府', ['osaka']],
+        ]);
+        expect(groups[2].prefectures.map((pref) => pref.label)).toEqual(['福岡県', '沖縄県']);
     });
 });
 

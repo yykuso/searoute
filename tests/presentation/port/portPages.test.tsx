@@ -31,12 +31,15 @@ const routePages: RoutePageRecord[] = [
 ];
 
 describe('港一覧ページ', () => {
-    it('港一覧に載せる地名を都道府県ごとに港ページへのリンクで並べ、ヘッダーの「港」を現在地にする', () => {
+    it('港一覧に載せる地名を地方・都道府県ごとに港ページへのリンクで並べ、地方へ飛ぶリンクを置き、ヘッダーの「港」を現在地にする', () => {
         const document = new DOMParser().parseFromString(renderToString(<PortListPage groups={groupFeaturedPlaces(data.places)} />), 'text/html');
         expect(document.querySelector('h1')?.textContent).toBe('港一覧');
         expect(document.querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe('/port/');
-        expect(document.querySelector('h2')?.textContent).toBe('愛知県');
-        expect([...document.querySelectorAll('main ul a')].map((a) => a.getAttribute('href'))).toEqual(['/port/himakajima-aichi/']);
+        expect([...document.querySelectorAll('nav[aria-label="地方"] a')].map((a) => [a.textContent, a.getAttribute('href')])).toEqual([['中部', '#area-chubu']]);
+        const section = document.querySelector('section#area-chubu');
+        expect(section?.querySelector('h2')?.textContent).toBe('中部');
+        expect(section?.querySelector('h3')?.textContent).toBe('愛知県');
+        expect([...document.querySelectorAll('main section ul a')].map((a) => a.getAttribute('href'))).toEqual(['/port/himakajima-aichi/']);
         expect(buildPortListHead('https://searoute.info')).toContain('<link rel="canonical" href="https://searoute.info/port/">');
     });
 });
