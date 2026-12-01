@@ -6,6 +6,7 @@
 import { ROUTE_DATA_BASE_URL } from '../../config/routeData';
 import { DEST_COLOR, HERE_COLOR } from './portMapColors';
 import { buildRouteLineLayers } from '../common/routeLineLayers';
+import { FULLSCREEN_LOCALE } from '../common/mapFullscreen';
 
 interface MapPort {
     name: string;
@@ -25,10 +26,6 @@ const MAP_STYLE_URL = '/style/maptiler-basic-ja-custom.json';
 const SINGLE_PORT_ZOOM = 12;
 /** 乗り場が近いときに寄りすぎないようにする上限 */
 const MAX_FIT_ZOOM = 13;
-const FULLSCREEN_LOCALE = {
-    'FullscreenControl.Enter': '地図を最大化',
-    'FullscreenControl.Exit': '最大化をやめる',
-};
 
 const isFiniteNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value);
 
