@@ -32,7 +32,7 @@ export function AboutPage() {
                 <p>当サイトは、{OPERATOR_NAME}（{OPERATOR_HANDLE}）が個人で開発・運営しています。</p>
                 <BulletList>
                     <li><TextLink href={OPERATOR_TWITTER_URL} id="twitter-link">Twitter（{OPERATOR_HANDLE}）</TextLink></li>
-                    <li><TextLink href="https://lnk.yy-kuso.com/">開発者のサイト</TextLink></li>
+                    <li><TextLink href="https://yy-kuso.com/">開発者のサイト</TextLink></li>
                     <li><TextLink href="https://www.amazon.co.jp/hz/wishlist/ls/KF9GONGN9M1K" id="wishlist-link">Amazon ほしいものリスト</TextLink>（運営の励みになります）</li>
                 </BulletList>
             </Section>

@@ -119,7 +119,7 @@ test('サイト情報ページに運営者と関連ページへのリンクを�
     const main = page.locator('main');
     await expect(main.getByText('が個人で開発・運営しています。')).toBeVisible();
     await expect(main.locator('a[href="https://x.com/yy_kuso"]')).toBeVisible();
-    await expect(main.locator('a[href="https://lnk.yy-kuso.com/"]')).toHaveText(/開発者のサイト/);
+    await expect(main.locator('a[href="https://yy-kuso.com/"]')).toHaveText(/開発者のサイト/);
     await expect(main.locator('a[href="https://www.amazon.co.jp/hz/wishlist/ls/KF9GONGN9M1K"]')).toHaveText(/ほしいものリスト/);
     for (const href of ['/data', '/terms', '/privacy']) {
         await expect(main.locator(`a[href="${href}"]`)).toBeVisible();
