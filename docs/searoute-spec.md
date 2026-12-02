@@ -126,7 +126,7 @@
 - src/entrypoints/main-about.tsx / main-data.tsx / main-terms.tsx / main-privacy.tsx / main-contact.tsx
 - src/presentation/infoPages/
 
-お問い合わせ（`/contact`）は、Turnstile のトークンと入力を `POST /api/contact` へ送る。専用 Worker（`workers/contact/`）が検証し、運営者へメールを送る。内容は保存しない。メール送信が受け付けられたときだけ完了を表示し、失敗時は入力を残す。送信できるのは `searoute.info` とローカルだけ。実送信を確認するまで noindex とし、sitemap とフッターには載せない。
+お問い合わせ（`/contact`）は、Turnstile のトークンと入力を `POST /api/contact` へ送る。専用 Worker（`workers/contact/`）が検証し、運営者へメールを送る。内容は保存しない。メール送信が受け付けられたときだけ完了を表示し、失敗時は入力を残す。送信できるのは `searoute.info` とローカルだけ。
 
 ### 4.5 地図以外のページの Cookie 同意とアクセス解析
 

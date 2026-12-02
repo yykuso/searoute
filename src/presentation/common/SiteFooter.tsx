@@ -9,6 +9,7 @@ const LINKS = [
     { href: '/data', label: 'データ・ライセンス' },
     { href: '/terms', label: '利用規約' },
     { href: '/privacy', label: 'プライバシーポリシー' },
+    { href: CONTACT_FORM_URL, label: 'お問い合わせ' },
 ];
 const LINK_CLASS = 'inline-block py-1 text-(--rl-sea-ink) underline';
 
@@ -20,7 +21,6 @@ export function SiteFooter() {
                     {LINKS.map(({ href, label }) => (
                         <li key={href}><a href={href} className={LINK_CLASS}>{label}</a></li>
                     ))}
-                    <li><a href={CONTACT_FORM_URL} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>お問い合わせ</a></li>
                 </ul>
             </nav>
             <p className="mt-2 mb-0">{`おでかけ航路マップ © ${OPERATOR_NAME}（${OPERATOR_HANDLE}）`}</p>
