@@ -2,7 +2,7 @@
 
 ## 1. 文書の目的
 
-この文書はおでかけ航路マップの現行仕様を Spec-Driven Development 風に整理し、機能改修時の影響確認と回帰テストの基準として利用する設計書である。
+この文書はおでかけ航路マップの現行仕様を整理し、機能改修時の影響確認と回帰テストの基準として利用する設計書である。
 
 主な用途は以下の通り。
 
@@ -13,10 +13,12 @@
 
 ## 2. 対象範囲
 
-対象は Cloudflare Pages 上で配信される静的 Web アプリケーション全体。
+対象は Cloudflare Pages 上で配信される静的 Web アプリケーション全体と、お問い合わせの受付。
 
 - マップ画面: index.html
 - 航路一覧画面: routeList.html
+- 航路詳細ページ: routeDetail.html（雛形。/route/<routeId>/）
+- 港一覧・港ページ: port.html（雛形。/port/・/port/<placeId>/）
 - サイト情報ページ: about.html
 - データ・ライセンスページ: data.html
 - 利用規約ページ: terms.html
@@ -32,7 +34,6 @@
 
 - 航路データ作成ツールの詳細仕様
 - データ入力ワークフロー
-- サーバーサイド処理
 
 ## 3. システム概要
 
@@ -45,6 +46,8 @@
 - 航路の公式サイトや時刻表を開く
 - 港湾位置を地図上で確認する
 - 一覧ページで航路を検索する
+- 港や島から、発着する航路と行ける場所を調べる
+- データの修正依頼や要望を送る
 - スマートフォンで PWA として利用する
 
 ## 4. 画面構成
@@ -57,7 +60,7 @@
 - src/entrypoints/main-map.tsx / src/entrypoints/mapServices.ts
 - src/presentation/map/MapPage.tsx（ルートコンポーネント）
 - src/presentation/map/DetailDrawer.tsx / detailDrawerController.ts / DrawerBody.tsx
-- src/presentation/map/HamburgerMenu.tsx / LayerControl.tsx / RouteFilterControl.tsx
+- src/presentation/map/LayerControl.tsx / RouteFilterControl.tsx
 - src/presentation/map/ContextMenu.tsx / mapPointerInteractions.ts / touchPanelToggle.ts
 - src/presentation/common/（SiteHeader / SiteFooter / CookieBanner / toast / loadingIndicator）
 - src/adapters/map/mapFactory.ts / controlContainer.ts / geoJsonLayerAdapter.ts / pmtilesLayerAdapter.ts / layerManager.ts
@@ -69,7 +72,7 @@
 - ベースマップ・オーバーレイ・データレイヤー切替 UI
 - 詳細ドロワー
 - 検索ボックス
-- ハンバーガーメニュー
+- 共通ヘッダー
 - コンテキストメニュー
 - 設定ウィンドウ
 - 情報ウィンドウ
@@ -116,9 +119,24 @@
 - 埋め込み地図（初回描画後に遅延読み込み。MapLibre と既存の pmtiles を routeId で絞って描画し、範囲は bbox（無ければ寄港地）に合わせる）
 - 地図ページ・一覧ページへのリンク
 
-### 4.4 サイトの案内ページ
+### 4.4 港一覧・港ページ
 
-サイト情報（`/about`）・データ・ライセンス（`/data`）・利用規約（`/terms`）・プライバシーポリシー（`/privacy`）の静的ページ。レイアウトは共通（src/presentation/infoPages/InfoPageLayout.tsx）。
+港一覧（`/port/`）と、港・島ごとのページ（`/port/<placeId>/`）。ビルド時に `lightweight/portPages.json` から静的生成する（雛形は pages/port.html）。
+
+対象ファイル。
+
+- src/entrypoints/main-port.tsx
+- src/presentation/port/
+- src/domain/portPage.ts / src/application/portPagePublication.ts
+
+主要 UI。
+
+- 発着する航路と行き先（それぞれのページへのリンク）
+- 埋め込み地図（初回描画後に遅延読み込み）
+
+### 4.5 サイトの案内ページ
+
+サイト情報（`/about`）・データ・ライセンス（`/data`）・利用規約（`/terms`）・プライバシーポリシー（`/privacy`）・お問い合わせ（`/contact`）の静的ページ。レイアウトは共通（src/presentation/infoPages/InfoPageLayout.tsx）。
 
 対象ファイル。
 
@@ -126,9 +144,9 @@
 - src/entrypoints/main-about.tsx / main-data.tsx / main-terms.tsx / main-privacy.tsx / main-contact.tsx
 - src/presentation/infoPages/
 
-お問い合わせ（`/contact`）は、Turnstile のトークンと入力を `POST /api/contact` へ送る。専用 Worker（`workers/contact/`）が検証し、運営者へメールを送る。内容は保存しない。メール送信が受け付けられたときだけ完了を表示し、失敗時は入力を残す。送信できるのは `searoute.info` とローカルだけ。
+お問い合わせ（`/contact`）の動作は CONTACT-01 を参照。
 
-### 4.5 地図以外のページの Cookie 同意とアクセス解析
+### 4.6 地図以外のページの Cookie 同意とアクセス解析
 
 地図以外のページも、地図画面と同じ Cookie 同意（`cookieConsent` Cookie）でアクセス解析を読み込む。
 
@@ -184,126 +202,9 @@
 
 港湾データは searoute-pmtiles の乗り場マスター（`ports/ports.geojson`）から生成した `lightweight/portData.geojson` を航路データと同じ配信元から読み込む。主なプロパティは乗り場 ID（`portId`）と港名（`portName`）である。
 
-## 6. アーキテクチャ概要
+## 6. アーキテクチャ
 
-### 6.1 技術要素
-
-- 配信: Cloudflare Pages
-- 実装方式: React 19 + TypeScript（strict）、Vite 8 によるマルチページビルド（index.html / routeList.html）
-- 地図: MapLibre GL JS 6.18.0（npm `maplibre-gl`。ワーカーは `?worker&url` でバンドルし setWorkerUrl で指定）
-- タイル: PMTiles 4.5.0（npm `pmtiles`）
-- 検索補助: Maplibre Geocoder 1.9.4（npm `@maplibre/maplibre-gl-geocoder`）+ Nominatim
-- スタイル: Tailwind CSS 4（`@tailwindcss/vite`）と独自 CSS（public/css/。航路一覧は Tailwind のみ）
-- アイコン: Font Awesome Free 7.3.1（npm `@fortawesome/free-solid-svg-icons` / `@fortawesome/free-brands-svg-icons`）をインライン SVG で描画
-- PWA: manifest.json と service-worker.js
-- 計測: Google Analytics
-
-### 6.2 モジュール責務
-
-依存方向（内向きのみ。`npm run lint` の eslint-plugin-boundaries で検査）。
-
-```mermaid
-flowchart TD
-    E["**entrypoints/**
-    main-map.tsx · main-routeList.tsx
-    mapApp.tsx · routeListApp.tsx · mountApp.tsx
-    afterFirstPaint.ts · prerender.tsx
-    mapServices.ts · routeListServices.ts
-    serviceWorkerRegistration.ts"]
-
-    P["**presentation/**
-    common/ · map/ · routeList/ · hooks/"]
-
-    AD["**adapters/**
-    map/ · data/ · analytics/ · browser/
-    geocoding/ · http/ · persistence/"]
-
-    A["**application/**
-    ports.ts · useCases/ · viewModels/"]
-
-    D["**domain/**
-    routeFilter · shareContext
-    geoBounds · route · seaRoute"]
-
-    C["**config/**
-    layerConfig · routeLayers · mapStyles"]
-
-    E --> P & AD & A
-    P --> A & D & C
-    AD --> A & D & C
-    A --> D & C
-    C --> D
-```
-
-- presentation は adapters を参照しない。地図ページが必要とするサービスは `presentation/map/mapPageServices.tsx` の `MapPageServices`（地図操作は MapLibre 非依存の `MapHandle`）として宣言し、entrypoints が実装して React Context（`MapServicesProvider`）で注入する。
-- MapLibre のコントロール（ハンバーガー・レイヤー・航路フィルター）は adapters の `ContainerControl` が空のコンテナを地図へ追加し、React がポータルで中身を描画する。
-- ビルド時プリレンダリング（SSG）: vite.config.ts の `searoute-prerender` プラグインがクライアントビルド後に `src/entrypoints/prerender.tsx`（react-dom/server の renderToString）を実行し、各ページの静的マークアップとビルド番号を `dist/*.html` の `#app` に埋め込む。クライアントは `hydrateRoot`（開発サーバーでは空のため `createRoot`）。地図・データ取得は副作用で実行するため、プリレンダリング結果は旧版の静的 body と同等（tests/entrypoints/prerender.test.tsx で旧版 HTML と比較）。
-- 航路一覧のビルド時取得: プラグインは `loadPrerenderRouteTables`（lightweight JSON を取得、1 件でも失敗したらビルド失敗）で得た航路データを routeList.html の `#app`（全行）・`<script type="application/json" id="route-list-data">`・`ItemList` JSON-LD として埋め込み、`dist/llms-full.txt` を出力する。クライアントは埋め込みデータがあれば取得せずに ready 状態で開始する。環境変数 `SEAROUTE_SKIP_ROUTE_DATA=1` で取得・埋め込み・llms-full.txt 生成を省略（E2E の webServer で使用）。
-- 航路詳細ページのビルド時生成: プラグインは詳細ページ用データ（`RoutePageRecord`）を次の優先順で決める。(1) `SEAROUTE_ROUTE_PAGES_FILE`（プロジェクトルートからの相対パス）があればそのファイル、(2) `SEAROUTE_SKIP_ROUTE_DATA=1` なら詳細ページなし、(3) それ以外は `${ROUTE_DATA_BASE_URL}/lightweight/routePages.json` を取得。dist/routeDetail.html を雛形に `dist/route/<routeId>/index.html` を書き出し、雛形は削除する。一覧の routeId に詳細ページのレコードが無い場合、または routeId が重複している場合はビルドを失敗させる。一覧・ItemList JSON-LD・llms-full.txt のリンク先は詳細ページ。
-- 読み込み順序（パフォーマンス）: エントリーは小さく保ち、プリレンダリング済み HTML の初回描画（first-contentful-paint）を待ってから React アプリを動的 import してハイドレーションする（startTransition で分割実行）。MapLibre（約 310KB gzip）は地図生成時（ハイドレーション後の副作用）に動的 import する。
-- アイコン: 旧版（Font Awesome Free 6.4.0）の Web フォント・CSS（CDN）は使わず、Font Awesome Free 7.3.1 のうち使用するアイコンだけを `presentation/common/Icon.tsx` がインライン SVG で描画する（`<i class="fa-solid fa-xxx">` の class は維持）。寸法・位置を再現する CSS は `src/styles/icons.css` で、ビルド時に各 HTML の head へインライン展開する。
-- Cookie バナー: index.html head のインラインスクリプトが同意 Cookie の有無で `<html data-cookie-banner="show">` を付け、インライン CSS で HTML 解析中から表示する（JS 無効・同意済みは非表示）。React は閉じた後の非表示のみ管理する。
-
-レイヤーごとの主な責務。
-
-| レイヤー | ファイル | 責務 |
-|---|---|---|
-| entrypoints | main-map.tsx | マップ画面のエントリー（CSS 読み込み・GA 遅延読み込み・SW 登録。初回描画後に mapApp.tsx を動的 import） |
-| entrypoints | mapApp.tsx / mountApp.tsx / afterFirstPaint.ts | React アプリのマウント（startTransition 内で hydrateRoot）と、FCP 後まで読み込みを遅らせる処理 |
-| entrypoints | mapServices.ts | マップ画面の Composition Root（adapters → MapPageServices。MapLibre を含む adapters/map/mapFactory は地図生成時に動的 import） |
-| entrypoints | main-routeList.tsx / routeListApp.tsx / routeListServices.ts | 一覧画面のエントリー（初回描画後に routeListApp.tsx を動的 import）と Composition Root |
-| entrypoints | serviceWorkerRegistration.ts | Service Worker 登録・即時切替 |
-| entrypoints | prerender.tsx | ビルド時プリレンダリング（サービスを空実装にして各ページを renderToString） |
-| application | ports.ts | ポート（インターフェース）定義 |
-| application | useCases/drawerUseCases.ts | 航路・港湾・座標の選択、共有 URL からの復元、背景クリック |
-| application | useCases/shareUseCases.ts | 共有 URL の復元・コピー・対象レイヤー有効化 |
-| application | useCases/mapUseCases.ts | 初期表示位置、表示位置の永続化、現在地追従ズーム |
-| application | viewModels/drawerViewModel.ts | ドロワーの種別・開閉・本文（表示モデル）、ドロワー操作の登録 |
-| application | viewModels/mapViewModel.ts | ベースマップ・表示レイヤーの状態管理 |
-| application | viewModels/routeFilterViewModel.ts | 航路フィルターの状態管理・Cookie 復元と永続化 |
-| application | viewModels/routeListViewModel.ts | 一覧テーブルの読み込み状態・検索クエリ管理 |
-| adapters/map | mapFactory.ts | MapLibre 地図生成・標準コントロール・ジオコーダー・ピン |
-| adapters/map | controlContainer.ts | React で中身を描画する MapLibre コントロールのコンテナ |
-| adapters/map | geoJsonLayerAdapter.ts | GeoJSON（港湾）レイヤー・クリックイベント・共有航路のフォーカス |
-| adapters/map | pmtilesLayerAdapter.ts | PMTiles 航路レイヤー追加・フィルター・ズーム・ハイライト |
-| adapters/map | layerManager.ts | ベースマップ切替・オーバーレイ追加削除・表示順管理 |
-| adapters/map | mapViewportGuard.ts | マップリサイズ監視・moveend の表示位置永続化 |
-| adapters/map | mapRegistry.ts / mapCamera.ts | 生成済み地図インスタンスの保持・カメラ操作（MapLibre 本体を読み込まずに使う） |
-| adapters/http | fetchWithRetry.ts | 再試行つきの fetch |
-| adapters/data | dataLoader.ts / routeDetailsRepository.ts / routeListRepository.ts / wikipediaImageAdapter.ts | データ取得・キャッシュ・ローディング制御・画像検索 |
-| adapters/geocoding | nominatimGeocodingAdapter.ts | Nominatim 地名検索・逆ジオコーディング |
-| adapters/persistence | cookieControl.ts | Cookie の読み書き（SettingsStore） |
-| adapters/analytics | googleAnalyticsAdapter.ts / googleAnalyticsLoader.ts | gtag イベント送信、gtag.js 読み込みと Cookie 同意 |
-| adapters/browser | browserAdapters.ts | URL・履歴・クリップボード |
-| presentation/map | MapPage.tsx | 地図ページのルート。初期化順序の管理 |
-| presentation/map | DetailDrawer.tsx / detailDrawerController.ts / DrawerBody.tsx | 詳細ドロワー（開閉アニメーション・モバイルスナップ・本文描画） |
-| presentation/map | HamburgerMenu.tsx / LayerControl.tsx / RouteFilterControl.tsx | 地図コントロールの UI |
-| presentation/map | touchPanelToggle.ts | コントロールパネルのホバー・タッチ開閉 |
-| presentation/map | ContextMenu.tsx / mapPointerInteractions.ts | 右クリックメニュー・長押し |
-| presentation/infoPages | InfoPageLayout.tsx / AboutPage.tsx / DataPage.tsx / TermsPage.tsx / PrivacyPolicyPage.tsx | サイトの案内ページ |
-| presentation/common | CookieBanner.tsx / toast.tsx / loadingIndicator.tsx / outsideClickHandler.ts | 共通 UI 部品 |
-| presentation/common | Icon.tsx | Font Awesome アイコンのインライン SVG 描画（使用するアイコンを `ICONS` に登録する） |
-| presentation/routeList | RouteListPage.tsx | 一覧テーブル・検索・ハイライト |
-| presentation/hooks | useViewModelState.ts | ViewModel を useSyncExternalStore で購読 |
-| config | layerConfig.ts / routeLayers.ts / mapStyles.ts | レイヤー一覧・PMTiles 航路レイヤー・地図スタイル定義 |
-| domain | routeFilter.ts / shareContext.ts / geoBounds.ts / route.ts / seaRoute.ts | フィルター正規化・共有 URL・境界計算・航路データ正規化/検索 |
-
-### 6.3 Presentation パターン（MVVM）
-
-本アプリの Presentation 層は MVVM を採用する。
-
-- View: React コンポーネント（JSX 描画、入力イベント、MapLibre コントロールへのポータル描画）
-- ViewModel: 画面状態と状態遷移（初期化、検索、フィルター、開閉）
-- Model: Domain / Application / Adapter が提供するデータ・操作
-
-主要な ViewModel は以下。
-
-- src/application/viewModels/routeListViewModel.ts
-- src/application/viewModels/mapViewModel.ts
-- src/application/viewModels/routeFilterViewModel.ts
-- src/application/viewModels/drawerViewModel.ts
-
-ViewModel はフレームワーク非依存で、React からは `useViewModelState`（useSyncExternalStore）で購読する。Entrypoint は Composition Root として依存を組み立てて注入し、業務ルールは Domain / Application 側へ委譲する。
+[architecture.md](architecture.md) を参照。
 
 ## 7. 機能仕様
 
@@ -784,13 +685,39 @@ R2 の航路データが更新されたら、ビルド時に埋め込んだ一�
 - `SEAROUTE_SKIP_ROUTE_DATA=1` のときは取得・埋め込み・llms-full.txt の生成を行わない（E2E 用。playwright.config.ts の webServer で指定）
 - 詳細ページ用データ: 上記に加えて `lightweight/routePages.json` を取得する（`SEAROUTE_ROUTE_PAGES_FILE` 指定時はそのファイルを読む。E2E は `tests/fixtures/routePages.json`）。一覧の routeId に詳細ページのレコードが無い、または routeId が重複しているとビルドを失敗させる
 - routePages.json は searoute-pmtiles が既存の lightweight JSON と同じ流れで生成・アップロードし、既存の Deploy Hook が詳細ページを含めて再ビルドする
-- 自動再ビルド: searoute-pmtiles の deploy-r2.yml は、`geojson/` または `details/` に変更があると lightweight JSON を作り直して R2 へアップロードし、最後に Cloudflare Pages の Deploy Hook（GitHub Secret `CF_PAGES_DEPLOY_HOOK`、main ブランチ）を呼ぶ。Secret が未設定なら警告のみで失敗にしない
+- 自動再ビルド: searoute-pmtiles の deploy-r2.yml は、`geojson/`・`details/`・`ports/` などに変更があると lightweight JSON を作り直して R2 へアップロードし、最後に Cloudflare Pages の Deploy Hook（GitHub Secret `CF_PAGES_DEPLOY_HOOK`、main ブランチ）を呼ぶ。Secret が未設定なら警告のみで失敗にしない
 - develop などのプレビューは Cloudflare Access で保護されているため、外部からの確認はできない（ログインしたブラウザで確認する）
 
 受け入れ条件。
 
 - R2 の一覧用 JSON を更新すると、本番の routeList.html と llms-full.txt に反映される
 - 一覧用 JSON が取得できない・空のとき、ビルドが失敗する
+
+### 7.21 CONTACT-01 お問い合わせ
+
+目的。
+
+航路データの修正依頼や要望を、サイト内から送れるようにする。
+
+対象ファイル。
+
+- src/presentation/infoPages/ContactPage.tsx / contactFormBinding.ts
+- src/domain/contact.ts（入力の検証。画面と Worker で共用）
+- workers/contact/
+
+期待動作。
+
+- 種別・本文（必須、4,000 字まで）・メールアドレス（任意）・対象ページ（任意、`https://searoute.info/` で始まる URL）を `POST /api/contact` へ送る
+- Worker は Origin、送信回数（1 IP あたり 60 秒に約 5 回）、本文サイズ（32 KiB まで）、入力、Turnstile を検証し、運営者へメールを送る。メールアドレスの入力があれば Reply-To にする
+- 内容は保存せず、ログにも出さない
+- 送信できるのは `searoute.info` とローカルだけ。ほかのホストでは正規のページを案内する
+
+受け入れ条件。
+
+- メール送信が受け付けられたときだけ「送信しました」と表示する
+- 失敗したときは入力を残し、再送できる
+- 連打しても 1 回だけ送る
+- Turnstile を読み込めないときは Twitter を案内する
 
 ## 8. 状態管理
 
@@ -829,6 +756,7 @@ Cookie で以下を保持する。
 - Wikipedia API（船の画像検索）
 - Google Maps URL スキーム
 - Google Analytics
+- Cloudflare Workers・Turnstile・Email Routing（お問い合わせ）
 - 各種タイルサーバー
 
 注意点。
@@ -841,7 +769,7 @@ Cookie で以下を保持する。
 
 ### 10.1 可用性
 
-- 静的ファイルのみで配信可能であること
+- お問い合わせの送信を除き、静的ファイルのみで配信可能であること
 - 外部 API の一部失敗時でも主要画面を継続利用できること
 
 ### 10.2 操作性
@@ -946,7 +874,7 @@ Cookie で以下を保持する。
 6. 航路名リンクから地図ページへ遷移し、対象航路ドロワーが表示される
 7. 実データでビルドした routeList.html のソースに航路名があり、表示時に lightweight JSON への通信がなく、コンソールにハイドレーションのエラーが出ない
 
-### 12.7 航路詳細ページテスト
+### 12.5 航路詳細ページテスト
 
 1. /route/<routeId>/ が表示され、航路名・事業者・寄港地がソースに含まれる
 2. 一覧の航路名から詳細ページへ遷移できる
@@ -959,12 +887,18 @@ Cookie で以下を保持する。
 3. 存在しない URL が 404 を返し、404 ページから地図・一覧へ戻れる
 4. sitemap.xml に 404.html が含まれない
 
-### 12.5 PWA / キャッシュテスト
+### 12.7 PWA / キャッシュテスト
 
 1. manifest が読み込まれる
 2. service worker が登録される
 3. 主要静的ファイルがキャッシュされる
 4. キャッシュバージョン変更時に再配信が成立する
+
+### 12.8 お問い合わせテスト
+
+1. /contact から送信でき、メールが届く
+2. 入力の不備が該当欄とともに案内される
+3. 送信に失敗しても入力が残り、再送できる
 
 ## 13. リリース前確認観点
 
@@ -983,7 +917,7 @@ Cookie で以下を保持する。
 1. 本仕様書の該当章
 2. 影響した受け入れ条件
 3. 回帰テスト項目
-4. 必要なら README の利用者向け説明
+4. 必要なら README と docs/ のほかの文書（[一覧](README.md)）
 
 改修 PR では、変更内容がどの仕様 ID に影響するかを明記することを推奨する。
 
