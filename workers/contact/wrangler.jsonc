@@ -13,7 +13,7 @@
     "TURNSTILE_HOSTNAME": "searoute.info",
     "TURNSTILE_ACTION": "contact"
   },
-  // 値は Cloudflare にだけ登録する（README「お問い合わせの Worker」）。未登録ならデプロイが失敗する
+  // 値は Cloudflare にだけ登録する（docs/deployment.md）。未登録ならデプロイが失敗する
   "secrets": { "required": ["TURNSTILE_SECRET", "CONTACT_TO"] },
   // 宛先（destination_address）は公開されるので書かず、Secret の CONTACT_TO に送る
   "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["contact@searoute.info"] }],
