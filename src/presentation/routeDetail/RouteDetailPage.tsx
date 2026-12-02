@@ -8,6 +8,7 @@ import { buildRouteMapPath, getRouteInfoFromNote } from '../../domain/route';
 import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, getVehicleLabels, getWikipediaLinks, splitDurationInfo } from '../../domain/routePage';
 import type { RoutePageRecord } from '../../domain/routePage';
 import { Icon } from '../common/Icon';
+import { PAGE_TITLE_CLASS, SECTION_HEADING_CLASS } from '../common/headingStyles';
 import { SiteFooter } from '../common/SiteFooter';
 import { Breadcrumbs } from '../common/Breadcrumbs';
 import { SiteHeader } from '../common/SiteHeader';
@@ -28,7 +29,6 @@ const NOTE_BADGE_CLASSES: Record<string, string> = {
     suspend: `${BADGE_CLASS} border-(--rl-suspend-bar) bg-(--rl-suspend-bg) text-slate-800`,
 };
 
-const H2_CLASS = 'mt-6 mb-2 border-l-4 border-(--rl-sea-deep) pl-2 text-[15px] font-bold';
 
 /** 「大きな地図で見る」：既存の共有リンク（'./?share=…'）をルートからの絶対パスにする */
 function toAbsoluteMapPath(record: RoutePageRecord): string {
@@ -68,7 +68,7 @@ function InfoRows({ record }: { record: RoutePageRecord }) {
     if (record.lastChecked) rows.push({ label: '情報確認日', value: record.lastChecked });
 
     return (
-        <dl className="m-0 grid grid-cols-[6.5em_1fr] border-t border-slate-200 min-[601px]:grid-cols-[8em_1fr]">
+        <dl className="mx-4 my-0 grid grid-cols-[6.5em_1fr] border-t border-slate-200 min-[601px]:grid-cols-[8em_1fr]">
             {rows.map(({ label, value }) => (
                 <div key={label} className="contents">
                     <dt className="border-b border-slate-200 bg-(--rl-sea-tint) px-2 py-2.5 font-semibold text-(--rl-sea-ink)">{label}</dt>
@@ -84,8 +84,8 @@ function WikipediaLinks({ record }: { record: RoutePageRecord }) {
     if (links.length === 0) return null;
     return (
         <>
-            <h2 className={H2_CLASS}>Wikipedia の関連記事</h2>
-            <ul className="route-detail-wikipedia m-0 flex list-none flex-wrap gap-2 p-0">
+            <h2 className={SECTION_HEADING_CLASS}>Wikipedia の関連記事</h2>
+            <ul className="route-detail-wikipedia mx-4 my-0 flex list-none flex-wrap gap-2 p-0">
                 {links.map((link) => (
                     <li key={link.url}>
                         <a
@@ -122,7 +122,7 @@ export function RouteDetailPage({ record, related }: { record: RoutePageRecord; 
                 {record.businessName && (
                     <p className="route-detail-operator m-0 text-[13px] font-semibold text-(--rl-sea-ink)">{record.businessName}</p>
                 )}
-                <h1 className="mt-0.5 mb-2 text-[19px] leading-snug font-bold min-[601px]:text-[22px]">{routeName}</h1>
+                <h1 className={PAGE_TITLE_CLASS}>{routeName}</h1>
                 <div className="route-detail-badges mb-3.5 flex flex-wrap gap-1.5">
                     <span className={SEA_BADGE_CLASS}>{layer.label}</span>
                     {noteLabel && record.note && <span className={NOTE_BADGE_CLASSES[record.note]}>{noteLabel}</span>}
@@ -165,15 +165,15 @@ export function RouteDetailPage({ record, related }: { record: RoutePageRecord; 
                     )}
                 </div>
 
-                <h2 className={H2_CLASS}>航路の情報</h2>
+                <h2 className={SECTION_HEADING_CLASS}>航路の情報</h2>
                 <InfoRows record={record} />
 
                 <WikipediaLinks record={record} />
 
                 {related.length > 0 && (
                     <>
-                        <h2 className={H2_CLASS}>同じ事業者の航路</h2>
-                        <ul className="m-0 list-none p-0">
+                        <h2 className={SECTION_HEADING_CLASS}>同じ事業者の航路</h2>
+                        <ul className="mx-4 my-0 list-none p-0">
                             {related.map((other) => (
                                 <li key={other.routeId}>
                                     <a

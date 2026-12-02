@@ -29,8 +29,10 @@ import { RouteDetailPage } from '../presentation/routeDetail/RouteDetailPage';
 import { RouteListPage } from '../presentation/routeList/RouteListPage';
 import { PortListPage, PortPage } from '../presentation/port/PortPages';
 import { StaticCookieBanner } from '../presentation/common/StaticCookieBanner';
-import { AboutPage } from '../presentation/about/AboutPage';
-import { PrivacyPolicyPage } from '../presentation/privacy/PrivacyPolicyPage';
+import { AboutPage } from '../presentation/infoPages/AboutPage';
+import { DataPage } from '../presentation/infoPages/DataPage';
+import { PrivacyPolicyPage } from '../presentation/infoPages/PrivacyPolicyPage';
+import { TermsPage } from '../presentation/infoPages/TermsPage';
 import { ROUTE_LIST_TABLE_CONFIGS } from './routeListServices';
 
 export { buildSitemapXml };
@@ -57,7 +59,6 @@ export function createStaticMapServices(buildNumber: string): MapPageServices {
         consent: { hasConsent: () => false, accept: () => {} },
         loading: createLoadingIndicator(),
         buildNumber,
-        initialHash: '',
     };
 }
 
@@ -104,7 +105,9 @@ export function renderPages(buildNumber: string, routeTables: RouteTableState[] 
         'index.html': { app: renderMapPage(buildNumber) },
         'routeList.html': routeList,
         'privacy.html': { app: renderToString(<PrivacyPolicyPage />), bodyEnd: withCookieBanner() },
-        'about.html': { app: renderToString(<AboutPage buildNumber={buildNumber} />), bodyEnd: withCookieBanner() },
+        'about.html': { app: renderToString(<AboutPage />), bodyEnd: withCookieBanner() },
+        'data.html': { app: renderToString(<DataPage buildNumber={buildNumber} />), bodyEnd: withCookieBanner() },
+        'terms.html': { app: renderToString(<TermsPage />), bodyEnd: withCookieBanner() },
     };
 }
 

@@ -1,9 +1,9 @@
 /**
- * 航路一覧・航路詳細・プライバシーポリシーページの Cookie 通知バナー（#cookie-banner）
+ * 地図以外のページの Cookie 通知バナー（#cookie-banner）
  *
  * ビルド時に HTML 文字列にして body 末尾へ置き、React ではハイドレーションしない（閉じる操作は cookieBannerBinding.ts）。
  * 表示は地図画面と同じく、head のインラインスクリプトが付ける <html data-cookie-banner="show"> とインライン CSS で決める
- * （vite.config.ts の searoute:cookie-banner-head）。プライバシーポリシーはモーダルではなく専用ページへリンクする。
+ * （vite.config.ts の searoute:cookie-banner-head）。プライバシーポリシーは専用ページへリンクする。
  */
 export function StaticCookieBanner() {
     return (

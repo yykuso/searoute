@@ -8,6 +8,7 @@ import { buildRouteDetailPath } from '../../domain/routePage';
 import { routeBarStyle } from '../common/routeLineLayers';
 import { buildPortPagePath, regionLabel } from '../../domain/portPage';
 import type { PortListGroup, PortPageView, PortPlace } from '../../domain/portPage';
+import { PAGE_TITLE_CLASS, SECTION_HEADING_CLASS } from '../common/headingStyles';
 import { SiteFooter } from '../common/SiteFooter';
 import { Breadcrumbs } from '../common/Breadcrumbs';
 import { SiteHeader } from '../common/SiteHeader';
@@ -16,7 +17,6 @@ import { DEST_COLOR, HERE_COLOR } from './portMapColors';
 const NOTICE = '航路の線や港の位置は探索を支援するための情報で、実際の運航経路や乗り場を厳密に示すものではありません。'
     + '最新の運航状況・料金・予約・時刻表は運航事業者の公式サイトで確認してください。';
 
-const H2_CLASS = 'mt-6 mb-2 border-l-4 border-(--rl-sea-deep) pl-2 text-[15px] font-bold';
 const BADGE_CLASS = 'inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs';
 const SEA_BADGE_CLASS = `${BADGE_CLASS} border-(--rl-sea) bg-(--rl-sea-tint) text-(--rl-sea-ink)`;
 const NOTE_BADGE_CLASSES: Record<string, string> = {
@@ -40,7 +40,7 @@ export function PortListPage({ groups }: { groups: PortListGroup[] }) {
             <SiteHeader rootHref="/" current="port" />
             <main className="mx-auto max-w-240 px-3 pt-3 pb-10">
                 <Breadcrumbs trail={[]} current="港一覧" />
-                <h1 className="mt-0.5 mb-2 text-[19px] leading-snug font-bold min-[601px]:text-[22px]">港一覧</h1>
+                <h1 className={PAGE_TITLE_CLASS}>港一覧</h1>
                 <p className="mt-0 mb-3 text-slate-600">主な港・島ごとに、発着する航路と行ける場所をまとめています。数字は発着する航路の数です。</p>
                 <nav aria-label="地方" className="mb-2">
                     <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
@@ -52,10 +52,10 @@ export function PortListPage({ groups }: { groups: PortListGroup[] }) {
                     </ul>
                 </nav>
                 {groups.map((group) => (
-                    <section key={group.area} id={`area-${group.area}`} className="mb-3 scroll-mt-2">
-                        <h2 className={H2_CLASS}>{group.label}</h2>
+                    <section key={group.area} id={`area-${group.area}`} className="scroll-mt-[calc(var(--rl-header-h)+0.5rem)]">
+                        <h2 className={SECTION_HEADING_CLASS}>{group.label}</h2>
                         {group.prefectures.map((pref) => (
-                            <div key={pref.region} className="grid grid-cols-[4.5em_1fr] items-start gap-x-2 border-b border-slate-100 py-1.5 last:border-b-0">
+                            <div key={pref.region} className="mx-4 grid grid-cols-[4.5em_1fr] items-start gap-x-2 border-b border-slate-100 py-1.5 last:border-b-0">
                                 <h3 className="m-0 pt-1 text-xs font-semibold text-slate-500">{pref.label}</h3>
                                 <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
                                     {pref.places.map((place) => (
@@ -90,7 +90,7 @@ export function PortPage({ view }: { view: PortPageView }) {
             <SiteHeader rootHref="/" current="port" />
             <main className="mx-auto max-w-240 px-3 pt-3 pb-10">
                 <Breadcrumbs trail={[{ label: '港一覧', href: '/port/' }]} current={place.name} />
-                <h1 className="mt-0.5 mb-2 text-[19px] leading-snug font-bold min-[601px]:text-[22px]">{place.name}の航路・乗り場</h1>
+                <h1 className={PAGE_TITLE_CLASS}>{place.name}の航路・乗り場</h1>
                 <div className="mb-3.5 flex flex-wrap gap-1.5">
                     <span className={SEA_BADGE_CLASS}>{place.kind === 'island' ? '島' : 'まち'}</span>
                     <span className={SEA_BADGE_CLASS}>{regionLabel(place.region)}</span>
@@ -111,8 +111,8 @@ export function PortPage({ view }: { view: PortPageView }) {
                     行き先の乗り場
                 </p>
 
-                <h2 className={H2_CLASS}>{place.name}から行ける場所</h2>
-                <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
+                <h2 className={SECTION_HEADING_CLASS}>{place.name}から行ける場所</h2>
+                <ul className="mx-4 my-0 flex list-none flex-wrap gap-1.5 p-0">
                     {destinations.map(({ place: dest, count, href }) => (
                         <li key={dest.placeId}>
                             {href ? (
@@ -133,8 +133,8 @@ export function PortPage({ view }: { view: PortPageView }) {
                     )}
                 </ul>
 
-                <h2 className={H2_CLASS}>発着する航路（{routes.length}）</h2>
-                <ul className="m-0 list-none p-0">
+                <h2 className={SECTION_HEADING_CLASS}>発着する航路（{routes.length}）</h2>
+                <ul className="mx-4 my-0 list-none p-0">
                     {routes.map(({ route, record, pierNames, dests }) => {
                         const noteLabel = getRouteInfoFromNote(record.note);
                         return (
@@ -157,8 +157,8 @@ export function PortPage({ view }: { view: PortPageView }) {
                     })}
                 </ul>
 
-                <h2 className={H2_CLASS}>乗り場（{page.ports.length}）</h2>
-                <dl className="m-0 grid grid-cols-[8em_1fr] border-t border-slate-200 min-[601px]:grid-cols-[11em_1fr]">
+                <h2 className={SECTION_HEADING_CLASS}>乗り場（{page.ports.length}）</h2>
+                <dl className="mx-4 my-0 grid grid-cols-[8em_1fr] border-t border-slate-200 min-[601px]:grid-cols-[11em_1fr]">
                     {page.ports.map((pier) => {
                         const used = routes.filter(({ route }) => route.portIds.includes(pier.portId));
                         return (

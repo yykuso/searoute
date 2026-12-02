@@ -42,8 +42,6 @@ export interface MapPageServices {
     consent: CookieConsentPort;
     loading: LoadingIndicatorStore;
     buildNumber: string;
-    /** ページ読み込み時の URL ハッシュ（#privacy でプライバシーポリシーを開く） */
-    initialHash: string;
 }
 
 const MapServicesContext = createContext<MapPageServices | null>(null);
