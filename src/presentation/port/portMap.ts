@@ -22,7 +22,7 @@ export interface PortMapOptions {
 
 type Bounds = [number, number, number, number];
 
-const MAP_STYLE_URL = '/style/maptiler-basic-ja-custom.json';
+const MAP_STYLE_URL = '/style/searoute-style.json';
 const SINGLE_PORT_ZOOM = 12;
 /** 乗り場が近いときに寄りすぎないようにする上限 */
 const MAX_FIT_ZOOM = 13;

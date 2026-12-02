@@ -1,8 +1,8 @@
-# スタイルレイヤー仕様 (maptiler-basic-ja-custom.json)
+# スタイルレイヤー仕様 (searoute-style.json)
 
-対象ファイル: `public/style/maptiler-basic-ja-custom.json`（ベースマップ「OSM Custom」）
+対象ファイル: `public/style/searoute-style.json`（ベースマップ「OSM Custom」）
 
-ソース: `https://tile.openstreetmap.jp/data/planet.json`（OpenMapTiles スキーマ）。北方領土・竹島は別ソース（[特定地域（島）](#特定地域島)）
+ソース: `https://tiles.openfreemap.org/planet`（OpenFreeMap、OpenMapTiles スキーマ）。ラベルは `name:ja` を優先し、なければ `name`
 
 ---
 
@@ -16,7 +16,6 @@
 6. [鉄道・空中交通](#鉄道空中交通)
 7. [行政境界](#行政境界)
 8. [ラベル・POI](#ラベルpoi)
-9. [特定地域（島）](#特定地域島)
 
 ---
 
@@ -178,20 +177,6 @@
 | `place_label_city` | 市名 | `place` | `city` | z6〜 | `hsl(0,0%,0%)` 黒 | stops [z7:10, z11:20] |
 | `country_label-other` | 国名（ISO無し）| `place` | `country` (iso_a2無し) | 〜z12 | `hsl(0,0%,13%)` ほぼ黒 | stops [z3:12, z8:22] |
 | `country_label` | 国名 | `place` | `country` (iso_a2あり) | 〜z12 | `hsl(0,0%,13%)` ほぼ黒 | stops [z3:12, z8:22] |
-
----
-
-## 特定地域（島）
-
-独自ソースを使用した特別レイヤー。
-
-| レイヤーID | 和名 | ソース | source-layer | ズーム | 色 |
-|---|---|---|---|---|---|
-| `island-hoppo` | 北方領土（面） | `hoppo` | `island` | minzoom 0 | `#EFEDE6` ベージュ |
-| `island-hoppo-name` | 北方領土（名前） | `hoppo` | `island` | minzoom 6 | `#333` 濃グレー |
-| `island-takeshima` | 竹島（面） | `takeshima` | `island` | minzoom 0 | `#EFEDE6` ベージュ |
-| `island-takeshima-name` | 竹島（名前） | `takeshima` | `island` | minzoom 6 | `#333` 濃グレー |
-| `island-takeshima-poi` | 竹島（POI名） | `takeshima` | `island_poi` | minzoom 6 | `#333` 濃グレー |
 
 ---
 
