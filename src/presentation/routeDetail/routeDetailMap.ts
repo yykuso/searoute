@@ -17,7 +17,7 @@ export interface RouteDetailMapOptions {
     ports: RoutePort[];
 }
 
-const MAP_STYLE_URL = '/style/searoute.json';
+const MAP_STYLE_URL = '/style/searoute-style.json';
 /** 港が 1 つだけ（境界の幅が 0）のときのズーム */
 const SINGLE_PORT_ZOOM = 10;
 

@@ -30,7 +30,7 @@ const ARCGIS_API_KEY = import.meta.env.VITE_ARCGIS_API_KEY ?? '';
 
 /**
  * OpenStreetMap の帰属表示。地図の customAttribution に常に入れ、各ラスターの帰属表示には含めない。
- * tile.openstreetmap.jp の TileJSON・searoute.json の attribution と完全に同じ文字列にしておくと、MapLibre が部分文字列として重複を除く。
+ * tile.openstreetmap.jp の TileJSON・searoute-style.json の attribution と完全に同じ文字列にしておくと、MapLibre が部分文字列として重複を除く。
  */
 export const OSM_ATTRIBUTION = '<a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap contributors</a>';
 
@@ -157,7 +157,7 @@ const MAP_STYLE_CONFIG: Record<number, { url: string; rasterLayerId: string | nu
         rasterLayerId: null
     },
     [mapStyle["OSM_CUSTOM_MAP"]]: {
-        url: "./style/searoute.json",
+        url: "./style/searoute-style.json",
         rasterLayerId: null
     },
     [mapStyle["OTM_MAP"]]: {

@@ -1,4 +1,4 @@
-<!-- searoute.json は MapTiler Basic GL Style (https://github.com/openmaptiles/maptiler-basic-gl-style) を改変したものです。以下は元のライセンス全文です。 -->
+<!-- searoute-style.json は MapTiler Basic GL Style (https://github.com/openmaptiles/maptiler-basic-gl-style) を改変したものです。以下は元のライセンス全文です。 -->
 
 Copyright (c) 2024, MapTiler.com & OpenMapTiles contributors.  
 Copyright (c) 2014, Mapbox.  
