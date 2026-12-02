@@ -125,7 +125,8 @@ function prerenderPages(): Plugin {
                 await rm(portTemplatePath);
 
                 // sitemap.xml（lastmod は航路詳細の情報確認日だけ。公開は本番のみで、それ以外は .cloudflare/build.sh が消す）
-                await writeFile(resolve(outDir, 'sitemap.xml'), buildSitemapXml(Object.keys(pages), routePages, SITE_URL, portPages.map(({ path }) => path)));
+                const indexedPages = Object.keys(pages).filter((fileName) => !pages[fileName].noindex);
+                await writeFile(resolve(outDir, 'sitemap.xml'), buildSitemapXml(indexedPages, routePages, SITE_URL, portPages.map(({ path }) => path)));
                 if (routeTables.length > 0) {
                     await writeFile(resolve(outDir, 'llms-full.txt'), buildLlmsFullText(routeTables, SITE_URL, new Date().toISOString(), routePages));
                 }
@@ -236,6 +237,8 @@ const STATIC_PRERENDERED_PATHS: Record<string, string> = {
     '/data.html': 'data.html',
     '/terms': 'terms.html',
     '/terms.html': 'terms.html',
+    '/contact': 'contact.html',
+    '/contact.html': 'contact.html',
 };
 
 /**
@@ -427,6 +430,7 @@ export default defineConfig({
                 about: resolve(PAGES_ROOT, 'about.html'),
                 data: resolve(PAGES_ROOT, 'data.html'),
                 terms: resolve(PAGES_ROOT, 'terms.html'),
+                contact: resolve(PAGES_ROOT, 'contact.html'),
                 // 航路詳細ページの雛形（プリレンダリングで route/<routeId>/index.html に展開し、dist からは消す）
                 routeDetail: resolve(PAGES_ROOT, ROUTE_DETAIL_TEMPLATE),
                 // 港一覧・港ページの雛形（同じく port/ 配下に展開して消す）
@@ -440,6 +444,8 @@ export default defineConfig({
         strictPort: true,
         // Cloudflare Quick Tunnel（*.trycloudflare.com）経由のアクセスを許可
         allowedHosts: ['.trycloudflare.com'],
+        // お問い合わせの Worker（npm run dev:contact）
+        proxy: { '/api/contact': 'http://127.0.0.1:8787' },
     },
     preview: {
         port: 4173,

@@ -1,0 +1,6 @@
+# ローカル用。.dev.vars にコピーして使う（TURNSTILE_SECRET は Cloudflare が公開しているテストキー）
+TURNSTILE_SECRET="1x0000000000000000000000000000000AA"
+CONTACT_TO="owner@example.com"
+ALLOWED_ORIGIN="http://127.0.0.1:5173"
+TURNSTILE_HOSTNAME="example.com"
+TURNSTILE_ACTION=""
