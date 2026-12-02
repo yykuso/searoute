@@ -17,7 +17,7 @@ export interface RouteDetailMapOptions {
     ports: RoutePort[];
 }
 
-const MAP_STYLE_URL = '/style/maptiler-basic-ja-custom.json';
+const MAP_STYLE_URL = '/style/osm-custom.json';
 /** 港が 1 つだけ（境界の幅が 0）のときのズーム */
 const SINGLE_PORT_ZOOM = 10;
 

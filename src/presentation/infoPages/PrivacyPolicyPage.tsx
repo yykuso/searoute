@@ -49,7 +49,7 @@ export function PrivacyPolicyPage() {
                         <TextLink href="https://www.cloudflare.com/privacypolicy/">プライバシーポリシー</TextLink>）
                     </li>
                     <li>
-                        <span className="font-semibold">地図タイルの配信元</span>：OpenStreetMap Japan、国土地理院、OpenTopoMap、Thunderforest、Esri、OpenSeaMap、OpenRailwayMap など。表示する地図の範囲が送信されます
+                        <span className="font-semibold">地図タイルの配信元</span>：OpenFreeMap、OpenStreetMap Japan、国土地理院、OpenTopoMap、Thunderforest、Esri、OpenSeaMap、OpenRailwayMap など。表示する地図の範囲が送信されます
                     </li>
                 </BulletList>
             </Section>
