@@ -1,5 +1,5 @@
 /** サイト情報ページ（/about。雛形は about.html） */
-import { CONTACT_FORM_URL, OPERATOR_HANDLE, OPERATOR_NAME } from '../common/siteInfo';
+import { CONTACT_FORM_URL, OPERATOR_HANDLE, OPERATOR_NAME, OPERATOR_TWITTER_URL } from '../common/siteInfo';
 import { BulletList, InfoPageLayout, Section, TextLink } from './InfoPageLayout';
 
 export function AboutPage() {
@@ -31,7 +31,7 @@ export function AboutPage() {
             <Section title="運営者">
                 <p>当サイトは、{OPERATOR_NAME}（{OPERATOR_HANDLE}）が個人で開発・運営しています。</p>
                 <BulletList>
-                    <li><TextLink href="https://x.com/yy_kuso" id="twitter-link">Twitter（{OPERATOR_HANDLE}）</TextLink></li>
+                    <li><TextLink href={OPERATOR_TWITTER_URL} id="twitter-link">Twitter（{OPERATOR_HANDLE}）</TextLink></li>
                     <li><TextLink href="https://lnk.yy-kuso.com/">開発者のサイト</TextLink></li>
                     <li><TextLink href="https://www.amazon.co.jp/hz/wishlist/ls/KF9GONGN9M1K" id="wishlist-link">Amazon ほしいものリスト</TextLink>（運営の励みになります）</li>
                 </BulletList>

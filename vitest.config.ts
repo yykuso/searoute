@@ -9,6 +9,7 @@ export default defineConfig({
             'tests/application/**/*.test.ts',
             'tests/adapters/**/*.test.ts',
             'tests/entrypoints/**/*.test.{ts,tsx}',
+            'tests/workers/**/*.test.ts',
             // React コンポーネントのテスト（*.test.tsx）は各ファイル先頭の @vitest-environment jsdom で DOM を使う
             'tests/presentation/**/*.test.{ts,tsx}',
         ],

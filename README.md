@@ -60,6 +60,12 @@ Cloudflare Pages が `.cloudflare/build.sh` を実行し、`deploy/` を公開�
 
 キーはビルド後の JS に入り、ブラウザから見えます。環境変数にするのは、リポジトリに載せないためと差し替えを楽にするためです。
 
+### お問い合わせの Worker
+
+`workers/contact/` は Workers Builds が `main` から `npx wrangler deploy -c workers/contact/wrangler.jsonc` でデプロイします。監視パスは `workers/contact/*`・`src/domain/contact.ts`・`package.json`・`package-lock.json`、プレビュービルドは無効です。Secret の `TURNSTILE_SECRET` と `CONTACT_TO`（Email Routing で検証済みの受信先）は Cloudflare だけに登録します。
+
+ローカルでは `workers/contact/.dev.vars.example` を `.dev.vars` にコピーし、`npm run dev` と `npm run dev:contact` を起動します。メールは実際には送られません。
+
 ## データソース
 
 - 航路データ: 独自に収集・作成
@@ -70,7 +76,7 @@ Cloudflare Pages が `.cloudflare/build.sh` を実行し、`deploy/` を公開�
 
 ```
 searoute/
-├── pages/                       # Vite のエントリー HTML（index / routeList / routeDetail / privacy / about / data / terms。head の SEO/OGP/解析設定を含む。ビルドでは dist 直下へ書き出す）
+├── pages/                       # Vite のエントリー HTML（index / routeList / routeDetail / privacy / about / data / terms / contact。head の SEO/OGP/解析設定を含む。ビルドでは dist 直下へ書き出す）
 ├── public/                      # そのまま配信する静的ファイル（data/ style/ img/ css/ manifest.json service-worker.js llms.txt 等）
 ├── src/
 │   ├── domain/          # 純粋なドメインロジックと型（外部依存なし）
@@ -83,6 +89,7 @@ searoute/
 ├── sprite-src/          # スプライト元 SVG（配信対象外）
 ├── docs/                # 仕様書・補助ドキュメント
 ├── tests/               # Vitest / Playwright テスト（src と同じ層構成。E2E は tests/e2e/）
+├── workers/contact/     # お問い合わせの受付（Cloudflare Workers。Pages とは別にデプロイ）
 └── .cloudflare/build.sh # Cloudflare Pages のビルドスクリプト
 ```
 

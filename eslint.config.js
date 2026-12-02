@@ -17,7 +17,7 @@ const FRAMEWORK_MODULES = ['maplibre-gl', 'maplibre-gl/*', '@maplibre/*', 'pmtil
 
 export default tseslint.config(
     {
-        ignores: ['dist/**', 'deploy/**', 'public/**', 'node_modules/**', 'test-results/**', 'playwright-report/**'],
+        ignores: ['dist/**', 'deploy/**', 'public/**', 'node_modules/**', 'test-results/**', 'playwright-report/**', '**/.wrangler/**'],
     },
     js.configs.recommended,
     ...tseslint.configs.recommended,

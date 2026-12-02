@@ -1,0 +1,21 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "searoute-contact",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  // 起動ログには送信者の IP などが含まれ得るので保存しない
+  "observability": { "enabled": false },
+  "routes": [{ "pattern": "searoute.info/api/contact", "zone_name": "searoute.info" }],
+  "vars": {
+    "ALLOWED_ORIGIN": "https://searoute.info",
+    "TURNSTILE_HOSTNAME": "searoute.info",
+    "TURNSTILE_ACTION": "contact"
+  },
+  // 値は Cloudflare にだけ登録する。未登録ならデプロイが失敗する
+  "secrets": { "required": ["TURNSTILE_SECRET", "CONTACT_TO"] },
+  // 宛先（destination_address）は公開されるので書かず、Secret の CONTACT_TO に送る
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["contact@searoute.info"] }],
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
+}

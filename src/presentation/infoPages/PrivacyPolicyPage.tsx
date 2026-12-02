@@ -2,7 +2,7 @@
 import { CONTACT_FORM_URL, OPERATOR_HANDLE, OPERATOR_NAME } from '../common/siteInfo';
 import { BulletList, InfoPageLayout, Section, TextLink } from './InfoPageLayout';
 
-const PRIVACY_POLICY_UPDATED = '2026年11月29日';
+const PRIVACY_POLICY_UPDATED = '2026年12月2日';
 
 export function PrivacyPolicyPage() {
     return (
@@ -45,11 +45,17 @@ export function PrivacyPolicyPage() {
                         <TextLink href="https://foundation.wikimedia.org/wiki/Policy:Privacy_policy/ja">プライバシーポリシー</TextLink>）
                     </li>
                     <li>
+                        <span className="font-semibold">Cloudflare Turnstile</span>（Cloudflare, Inc.）：お問い合わせページでのボット対策。IPアドレスやブラウザの情報などが送信されます（{' '}
+                        <TextLink href="https://www.cloudflare.com/privacypolicy/">プライバシーポリシー</TextLink>）
+                    </li>
+                    <li>
                         <span className="font-semibold">地図タイルの配信元</span>：OpenStreetMap Japan、国土地理院、OpenTopoMap、Thunderforest、Esri、OpenSeaMap、OpenRailwayMap など。表示する地図の範囲が送信されます
                     </li>
                 </BulletList>
             </Section>
             <Section title="個人情報の取り扱い">
+                <p>お問い合わせページでは、種別・本文・メールアドレス（任意）・対象ページのURL（任意）を取得します。不正な送信を防ぐため、IPアドレスも利用します。</p>
+                <p>送信された内容は、Cloudflareのサービスを通じて運営者のメールアドレス（Gmail）に届き、対応に必要な期間保管します。</p>
                 <p>お問い合わせ時に送信された情報は、内容の確認と回答のためにのみ利用します。法令に基づく場合を除き、ご本人の同意なく第三者へ提供しません。</p>
             </Section>
             <Section title="運営者・お問い合わせ">
