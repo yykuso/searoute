@@ -12,6 +12,8 @@ import { PAGE_TITLE_CLASS, SECTION_HEADING_CLASS } from '../common/headingStyles
 import { SiteFooter } from '../common/SiteFooter';
 import { Breadcrumbs } from '../common/Breadcrumbs';
 import { SiteHeader } from '../common/SiteHeader';
+import { buildPortPagePath } from '../../domain/portPage';
+import type { PortPlace } from '../../domain/portPage';
 
 const VEHICLE_ICONS: Record<string, string> = {
     自動車: 'fas fa-car',
@@ -35,7 +37,7 @@ function toAbsoluteMapPath(record: RoutePageRecord): string {
     return `/${buildRouteMapPath(record.routeId, ROUTE_PAGE_LAYERS[record.layer].sourceId).replace(/^\.\//, '')}`;
 }
 
-function InfoRows({ record }: { record: RoutePageRecord }) {
+function InfoRows({ record, portPlaces }: { record: RoutePageRecord; portPlaces: PortPlace[] }) {
     const vehicles = getVehicleLabels(record);
     const rows: Array<{ label: string; value: ReactNode }> = [];
     if (record.businessName) rows.push({ label: '事業者', value: record.businessName });
@@ -49,6 +51,18 @@ function InfoRows({ record }: { record: RoutePageRecord }) {
                             {index > 0 && <span>⇄</span>}
                             <span className="rounded-md border border-(--rl-sea-deep) bg-white px-2.5 py-0.5">{port.name}</span>
                         </span>
+                    ))}
+                </span>
+            ),
+        });
+    }
+    if (portPlaces.length > 0) {
+        rows.push({
+            label: '港のページ',
+            value: (
+                <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {portPlaces.map((place) => (
+                        <a key={place.placeId} href={buildPortPagePath(place.placeId)} className="text-(--rl-sea-ink) underline">{place.name}の航路・乗り場</a>
                     ))}
                 </span>
             ),
@@ -104,7 +118,7 @@ function WikipediaLinks({ record }: { record: RoutePageRecord }) {
     );
 }
 
-export function RouteDetailPage({ record, related }: { record: RoutePageRecord; related: RoutePageRecord[] }) {
+export function RouteDetailPage({ record, related, portPlaces = [] }: { record: RoutePageRecord; related: RoutePageRecord[]; portPlaces?: PortPlace[] }) {
     const layer = ROUTE_PAGE_LAYERS[record.layer];
     const routeName = record.routeName || record.routeId;
     const noteLabel = getRouteInfoFromNote(record.note);
@@ -166,7 +180,7 @@ export function RouteDetailPage({ record, related }: { record: RoutePageRecord; 
                 </div>
 
                 <h2 className={SECTION_HEADING_CLASS}>航路の情報</h2>
-                <InfoRows record={record} />
+                <InfoRows record={record} portPlaces={portPlaces} />
 
                 <WikipediaLinks record={record} />
 

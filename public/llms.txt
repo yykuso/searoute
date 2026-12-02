@@ -8,6 +8,7 @@
 
 - [航路マップ](https://searoute.info/): 日本全国の航路をインタラクティブな地図で探索できます。
 - [航路一覧](https://searoute.info/routeList): 掲載されている国内航路、国際航路、韓国国内航路を一覧表示し、キーワードで検索できます。
+- [港一覧](https://searoute.info/port/): 全国の主な港・島ごとに、発着する航路と行ける場所、乗り場の位置を確認できます。港ページ（例: https://searoute.info/port/hakodate-hokkaido/）も同じ構成です。
 - 航路詳細（例: https://searoute.info/route/10101/）: 航路ごとの事業者・発着港・運航頻度・船名・公式サイト・地図
 - [全航路一覧（テキスト）](https://searoute.info/llms-full.txt): 掲載している全航路の事業者・航路名・詳細ページへのリンク・公式サイトの一覧です。
 - [サイト情報](https://searoute.info/about): サイトの目的、できること、運営者、お問い合わせ先です。
