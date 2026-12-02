@@ -5,6 +5,8 @@
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
   "preview_urls": false,
+  // 起動ログには送信者の IP などが含まれ得るので保存しない
+  "observability": { "enabled": false },
   "routes": [{ "pattern": "searoute.info/api/contact", "zone_name": "searoute.info" }],
   "vars": {
     "ALLOWED_ORIGIN": "https://searoute.info",
