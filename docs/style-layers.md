@@ -1,6 +1,6 @@
-# スタイルレイヤー仕様 (osm-custom.json)
+# スタイルレイヤー仕様 (searoute.json)
 
-対象ファイル: `public/style/osm-custom.json`（ベースマップ「OSM Custom」）
+対象ファイル: `public/style/searoute.json`（ベースマップ「OSM Custom」）
 
 ソース: `https://tiles.openfreemap.org/planet`（OpenFreeMap、OpenMapTiles スキーマ）。ラベルは `name:ja` を優先し、なければ `name`
 
