@@ -82,8 +82,7 @@ export function renderRouteListPage(routeTables: RouteTableState[] = []): string
 
 export { assertRouteListHasDetailPages, buildLlmsFullText, normalizePortPages, normalizeRoutePages };
 
-/** noindex のページは sitemap.xml に載せない */
-export type PrerenderedPage = { app: string; head?: string; bodyEnd?: string; noindex?: boolean };
+export type PrerenderedPage = { app: string; head?: string; bodyEnd?: string };
 
 /** 地図以外のページの body 末尾に置く Cookie バナー（React ではハイドレーションしない） */
 function renderStaticCookieBanner(): string {
@@ -109,7 +108,7 @@ export function renderPages(buildNumber: string, routeTables: RouteTableState[] 
         'privacy.html': { app: renderToString(<PrivacyPolicyPage />), bodyEnd: withCookieBanner() },
         'about.html': { app: renderToString(<AboutPage />), bodyEnd: withCookieBanner() },
         'data.html': { app: renderToString(<DataPage buildNumber={buildNumber} />), bodyEnd: withCookieBanner() },
-        'contact.html': { app: renderToString(<ContactPage />), bodyEnd: withCookieBanner(), noindex: true },
+        'contact.html': { app: renderToString(<ContactPage />), bodyEnd: withCookieBanner() },
         'terms.html': { app: renderToString(<TermsPage />), bodyEnd: withCookieBanner() },
     };
 }

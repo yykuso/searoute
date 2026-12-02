@@ -8,7 +8,6 @@ import {
     assertRouteListHasDetailPages, loadPrerenderRoutePages, loadPrerenderRouteTables, renderPages, renderRouteDetailPages,
 } from '../../src/entrypoints/prerender';
 import { ROUTE_LIST_TABLE_CONFIGS } from '../../src/entrypoints/routeListServices';
-import { CONTACT_FORM_URL } from '../../src/presentation/common/siteInfo';
 
 // 旧版（develop ブランチの Vanilla JS 版）の HTML。body の静的マークアップをプリレンダリング結果と比較する
 const fixtureDir = fileURLToPath(new URL('../fixtures/legacy/', import.meta.url));
@@ -106,6 +105,12 @@ describe('プリレンダリング結果は旧版の静的 body と同等', () =
         const legacyDocument = normalizeLegacyLinks(legacyBody('routeList.html'));
         // 検索・リセットボタンは入力即時の絞り込みに変えて廃止したので、旧版から取り除いて比較する
         legacyDocument.querySelectorAll('#searchbutton, #resetbutton').forEach((button) => button.remove());
+        // お問い合わせは Google フォーム（新しいタブ）からサイト内の /contact に変えた
+        const legacyForm = legacyDocument.querySelector('a[href^="https://forms.gle/"]');
+        legacyForm?.setAttribute('href', '/contact');
+        legacyForm?.removeAttribute('target');
+        legacyForm?.removeAttribute('rel');
+        if (legacyForm) legacyForm.textContent = 'お問い合わせフォーム';
         const legacy = collect(legacyDocument);
         const seoDocument = prerendered('routeList.html');
         // h1 の文言と導入文（.route-list-intro）は SEO 改善で意図的に変えたので、旧版の形に戻して比較する
@@ -232,9 +237,20 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
         expect([...document.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual(headings);
         expect(document.querySelector('h3')).toBeNull();
         expect([...document.querySelectorAll('footer a')].map((link) => link.getAttribute('href'))).toEqual([
-            '/about', '/data', '/terms', '/privacy', CONTACT_FORM_URL,
+            '/about', '/data', '/terms', '/privacy', '/contact',
         ]);
         expect(document.querySelector('footer')?.textContent).toContain('おでかけ航路マップ © ゎぃゎぃ（@yy_kuso）');
+    });
+
+    it('どのページにも Google フォームへのリンクが無く、お問い合わせは同じタブで開く', () => {
+        for (const [fileName, page] of Object.entries(renderPages(BUILD_NUMBER))) {
+            expect(page.app, fileName).not.toContain('forms.gle');
+        }
+        for (const fileName of ['routeList.html', 'about.html', 'data.html', 'terms.html', 'privacy.html']) {
+            const links = [...prerendered(fileName).querySelectorAll('a[href="/contact"]')];
+            expect(links.length, fileName).toBeGreaterThan(1);
+            expect(links.some((link) => link.hasAttribute('target')), fileName).toBe(false);
+        }
     });
 
     it('about.html はヘッダーの現在地になり、data.html はビルド番号を持つ', () => {

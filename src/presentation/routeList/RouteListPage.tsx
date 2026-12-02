@@ -256,7 +256,7 @@ export function RouteListPage({ viewModel }: {
                 <div className="feedback-callout mb-4 w-fit max-w-full border-l-4 border-(--rl-sea-deep) bg-(--rl-sea-tint) px-3 py-2">
                     <p className="leading-relaxed">
                         データの追加・修正依頼や機能要望は{' '}
-                        <a href={CONTACT_FORM_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-(--rl-sea-ink) hover:underline">専用フォーム</a>{' '}
+                        <a href={CONTACT_FORM_URL} className="font-bold text-(--rl-sea-ink) hover:underline">お問い合わせフォーム</a>{' '}
                         から送れます。
                     </p>
                 </div>

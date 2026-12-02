@@ -125,8 +125,7 @@ function prerenderPages(): Plugin {
                 await rm(portTemplatePath);
 
                 // sitemap.xml（lastmod は航路詳細の情報確認日だけ。公開は本番のみで、それ以外は .cloudflare/build.sh が消す）
-                const indexedPages = Object.keys(pages).filter((fileName) => !pages[fileName].noindex);
-                await writeFile(resolve(outDir, 'sitemap.xml'), buildSitemapXml(indexedPages, routePages, SITE_URL, portPages.map(({ path }) => path)));
+                await writeFile(resolve(outDir, 'sitemap.xml'), buildSitemapXml(Object.keys(pages), routePages, SITE_URL, portPages.map(({ path }) => path)));
                 if (routeTables.length > 0) {
                     await writeFile(resolve(outDir, 'llms-full.txt'), buildLlmsFullText(routeTables, SITE_URL, new Date().toISOString(), routePages));
                 }

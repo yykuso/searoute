@@ -13,6 +13,7 @@
 - [サイト情報](https://searoute.info/about): サイトの目的、できること、運営者、お問い合わせ先です。
 - [データ・ライセンス](https://searoute.info/data): 掲載範囲と、航路・港データの利用条件（CC BY 4.0）、その他のライセンスです。
 - [利用規約](https://searoute.info/terms): 利用条件と免責事項です。
+- [お問い合わせ](https://searoute.info/contact): 航路データの追加・修正依頼、機能のご要望、その他のお問い合わせを送れます。
 - [プライバシーポリシー](https://searoute.info/privacy): Cookie・アクセス解析・個人情報の取り扱いです。
 
 ## 詳細情報

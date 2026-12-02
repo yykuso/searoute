@@ -2,4 +2,4 @@
 export const OPERATOR_NAME = 'ゎぃゎぃ';
 export const OPERATOR_HANDLE = '@yy_kuso';
 export const OPERATOR_TWITTER_URL = 'https://x.com/yy_kuso';
-export const CONTACT_FORM_URL = 'https://forms.gle/xXyqvDkZKNwEXPv27';
+export const CONTACT_FORM_URL = '/contact';
