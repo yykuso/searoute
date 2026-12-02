@@ -212,7 +212,7 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
     it('地図以外のページの body 末尾に、/privacy へリンクする Cookie バナーを置く（地図ページは React のバナーなので付けない）', () => {
         const pages = renderPages(BUILD_NUMBER);
         expect(pages['index.html'].bodyEnd).toBeUndefined();
-        for (const fileName of ['routeList.html', 'privacy.html', 'about.html', 'data.html', 'terms.html']) {
+        for (const fileName of ['routeList.html', 'privacy.html', 'about.html', 'data.html', 'terms.html', 'contact.html']) {
             const banner = bannerOf(pages[fileName].bodyEnd);
             expect(banner?.textContent, fileName).toContain('このバナーを閉じると、Cookieの利用に同意いただいたものとみなします。');
             expect(banner?.querySelector('a')?.getAttribute('href'), fileName).toBe('/privacy');
@@ -224,6 +224,7 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
         ['about.html', 'サイト情報', ['このサイトについて', 'できること', 'お問い合わせ', '運営者', '関連ページ']],
         ['data.html', 'データ・ライセンス', ['掲載している航路', 'データの作り方', '航路・港データの利用', '背景地図', '画像', 'アイコン', 'ソースコード', 'データの修正依頼']],
         ['terms.html', '利用規約', ['適用', '掲載情報について', '禁止事項', '著作権とデータの利用', '外部リンク・外部サービス', '免責事項', 'サービスの変更・終了', '規約の変更', '準拠法', 'お問い合わせ']],
+        ['contact.html', 'お問い合わせ', []],
         ['privacy.html', 'プライバシーポリシー', ['Cookieの利用について', 'Googleアナリティクス', '外部サービスへの情報送信', '個人情報の取り扱い', '運営者・お問い合わせ', '改定']],
     ])('%s: h1 → h2 の見出しと、案内ページへリンクするフッターを持つ', (fileName, title, headings) => {
         const document = prerendered(fileName);
@@ -249,6 +250,7 @@ describe('パンくずリスト', () => {
         ['about.html', 'サイト情報'],
         ['data.html', 'データ・ライセンス'],
         ['terms.html', '利用規約'],
+        ['contact.html', 'お問い合わせ'],
     ])('%s: トップへのリンクと現在のページ名を持つ（地図画面には付けない）', (fileName, current) => {
         const document = prerendered(fileName);
         const nav = document.querySelector('nav[aria-label="パンくずリスト"]');
