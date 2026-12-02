@@ -17,6 +17,9 @@
 
 - マップ画面: index.html
 - 航路一覧画面: routeList.html
+- サイト情報ページ: about.html
+- データ・ライセンスページ: data.html
+- 利用規約ページ: terms.html
 - プライバシーポリシーページ: privacy.html
 - PWA 関連: public/manifest.json, public/service-worker.js
 - データ表示ロジック: src 配下の React + TypeScript モジュール群
@@ -55,7 +58,7 @@
 - src/presentation/map/DetailDrawer.tsx / detailDrawerController.ts / DrawerBody.tsx
 - src/presentation/map/HamburgerMenu.tsx / LayerControl.tsx / RouteFilterControl.tsx
 - src/presentation/map/ContextMenu.tsx / mapPointerInteractions.ts / touchPanelToggle.ts
-- src/presentation/common/（InfoWindow / PrivacyPolicyWindow / CookieBanner / toast / loadingIndicator）
+- src/presentation/common/（SiteHeader / SiteFooter / CookieBanner / toast / loadingIndicator）
 - src/adapters/map/mapFactory.ts / controlContainer.ts / geoJsonLayerAdapter.ts / pmtilesLayerAdapter.ts / layerManager.ts
 - src/config/layerConfig.ts
 
@@ -112,24 +115,24 @@
 - 埋め込み地図（初回描画後に遅延読み込み。MapLibre と既存の pmtiles を routeId で絞って描画し、範囲は bbox（無ければ寄港地）に合わせる）
 - 地図ページ・一覧ページへのリンク
 
-### 4.4 プライバシーポリシーページ
+### 4.4 サイトの案内ページ
 
-`/privacy` の静的ページ。本文は地図画面のプライバシーポリシーモーダルと共用する（src/presentation/common/PrivacyPolicyContent.tsx）。
+サイト情報（`/about`）・データ・ライセンス（`/data`）・利用規約（`/terms`）・プライバシーポリシー（`/privacy`）の静的ページ。レイアウトは共通（src/presentation/infoPages/InfoPageLayout.tsx）。
 
 対象ファイル。
 
-- privacy.html
-- src/entrypoints/main-privacy.tsx
-- src/presentation/privacy/PrivacyPolicyPage.tsx
+- about.html / data.html / terms.html / privacy.html
+- src/entrypoints/main-about.tsx / main-data.tsx / main-terms.tsx / main-privacy.tsx
+- src/presentation/infoPages/
 
 ### 4.5 地図以外のページの Cookie 同意とアクセス解析
 
-航路一覧・航路詳細・プライバシーポリシーページも、地図画面と同じ Cookie 同意（`cookieConsent` Cookie）でアクセス解析を読み込む。
+地図以外のページも、地図画面と同じ Cookie 同意（`cookieConsent` Cookie）でアクセス解析を読み込む。
 
 - 同意済みなら Google アナリティクスを遅延読み込みする。未同意なら読み込まず、Cookie バナーを閉じた時点で同意を保存して読み込む（src/entrypoints/staticPageAnalytics.ts）
 - バナー（src/presentation/common/StaticCookieBanner.tsx）はビルド時に body 末尾へ置き、React ではハイドレーションしない。プライバシーポリシーへのリンクは `/privacy`
 - 表示判定は head のインライン CSS・スクリプトで HTML 解析中に決める（vite.config.ts が `searoute:cookie-banner-head` を置き換える）
-- 航路一覧・航路詳細ページのフッターに `/privacy` へのリンクを置く
+- 地図以外のページの共通フッター（SiteFooter）に、サイトの案内ページとお問い合わせへのリンクを置く
 
 ## 5. データモデル
 
@@ -274,7 +277,7 @@ flowchart TD
 | presentation/map | HamburgerMenu.tsx / LayerControl.tsx / RouteFilterControl.tsx | 地図コントロールの UI |
 | presentation/map | touchPanelToggle.ts | コントロールパネルのホバー・タッチ開閉 |
 | presentation/map | ContextMenu.tsx / mapPointerInteractions.ts | 右クリックメニュー・長押し |
-| presentation/common | InfoWindow.tsx / PrivacyPolicyWindow.tsx / modalController.ts / ModalContext.tsx | モーダルの表示・フォーカス管理 |
+| presentation/infoPages | InfoPageLayout.tsx / AboutPage.tsx / DataPage.tsx / TermsPage.tsx / PrivacyPolicyPage.tsx | サイトの案内ページ |
 | presentation/common | CookieBanner.tsx / toast.tsx / loadingIndicator.tsx / outsideClickHandler.ts | 共通 UI 部品 |
 | presentation/common | Icon.tsx | Font Awesome アイコンのインライン SVG 描画（使用するアイコンを `ICONS` に登録する） |
 | presentation/routeList | RouteListPage.tsx | 一覧テーブル・検索・ハイライト |
