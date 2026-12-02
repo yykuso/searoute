@@ -2,7 +2,7 @@
 
 ## 1. Project Context
 - This repository is a React 19 + TypeScript (strict) web app built with Vite for ferry route exploration in Japan, organized as a clean architecture.
-- Keep deployment constraints in mind: static hosting (Cloudflare Pages via `.cloudflare/build.sh`, which publishes the Vite build as `deploy/`), PWA support, and browser-first runtime.
+- Keep deployment constraints in mind: static hosting (Cloudflare Pages via `.cloudflare/build.sh`, which publishes the Vite build as `deploy/`), a small Cloudflare Worker for the contact form (`workers/contact/`), PWA support, and browser-first runtime.
 - Prioritize behavior stability for existing user flows (map view, route list, route filters, share URL restore).
 
 ## 2. Architecture Rules
@@ -11,17 +11,17 @@
   - `src/config`: static layer/style configuration (pure data)
   - `src/application`: use cases, ViewModels and port interfaces (no DOM / MapLibre / React)
   - `src/adapters`: port implementations for external systems (MapLibre, PMTiles, cookie, HTTP, geocoding, analytics)
-  - `src/presentation`: React components and hooks (`common/`, `map/`, `routeList/`). Must not import adapters; receive services via React Context.
+  - `src/presentation`: React components and hooks (`common/`, `map/`, `routeList/`, `routeDetail/`, `port/`, `infoPages/`). Must not import adapters; receive services via React Context.
   - `src/entrypoints`: composition root only. `main-map.tsx` / `main-routeList.tsx` load CSS, analytics and the service worker (map page only), then dynamically import `mapApp.tsx` / `routeListApp.tsx` after the first contentful paint (`afterFirstPaint.ts`). Those build dependencies and mount via `mountApp.tsx` (`hydrateRoot` on prerendered HTML, `createRoot` on the dev server). `prerender.tsx` renders pages at build time.
   - `src/styles`: Tailwind input and `icons.css` (inlined into each HTML head at build time).
   - Dependencies point inward only; `npm run lint` enforces this with eslint-plugin-boundaries.
 - Do not move browser APIs (`document`, `window`, DOM, MapLibre instances) into domain or application modules.
 - Keep ViewModel logic framework-agnostic and testable without DOM; React subscribes via `useViewModelState` (useSyncExternalStore).
 - Services needed by the map page UI are declared as `MapPageServices` in `src/presentation/map/mapPageServices.tsx` and implemented in `src/entrypoints/mapServices.ts`.
-- MapLibre controls are added as empty `ContainerControl`s (adapters) and their content is rendered by React portals. Keep control order: hamburger (before `load`), then layers, then route filter (after `load`).
+- MapLibre controls are added as empty `ContainerControl`s (adapters) and their content is rendered by React portals. Keep control order: layers, then route filter.
 - Do not import `maplibre-gl` from presentation; use the `MapHandle` abstraction. MapLibre is loaded by a dynamic import of `adapters/map/mapFactory` when the map is created; keep it out of the entry chunks.
 - Pages are prerendered at build time (SSG) and hydrated. Components must not read `window`, `document` or cookies during render; do it in effects.
-- Icons are inline SVGs from Font Awesome Free 7.3.1 (`src/presentation/common/Icon.tsx`). Register any new icon in `ICONS`; unregistered icons render as an empty `<i>` with a console warning.
+- Icons are inline SVGs from Font Awesome Free (`src/presentation/common/Icon.tsx`). Register any new icon in `ICONS`; unregistered icons render as an empty `<i>` with a console warning.
 
 ## 3. Coding Guidelines
 - Use small, focused functions and keep side effects localized.
@@ -58,6 +58,8 @@
 
 ## 8. Priority References
 - `README.md`
+- `docs/README.md` (document index)
+- `docs/architecture.md`
 - `docs/searoute-spec.md`
 
 If guidance conflicts, follow explicit user instructions first, then repository docs, then this file.
