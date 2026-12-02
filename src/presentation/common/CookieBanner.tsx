@@ -7,7 +7,6 @@
  * React は閉じた後の非表示だけを管理する。
  */
 import { useState } from 'react';
-import { useModalController } from './ModalContext';
 import { COOKIE_BANNER_ATTRIBUTE } from './cookieBannerBinding';
 
 export interface CookieConsentPort {
@@ -19,7 +18,6 @@ export interface CookieConsentPort {
 export { COOKIE_BANNER_ATTRIBUTE };
 
 export function CookieBanner({ consent }: { consent: CookieConsentPort }) {
-    const modals = useModalController();
     const [closed, setClosed] = useState(false);
 
     const close = () => {
@@ -33,7 +31,7 @@ export function CookieBanner({ consent }: { consent: CookieConsentPort }) {
             <div className="cookie-banner__body">
                 <p className="cookie-banner__text">
                     当サイトは、表示設定の保存とアクセス解析のためにCookieを使用しています。このバナーを閉じると、Cookieの利用に同意いただいたものとみなします。Cookieはブラウザの設定で無効にできます。
-                    詳しくは<button type="button" id="privacy-policy-open-btn" className="cookie-banner__link-btn" onClick={(event) => modals.open('privacy', { trigger: event.currentTarget, focusCloseButton: true })}>プライバシーポリシー</button>をご確認ください。
+                    詳しくは<a href="/privacy" className="cookie-banner__link">プライバシーポリシー</a>をご確認ください。
                 </p>
                 <button id="cookie-close-btn" className="cookie-banner__close" aria-label="閉じる" onClick={close}>&times;</button>
             </div>

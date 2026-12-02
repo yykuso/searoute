@@ -232,10 +232,14 @@ const STATIC_PRERENDERED_PATHS: Record<string, string> = {
     '/privacy.html': 'privacy.html',
     '/about': 'about.html',
     '/about.html': 'about.html',
+    '/data': 'data.html',
+    '/data.html': 'data.html',
+    '/terms': 'terms.html',
+    '/terms.html': 'terms.html',
 };
 
 /**
- * 開発サーバー専用: 航路詳細ページ（/route/<routeId>/）・プライバシーポリシー・サイト情報を開いたときに、ビルド時と同じ HTML をその場で描画して返す
+ * 開発サーバー専用: 航路詳細ページ（/route/<routeId>/）・サイトの案内ページ（サイト情報など）を開いたときに、ビルド時と同じ HTML をその場で描画して返す
  * 本番では route/<routeId>/index.html をビルド時に書き出すため（prerenderPages）、開発サーバーには実体のファイルが無い。
  * 航路データ（routePages.json）は Node から配信元を直接読む（CORS はブラウザだけの制約）。一度読んだら開発サーバーを止めるまで使い回す。
  */
@@ -421,6 +425,8 @@ export default defineConfig({
                 routeList: resolve(PAGES_ROOT, 'routeList.html'),
                 privacy: resolve(PAGES_ROOT, 'privacy.html'),
                 about: resolve(PAGES_ROOT, 'about.html'),
+                data: resolve(PAGES_ROOT, 'data.html'),
+                terms: resolve(PAGES_ROOT, 'terms.html'),
                 // 航路詳細ページの雛形（プリレンダリングで route/<routeId>/index.html に展開し、dist からは消す）
                 routeDetail: resolve(PAGES_ROOT, ROUTE_DETAIL_TEMPLATE),
                 // 港一覧・港ページの雛形（同じく port/ 配下に展開して消す）

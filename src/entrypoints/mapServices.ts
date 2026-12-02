@@ -48,8 +48,7 @@ type MapFactoryModule = typeof import('../adapters/map/mapFactory');
 
 export function createMapServices({
     buildNumber,
-    initialHash = location.hash,
-}: { buildNumber: string; initialHash?: string }): MapPageServices {
+}: { buildNumber: string }): MapPageServices {
     const settings = getCookieSettingsRepository();
     // ピン操作は地図生成後（MapLibre 読み込み後）にのみ呼ばれる
     let markerImpl: MarkerPort | null = null;
@@ -113,7 +112,6 @@ export function createMapServices({
         consent: createCookieConsent(),
         loading,
         buildNumber,
-        initialHash,
         async createMap(container, { onLayerEnabled }): Promise<MapHandle> {
             const { addGeocoderControlWhenIdle, createMarkerAdapter, createSearouteMap }: MapFactoryModule = await import('../adapters/map/mapFactory');
             markerImpl = createMarkerAdapter();

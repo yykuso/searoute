@@ -10,6 +10,7 @@ import { createRouteSearchPattern, matchesRouteSearchText } from '../../domain/r
 import { buildRouteDetailPath } from '../../domain/routePage';
 import type { RouteColumn, RouteRow } from '../../domain/route';
 import { useViewModelState } from '../hooks/useViewModelState';
+import { HEADING_BAND_CLASS, PAGE_TITLE_CLASS } from '../common/headingStyles';
 import { SiteFooter } from '../common/SiteFooter';
 import { Breadcrumbs } from '../common/Breadcrumbs';
 import { SiteHeader } from '../common/SiteHeader';
@@ -196,7 +197,7 @@ export function RouteListPage({ viewModel }: {
             <SiteHeader rootHref="./" current="routeList" />
             <div className="mx-auto max-w-300 px-3 pb-8">
                 <div className="pt-3"><Breadcrumbs trail={[]} current="航路一覧" /></div>
-                <h1 className="mt-0 mb-2 text-xl font-bold sm:text-2xl">フェリー・旅客船 航路一覧</h1>
+                <h1 className={PAGE_TITLE_CLASS}>フェリー・旅客船 航路一覧</h1>
                 <p className="route-list-intro mb-3 max-w-3xl leading-relaxed text-slate-600">
                     {ROUTE_LIST_INTRO}
                     {routeCountText(state.tables)}
@@ -261,7 +262,7 @@ export function RouteListPage({ viewModel }: {
                 </div>
                 {TABLES.map(({ title, anchorId, tableClassName, infoClassName }) => (
                     <Fragment key={tableClassName}>
-                        <h2 id={anchorId} className="sticky top-[calc(var(--rl-header-h)+var(--rl-search-h))] z-10 flex h-(--rl-h2-h) scroll-mt-[calc(var(--rl-header-h)+var(--rl-search-h))] items-center bg-white text-lg font-bold">{title}</h2>
+                        <h2 id={anchorId} className={`sticky top-[calc(var(--rl-header-h)+var(--rl-search-h))] z-10 flex h-(--rl-h2-h) scroll-mt-[calc(var(--rl-header-h)+var(--rl-search-h))] items-center ${HEADING_BAND_CLASS}`}>{title}</h2>
                         <RouteTable
                             tableClassName={tableClassName}
                             infoClassName={infoClassName}

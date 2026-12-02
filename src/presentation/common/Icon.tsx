@@ -22,23 +22,20 @@ import {
     faCircleInfo,
     faClock,
     faFilter,
-    faGift,
     faLayerGroup,
     faLink,
     faLocationDot,
-    faLock,
     faMap,
     faMapLocationDot,
     faMapPin,
     faMotorcycle,
-    faPenToSquare,
     faRotate,
     faRoute,
     faShareNodes,
     faShip,
     faXmark,
 } from '@fortawesome/free-solid-svg-icons';
-import { faGithub, faTwitter, faWikipediaW } from '@fortawesome/free-brands-svg-icons';
+import { faWikipediaW } from '@fortawesome/free-brands-svg-icons';
 import type { IconDefinition } from '@fortawesome/free-solid-svg-icons';
 
 /** 使用するアイコンのみ（キーは旧版（Font Awesome 6.4.0 の Web フォント）のクラス名。旧名の別名も含む） */
@@ -55,23 +52,18 @@ const ICONS: Record<string, IconDefinition> = {
     'fa-clock': faClock,
     'fa-info-circle': faCircleInfo,
     'fa-filter': faFilter,
-    'fa-gift': faGift,
-    'fa-github': faGithub,
     'fa-layer-group': faLayerGroup,
     'fa-link': faLink,
     'fa-location-dot': faLocationDot,
-    'fa-lock': faLock,
     'fa-map': faMap,
     'fa-map-location-dot': faMapLocationDot,
     'fa-map-marked-alt': faMapLocationDot,
     'fa-map-pin': faMapPin,
     'fa-motorcycle': faMotorcycle,
-    'fa-pen-to-square': faPenToSquare,
     'fa-rotate': faRotate,
     'fa-route': faRoute,
     'fa-share-nodes': faShareNodes,
     'fa-ship': faShip,
-    'fa-twitter': faTwitter,
     'fa-wikipedia-w': faWikipediaW,
     'fa-xmark': faXmark,
 };

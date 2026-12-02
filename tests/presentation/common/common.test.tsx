@@ -3,10 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CookieBanner } from '../../../src/presentation/common/CookieBanner';
 import { createLoadingIndicator, LoadingIndicator } from '../../../src/presentation/common/loadingIndicator';
-import { ModalProvider } from '../../../src/presentation/common/ModalContext';
-import { createModalController } from '../../../src/presentation/common/modalController';
 import { setupOutsideClickListener } from '../../../src/presentation/common/outsideClickHandler';
-import { PrivacyPolicyWindow } from '../../../src/presentation/common/PrivacyPolicyWindow';
 import { showToast, ToastHost } from '../../../src/presentation/common/toast';
 
 afterEach(() => {
@@ -35,12 +32,7 @@ describe('LoadingIndicator', () => {
 describe('CookieBanner', () => {
     function renderBanner(hasConsent: boolean) {
         const consent = { hasConsent: () => hasConsent, accept: vi.fn() };
-        render(
-            <ModalProvider controller={createModalController()}>
-                <CookieBanner consent={consent} />
-                <PrivacyPolicyWindow />
-            </ModalProvider>,
-        );
+        render(<CookieBanner consent={consent} />);
         return { consent, banner: document.getElementById('cookie-banner') as HTMLElement };
     }
 
@@ -54,14 +46,9 @@ describe('CookieBanner', () => {
         expect(document.documentElement.hasAttribute('data-cookie-banner')).toBe(false);
     });
 
-    it('プライバシーポリシーを開き、閉じるとトリガーへフォーカスを戻す', () => {
-        renderBanner(false);
-        const trigger = document.getElementById('privacy-policy-open-btn') as HTMLElement;
-        fireEvent.click(trigger);
-        expect(document.activeElement?.id).toBe('privacy-close-top-btn');
-        // jsdom では offsetParent が常に null のためフォーカス復元はブラウザ（E2E）で確認する
-        fireEvent.click(document.getElementById('privacy-close-top-btn') as HTMLElement);
-        expect(document.getElementById('privacy-policy-window')?.style.display).toBe('none');
+    it('プライバシーポリシーのページ（/privacy）へリンクする', () => {
+        const { banner } = renderBanner(false);
+        expect(banner.querySelector('a')?.getAttribute('href')).toBe('/privacy');
     });
 });
 

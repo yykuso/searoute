@@ -14,10 +14,6 @@ import type { RouteFilterViewModel } from '../../application/viewModels/routeFil
 import type { LayersConfig } from '../../config/layerConfig';
 import { CookieBanner } from '../common/CookieBanner';
 import { LoadingIndicator } from '../common/loadingIndicator';
-import { ModalProvider } from '../common/ModalContext';
-import { createModalController } from '../common/modalController';
-import type { ModalController } from '../common/modalController';
-import { PrivacyPolicyWindow } from '../common/PrivacyPolicyWindow';
 import { SiteHeader } from '../common/SiteHeader';
 import { ToastHost } from '../common/toast';
 import { ContextMenu } from './ContextMenu';
@@ -37,21 +33,13 @@ interface LoadedControls {
     routeFilterViewModel: RouteFilterViewModel;
 }
 
-export function MapPage({ modalController }: { modalController?: ModalController }) {
+export function MapPage() {
     const services = useMapServices();
-    const modals = useMemo(() => modalController ?? createModalController(), [modalController]);
     const mapRef = useRef<HTMLDivElement | null>(null);
     const layerSelection = useMemo(() => createLayerSelectionStore(), []);
     const [loadedControls, setLoadedControls] = useState<LoadedControls | null>(null);
     const [contextMenu, setContextMenu] = useState<ContextMenuRequest | null>(null);
     const closeContextMenu = useCallback(() => setContextMenu(null), []);
-
-    // #privacy で開いたときはプライバシーポリシーを表示する
-    useEffect(() => {
-        if (services.initialHash === '#privacy') {
-            modals.open('privacy', { focusCloseButton: true });
-        }
-    }, [services, modals]);
 
     useEffect(() => {
         const mapElement = mapRef.current;
@@ -104,7 +92,7 @@ export function MapPage({ modalController }: { modalController?: ModalController
     }, [services, layerSelection]);
 
     return (
-        <ModalProvider controller={modals}>
+        <>
             <LoadingIndicator store={services.loading} />
             <SiteHeader rootHref="./" current="map" variant="map" />
             <div id="map" ref={mapRef}></div>
@@ -115,8 +103,6 @@ export function MapPage({ modalController }: { modalController?: ModalController
             <ContextMenu request={contextMenu} onClose={closeContextMenu} />
 
             <CookieBanner consent={services.consent} />
-
-            <PrivacyPolicyWindow />
 
             {loadedControls ? (
                 <>
@@ -132,6 +118,6 @@ export function MapPage({ modalController }: { modalController?: ModalController
                 </>
             ) : null}
             <ToastHost />
-        </ModalProvider>
+        </>
     );
 }

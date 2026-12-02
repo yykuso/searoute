@@ -11,6 +11,8 @@ describe('SEO metadata', () => {
         ['routeList.html', 'https://searoute.info/routeList'],
         ['privacy.html', 'https://searoute.info/privacy'],
         ['about.html', 'https://searoute.info/about'],
+        ['data.html', 'https://searoute.info/data'],
+        ['terms.html', 'https://searoute.info/terms'],
     ])('%s はクエリなしの正規 URL を宣言する', (fileName, canonicalUrl) => {
         const html = readFileSync(`${projectRoot}pages/${fileName}`, 'utf8');
         const { document } = new JSDOM(html).window;
@@ -25,6 +27,8 @@ describe('パンくずの構造化データ', () => {
     it.each([
         ['privacy.html', 'プライバシーポリシー', 'https://searoute.info/privacy'],
         ['about.html', 'サイト情報', 'https://searoute.info/about'],
+        ['data.html', 'データ・ライセンス', 'https://searoute.info/data'],
+        ['terms.html', '利用規約', 'https://searoute.info/terms'],
     ])('%s はトップ → 自ページの BreadcrumbList を持つ', (fileName, name, url) => {
         const html = readFileSync(`${projectRoot}pages/${fileName}`, 'utf8');
         const { document } = new JSDOM(html).window;

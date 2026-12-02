@@ -65,10 +65,6 @@ test('マップUIのピンチ拡大と意図しないドラッグを抑止する
     await expect(page.locator('.maplibregl-ctrl-geocoder--collapsed')).toHaveCSS('touch-action', 'none');
     await expect(page.locator('.maplibregl-ctrl-attrib')).toHaveCSS('touch-action', 'none');
 
-    const privacyWindow = page.locator('#privacy-policy-window');
-    await expect(privacyWindow).toHaveCSS('touch-action', 'pan-y');
-    await expect(privacyWindow).toHaveCSS('overscroll-behavior-y', 'contain');
-
     const menuPanels = page.locator('.maplibregl-ctrl-layers-list, .maplibregl-ctrl-filter-list');
     await expect(menuPanels).toHaveCount(2);
     const menuPanelStyles = await menuPanels.evaluateAll((elements) => elements.map((element) => ({
@@ -88,55 +84,6 @@ test('マップUIのピンチ拡大と意図しないドラッグを抑止する
     await expect(searchSuggestions).toHaveCSS('touch-action', 'pan-y');
 });
 
-test('プライバシーポリシーを開き直すとスクロール位置が先頭へ戻る', async ({ page }) => {
-    await page.goto('/index.html');
-
-    // ボタンはプリレンダリング済みで先に見えるので、ハイドレーション（地図のコントロールが出る）を待ってから押す
-    await expect(page.locator('#layers-control')).toBeVisible({ timeout: 30_000 });
-    const openButton = page.locator('#privacy-policy-open-btn');
-    await openButton.click();
-    const privacyWindow = page.locator('#privacy-policy-window');
-    await expect(privacyWindow).toBeVisible();
-    await privacyWindow.evaluate((modal) => modal.scrollTo(0, 100));
-    await page.locator('#privacy-close-top-btn').click();
-
-    await openButton.click();
-    await expect.poll(() => privacyWindow.evaluate((modal) => modal.scrollTop)).toBe(0);
-});
-
-test('プライバシーポリシーをURLから開きEscapeで閉じられる', async ({ page }) => {
-    await page.goto('/index.html#privacy');
-
-    const privacyDialog = page.getByRole('dialog', { name: 'プライバシーポリシー' });
-    await expect(privacyDialog).toBeVisible();
-    const closeButton = page.locator('#privacy-close-top-btn');
-    await expect(closeButton).toBeFocused();
-
-    const positionsBeforeScroll = await privacyDialog.evaluate((dialog) => {
-        const dialogRect = dialog.getBoundingClientRect();
-        const buttonRect = dialog.querySelector('.modal-close-btn').getBoundingClientRect();
-        return {
-            topOffset: buttonRect.top - dialogRect.top,
-            rightOffset: dialogRect.right - buttonRect.right,
-        };
-    });
-    expect(positionsBeforeScroll.topOffset).toBeCloseTo(9, 0);
-    expect(positionsBeforeScroll.rightOffset).toBeCloseTo(9, 0);
-    await privacyDialog.evaluate((element) => element.scrollTo(0, element.scrollHeight));
-    const positionsAfterScroll = await privacyDialog.evaluate((dialog) => {
-        const dialogRect = dialog.getBoundingClientRect();
-        const buttonRect = dialog.querySelector('.modal-close-btn').getBoundingClientRect();
-        return {
-            topOffset: buttonRect.top - dialogRect.top,
-            rightOffset: dialogRect.right - buttonRect.right,
-        };
-    });
-    expect(positionsAfterScroll).toEqual(positionsBeforeScroll);
-
-    await page.keyboard.press('Escape');
-    await expect(privacyDialog).toBeHidden();
-});
-
 test('地図画面の共通ヘッダーからサイト情報ページを開ける（ハンバーガーメニューは無い）', async ({ page }) => {
     await page.goto('/index.html');
 
@@ -154,35 +101,29 @@ test('地図画面の共通ヘッダーからサイト情報ページを開け�
     await expect(page.getByRole('heading', { level: 1, name: 'サイト情報' })).toBeVisible();
 });
 
-test('サイト情報ページにGitHubリポジトリとビルド番号を表示し、プライバシーポリシーへリンクする', async ({ page }) => {
+test('データ・ライセンスページに掲載基準・リポジトリ・ビルド番号を表示する', async ({ page }) => {
+    await page.goto('/data.html');
+
+    const main = page.locator('main');
+    await expect(main.getByText('当サイトでは、船による人の移動を目的とした定期航路を主な掲載対象としています。')).toBeVisible();
+    await expect(main.locator('ul').filter({ hasText: '発着地が同じ遊覧航路' }).getByRole('listitem')).toHaveCount(4);
+    await expect(main.locator('a[href="https://github.com/yykuso/searoute/"]')).toBeVisible();
+    await expect(main.locator('a[href="https://github.com/yykuso/searoute-pmtiles"]').first()).toBeVisible();
+    await expect(main.locator('#site-build-number')).toHaveText(/^(local|[0-9a-f]{7})$/);
+    await expect(main.locator('a[href="/style/LICENSE-maptiler-basic.md"]')).toHaveText('ライセンス全文');
+});
+
+test('サイト情報ページに運営者と関連ページへのリンクを表示する', async ({ page }) => {
     await page.goto('/about.html');
 
     const main = page.locator('main');
-    await expect(main.getByRole('heading', { level: 2 })).toHaveText(['開発者について']);
-    await expect(main.getByRole('heading', { level: 3 })).toHaveText([
-        '掲載データについて',
-        'GitHubリポジトリ',
-        '地図スタイル',
-        'プライバシーポリシー',
-        '運営者・お問い合わせ',
-        '免責事項',
-    ]);
-    await expect(main.getByText('当サイトでは、船による人の移動を目的とした定期航路を主な掲載対象としています。')).toBeVisible();
-    await expect(main.locator('ul').filter({ hasText: '発着地が同じ遊覧航路' }).getByRole('listitem')).toHaveText([
-        '発着地が同じ遊覧航路（途中の港で乗降できるものを除く）',
-        '不定期に運航される航路',
-        '旅客利用を目的としない業務用航路',
-        '長期間運休している航路（一部を除く）',
-    ]);
-    await expect(main.getByText('yy_kuso が個人で開発・運営しています。')).toBeVisible();
-    await expect(main.locator('a[href="https://x.com/yy_kuso"]')).toHaveText(/Twitter/);
+    await expect(main.getByText('が個人で開発・運営しています。')).toBeVisible();
+    await expect(main.locator('a[href="https://x.com/yy_kuso"]')).toBeVisible();
     await expect(main.locator('a[href="https://lnk.yy-kuso.com/"]')).toHaveText(/開発者のサイト/);
     await expect(main.locator('a[href="https://www.amazon.co.jp/hz/wishlist/ls/KF9GONGN9M1K"]')).toHaveText(/ほしいものリスト/);
-    await expect(main.locator('a[href="https://github.com/yykuso/searoute/"]')).toBeVisible();
-    await expect(main.locator('a[href="https://github.com/yykuso/searoute-pmtiles"]')).toBeVisible();
-    await expect(main.locator('#site-build-number')).toHaveText(/^(local|[0-9a-f]{7})$/);
-    await expect(main.locator('a[href="./style/LICENSE-maptiler-basic.md"]')).toHaveText('ライセンス全文');
-    await expect(main.getByRole('link', { name: 'プライバシーポリシーを読む' })).toHaveAttribute('href', '/privacy');
+    for (const href of ['/data', '/terms', '/privacy']) {
+        await expect(main.locator(`a[href="${href}"]`)).toBeVisible();
+    }
 });
 
 test('航路フィルタは選択中の項目だけを太字にする', async ({ page }) => {

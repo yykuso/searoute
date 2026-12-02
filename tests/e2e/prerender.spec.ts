@@ -25,16 +25,8 @@ test.describe('JavaScript 無効でもプリレンダリングした静的コン
         await expect(page.getByRole('heading', { level: 1, name: 'おでかけ航路マップ' })).toBeVisible();
         // head にはスタイルシートの noscript 代替もあるので、本文の警告だけを数える
         await expect(page.locator('body noscript')).toHaveCount(1);
-        // 旧版と同じく、モーダル・ドロワーは DOM にあり初期状態は非表示（サイト情報はモーダルではなく /about ページ）
+        // 旧版と同じく、ドロワーは DOM にあり初期状態は非表示（サイト情報・プライバシーポリシーは専用ページ）
         await expect(page.locator('#info-window')).toHaveCount(0);
-        await expect(page.locator('#privacy-policy-window h3')).toHaveText([
-            'Cookieの利用について',
-            'Googleアナリティクス',
-            '外部サービスへの情報送信',
-            '個人情報の取り扱い',
-            '運営者・お問い合わせ',
-            '改定',
-        ]);
         await expect(page.locator('#detail-drawer-title')).toHaveText('詳細情報');
         await expect(page.locator('#cookie-banner')).toContainText('このバナーを閉じると、Cookieの利用に同意いただいたものとみなします。');
     });
@@ -54,10 +46,10 @@ test('配信される HTML にプリレンダリング結果とビルド番号�
     const indexHtml = await (await request.get('/index.html')).text();
     // サイト名の h1 は共通ヘッダーの中（アイコンとリンクを含む）
     expect(indexHtml).toMatch(/<h1[^>]*>.*おでかけ航路マップ.*<\/h1>/);
-    // ビルド番号はサイト情報ページ（/about）に出す
-    const aboutHtml = await (await request.get('/about.html')).text();
-    expect(aboutHtml).toMatch(/<span id="site-build-number">(local|[0-9a-f]{7})<\/span>/);
-    expect(indexHtml).toContain('id="privacy-policy-window"');
+    // ビルド番号はデータ・ライセンスページ（/data）に出す
+    const dataHtml = await (await request.get('/data.html')).text();
+    expect(dataHtml).toMatch(/<span id="site-build-number">(local|[0-9a-f]{7})<\/span>/);
+    expect(indexHtml).not.toContain('id="privacy-policy-window"');
     const routeListHtml = await (await request.get('/routeList.html')).text();
     // h1 には Tailwind のクラスが付くので、属性を問わず見出しの文言で確かめる
     expect(routeListHtml).toMatch(/<h1[^>]*>フェリー・旅客船 航路一覧<\/h1>/);
@@ -82,10 +74,11 @@ test('ハイドレーションでエラー・警告が出ない（地図ペー�
     const errors = collectReactErrors(page);
     await page.goto('/index.html');
     await expect(page.locator('#layers-control')).toBeVisible({ timeout: 30_000 });
-    // ハイドレーション後に操作できる
-    await page.locator('#privacy-policy-open-btn').click();
-    await expect(page.getByRole('dialog', { name: 'プライバシーポリシー' })).toBeVisible();
     expect(errors).toEqual([]);
+    // Cookie バナーからプライバシーポリシーのページへ移れる
+    await page.locator('#cookie-banner').getByRole('link', { name: 'プライバシーポリシー' }).click();
+    await expect(page).toHaveURL(/\/privacy$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'プライバシーポリシー' })).toBeVisible();
 });
 
 test('ハイドレーションでエラー・警告が出ない（航路一覧ページ）', async ({ page }) => {

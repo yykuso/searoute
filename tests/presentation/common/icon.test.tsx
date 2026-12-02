@@ -18,10 +18,10 @@ describe('Icon', () => {
     });
 
     it('旧名の別名（fa-info-circle 等）とブランドアイコンを解決する', () => {
-        const { container } = render(<><Icon className="fas fa-info-circle fa-fw" /><Icon className="fa-brands fa-github" /></>);
-        const [info, github] = container.querySelectorAll('svg');
+        const { container } = render(<><Icon className="fas fa-info-circle fa-fw" /><Icon className="fa-brands fa-wikipedia-w" /></>);
+        const [info, wikipedia] = container.querySelectorAll('svg');
         expect(info.getAttribute('viewBox')).toBe('0 0 512 512');
-        expect(github.getAttribute('viewBox')).toBe('0 0 512 512');
+        expect(wikipedia.getAttribute('viewBox')).toBe('0 0 640 512');
     });
 
     it('未登録のアイコンは警告して空の <i> を描画する（画面は落とさない）', () => {
