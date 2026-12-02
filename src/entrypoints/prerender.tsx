@@ -15,8 +15,8 @@ import { loadRouteListTables } from '../application/useCases/loadRouteListTables
 import { ROUTE_DATA_BASE_URL } from '../config/routeData';
 import { getRelatedRoutes, normalizeRoutePages } from '../domain/routePage';
 import type { RoutePageRecord } from '../domain/routePage';
-import { buildPortPagePath, buildPortPageView, groupFeaturedPlaces, normalizePortPages } from '../domain/portPage';
-import type { PortPagesData } from '../domain/portPage';
+import { buildPortPagePath, buildPortPageView, getPortPagePlaces, groupFeaturedPlaces, normalizePortPages } from '../domain/portPage';
+import type { PortPagesData, PortPlace } from '../domain/portPage';
 import type { RouteTableState } from '../application/viewModels/routeListViewModel';
 import { createDrawerViewModel } from '../application/viewModels/drawerViewModel';
 import { createMapViewModel } from '../application/viewModels/mapViewModel';
@@ -122,17 +122,17 @@ export function loadPrerenderRouteTables(): Promise<RouteTableState[]> {
 }
 
 /** 航路詳細ページ（キーは route/<routeId>/index.html。同じ事業者の他航路を関連航路として渡す） */
-export function renderRouteDetailPages(records: RoutePageRecord[]): Array<{ fileName: string; page: PrerenderedPage }> {
+export function renderRouteDetailPages(records: RoutePageRecord[], places: PortPlace[] = []): Array<{ fileName: string; page: PrerenderedPage }> {
     return records.map((record) => ({
         fileName: `route/${encodeURIComponent(record.routeId)}/index.html`,
-        page: renderRouteDetailPage(record, records),
+        page: renderRouteDetailPage(record, records, places),
     }));
 }
 
 /** 航路詳細ページ 1 件（開発サーバーは開いたページだけをこれで描画する。vite.config.ts） */
-export function renderRouteDetailPage(record: RoutePageRecord, records: RoutePageRecord[]): PrerenderedPage {
+export function renderRouteDetailPage(record: RoutePageRecord, records: RoutePageRecord[], places: PortPlace[] = []): PrerenderedPage {
     return {
-        app: renderToString(<RouteDetailPage record={record} related={getRelatedRoutes(record, records)} />),
+        app: renderToString(<RouteDetailPage record={record} related={getRelatedRoutes(record, records)} portPlaces={getPortPagePlaces(record.routeId, places)} />),
         head: buildRouteDetailHead(record, SITE_URL),
         bodyEnd: withCookieBanner(),
     };

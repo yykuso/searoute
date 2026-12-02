@@ -82,6 +82,12 @@ function prerenderPages(): Plugin {
                     await writeFile(filePath, applyPrerenderedPage(html, page));
                 }
 
+                // 港ページのデータ（航路詳細ページから港ページへリンクするため、航路詳細より先に読む）
+                const portPagesFile = process.env.SEAROUTE_PORT_PAGES_FILE;
+                const portData = portPagesFile
+                    ? normalizePortPages(JSON.parse(await readFile(resolve(root, portPagesFile), 'utf8')))
+                    : process.env.SEAROUTE_SKIP_ROUTE_DATA === '1' ? normalizePortPages(null) : await loadPrerenderPortPages();
+
                 // 航路詳細ページ：dist/routeDetail.html を雛形に route/<routeId>/index.html を書き出し、雛形は消す
                 // SEAROUTE_ROUTE_PAGES_FILE（プロジェクトルートからの相対パス）があればそのファイル、SEAROUTE_SKIP_ROUTE_DATA=1 なら 0 件、
                 // それ以外は配信元から取得する。取得失敗・routeId 重複はビルド失敗
@@ -96,7 +102,7 @@ function prerenderPages(): Plugin {
                 if (!template.includes(APP_ROOT) || !ROUTE_HEAD_PLACEHOLDER.test(template)) {
                     throw new Error(`${ROUTE_DETAIL_TEMPLATE} に ${APP_ROOT} または searoute:route-head が見つかりません`);
                 }
-                for (const { fileName, page } of renderRouteDetailPages(routePages)) {
+                for (const { fileName, page } of renderRouteDetailPages(routePages, portData.places)) {
                     const filePath = resolve(outDir, fileName);
                     const html = applyPrerenderedPage(template, { app: page.app, bodyEnd: page.bodyEnd })
                         .replace(ROUTE_HEAD_PLACEHOLDER, () => page.head ?? '');
@@ -107,10 +113,6 @@ function prerenderPages(): Plugin {
 
                 // 港一覧・港ページ：dist/port.html を雛形に port/index.html・port/<placeId>/index.html を書き出し、雛形は消す
                 // SEAROUTE_PORT_PAGES_FILE があればそのファイル、SEAROUTE_SKIP_ROUTE_DATA=1 なら 0 件（港一覧だけ）、それ以外は配信元から取得する
-                const portPagesFile = process.env.SEAROUTE_PORT_PAGES_FILE;
-                const portData = portPagesFile
-                    ? normalizePortPages(JSON.parse(await readFile(resolve(root, portPagesFile), 'utf8')))
-                    : process.env.SEAROUTE_SKIP_ROUTE_DATA === '1' ? normalizePortPages(null) : await loadPrerenderPortPages();
                 const portTemplatePath = resolve(outDir, PORT_TEMPLATE);
                 const portTemplate = await readFile(portTemplatePath, 'utf8');
                 if (!portTemplate.includes(APP_ROOT) || !ROUTE_HEAD_PLACEHOLDER.test(portTemplate)) {

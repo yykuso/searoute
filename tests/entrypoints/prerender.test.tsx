@@ -321,6 +321,19 @@ describe('航路詳細ページのプリレンダリング', () => {
         expect(page.bodyEnd).toContain('id="cookie-banner"');
     });
 
+    it('renderRouteDetailPages: 港ページがある地名へのリンクを入れ、ページなし・別の航路の地名は入れない', () => {
+        const places = [
+            { placeId: 'wakkanai-hokkaido', name: '稚内', kind: 'town' as const, region: '01', featured: true, hasPage: true, routeIds: ['10101', '10102'] },
+            { placeId: 'rishirito-hokkaido', name: '利尻島', kind: 'island' as const, region: '01', featured: true, hasPage: false, routeIds: ['10101'] },
+            { placeId: 'rebunto-hokkaido', name: '礼文島', kind: 'island' as const, region: '01', featured: true, hasPage: true, routeIds: ['10102'] },
+        ];
+        const [first] = renderRouteDetailPages(records, places);
+        expect(first.page.app).toContain('href="/port/wakkanai-hokkaido/"');
+        expect(first.page.app).not.toContain('/port/rishirito-hokkaido/');
+        expect(first.page.app).not.toContain('/port/rebunto-hokkaido/');
+        expect(renderRouteDetailPages(records)[0].page.app).not.toContain('/port/wakkanai-hokkaido/');
+    });
+
     it('loadPrerenderRoutePages: routePages.json を ?v= 付き・タイムアウト付きで取得する', async () => {
         const fetchMock = vi.fn(async () => new Response(readFileSync(fileURLToPath(new URL('../fixtures/routePages.json', import.meta.url)), 'utf8')));
         vi.stubGlobal('fetch', fetchMock);

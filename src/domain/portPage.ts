@@ -143,6 +143,11 @@ export function placeHref(place: PortPlace, routeIds: ReadonlySet<string>): stri
     return null;
 }
 
+/** 航路が発着する地名のうち港ページがあるもの（航路詳細ページから港ページへリンクする） */
+export function getPortPagePlaces(routeId: string, places: readonly PortPlace[]): PortPlace[] {
+    return places.filter((place) => place.hasPage && place.routeIds.includes(routeId));
+}
+
 export interface PortListPrefecture {
     region: string;
     label: string;
