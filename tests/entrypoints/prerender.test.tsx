@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { JSDOM } from 'jsdom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -187,21 +187,6 @@ describe('ご利用方法ページ', () => {
         expect([...document.querySelectorAll('footer a')].map((link) => link.getAttribute('href'))).toEqual([
             '/about', '/guide', '/data', '/terms', '/privacy', '/contact',
         ]);
-    });
-
-    it('スクショは public/img/guide/ にあり、寸法・代替テキスト付きで遅延読み込みする', () => {
-        const images = [...prerendered('guide.html').querySelectorAll('main img')];
-        expect(images.map((image) => image.getAttribute('src'))).toEqual([
-            '/img/guide/route-detail.webp', '/img/guide/route-filter.webp', '/img/guide/layers.webp',
-        ]);
-        for (const image of images) {
-            const src = image.getAttribute('src') as string;
-            expect(existsSync(fileURLToPath(new URL(`../../public${src}`, import.meta.url))), src).toBe(true);
-            expect(image.getAttribute('alt'), src).toBeTruthy();
-            expect(image.getAttribute('loading'), src).toBe('lazy');
-            expect(Number(image.getAttribute('width')), src).toBeGreaterThan(0);
-            expect(Number(image.getAttribute('height')), src).toBeGreaterThan(0);
-        }
     });
 
     it('サイト情報の「できること」からご利用方法へリンクする', () => {

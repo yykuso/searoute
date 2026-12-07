@@ -2,23 +2,6 @@
 import type { ReactNode } from 'react';
 import { BulletList, InfoPageLayout, Section, TextLink } from './InfoPageLayout';
 
-/** 画面の切り抜き（スマホ表示）。画像は public/img/guide/ に置き、幅・高さは実寸の画素数（表示は横幅を絞る） */
-function Screenshot({ src, alt, width, height, caption }: { src: string; alt: string; width: number; height: number; caption: string }) {
-    return (
-        <figure className="mx-auto w-fit">
-            <img
-                src={src}
-                alt={alt}
-                width={width}
-                height={height}
-                loading="lazy"
-                decoding="async"
-                className="h-auto w-[min(240px,70vw)] rounded-lg border border-slate-300 shadow-sm"
-            />
-            <figcaption className="mt-1 text-center text-xs text-slate-500">{caption}</figcaption>
-        </figure>
-    );
-}
 
 /** 端末ごとの手順（見出し＋番号付きの手順） */
 function Steps({ title, children }: { title: string; children: ReactNode }) {
@@ -44,13 +27,6 @@ export function GuidePage() {
                     <li>タップした航路は太く表示され、ほかの航路と見分けられます。</li>
                     <li>航路が重なっている場所では「他◯件」から、近くのほかの航路に切り替えられます。</li>
                 </BulletList>
-                <Screenshot
-                    src="/img/guide/route-detail.webp"
-                    alt="航路の線をタップし、画面下に事業者名・航路・運行頻度・乗船時間が表示されたスマホの画面"
-                    width={500}
-                    height={1013}
-                    caption="航路をタップしたところ"
-                />
             </Section>
             <Section title="航路を共有する">
                 <p>
@@ -63,13 +39,6 @@ export function GuidePage() {
                     <li>航路情報：就航中・季節運航・休止中から、表示するものを選びます。線は就航中が実線、季節運航が破線、休止中が細線です。</li>
                     <li>航送可否：自動車・バイク・自転車を選ぶと、それを載せられる航路だけを表示します（情報は準備中のため、一部の航路だけです）。</li>
                 </BulletList>
-                <Screenshot
-                    src="/img/guide/route-filter.webp"
-                    alt="就航中・季節運航・休止中と、自動車・バイク・自転車のチェックボックスが並んだ絞り込みのパネル"
-                    width={450}
-                    height={730}
-                    caption="絞り込みのパネル"
-                />
             </Section>
             <Section title="背景の地図と表示する情報を切り替える">
                 <p>地図の右上にある重なった四角のボタンで、背景の地図や重ねて表示する情報を切り替えられます。</p>
@@ -79,13 +48,6 @@ export function GuidePage() {
                     <li>データレイヤー：港湾情報（港の位置）や、国際航路・韓国の国内航路などを表示します。</li>
                 </BulletList>
                 <p>選んだ地図・絞り込みの設定と表示していた場所は、次に開いたときも引き継がれます。</p>
-                <Screenshot
-                    src="/img/guide/layers.webp"
-                    alt="ベースマップ・オーバーレイ・データレイヤーの一覧が並んだ切り替えのパネル"
-                    width={450}
-                    height={800}
-                    caption="地図の切り替えのパネル"
-                />
             </Section>
             <Section title="地点の住所・座標を調べる">
                 <BulletList>
@@ -118,9 +80,6 @@ export function GuidePage() {
                 </Steps>
                 <p className="text-xs text-slate-500">ブラウザのバージョンによって、項目の名前や場所が異なることがあります。</p>
             </Section>
-            <p className="mt-8 px-4 text-xs text-slate-500">
-                画面の背景地図：OpenFreeMap © OpenMapTiles © OpenStreetMap contributors
-            </p>
         </InfoPageLayout>
     );
 }

@@ -28,16 +28,10 @@ test('データ・ライセンスページに掲載基準・リポジトリ・�
     await expect(main.locator('a[href="/style/LICENSE-maptiler-basic.md"]')).toHaveText('ライセンス全文');
 });
 
-test('ご利用方法ページのスクショが読み込まれ、サイト情報から行ける', async ({ page }) => {
+test('サイト情報からご利用方法ページへ行ける', async ({ page }) => {
     await page.goto('/about.html');
     await page.locator('main').getByRole('link', { name: 'ご利用方法' }).click();
     await expect(page).toHaveURL(/\/guide$/);
     await expect(page.getByRole('heading', { level: 1, name: 'ご利用方法' })).toBeVisible();
-
-    const images = page.locator('main img');
-    await expect(images).toHaveCount(3);
-    for (const image of await images.all()) {
-        await image.scrollIntoViewIfNeeded();
-        await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth)).toBeGreaterThan(0);
-    }
+    await expect(page.getByRole('heading', { level: 2, name: 'アプリとして使う（ホーム画面に追加）' })).toBeVisible();
 });
