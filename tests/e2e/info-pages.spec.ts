@@ -1,5 +1,5 @@
 /**
- * サイトの案内ページ（サイト情報・データ・ライセンス）の本文
+ * サイトの案内ページ（サイト情報・使い方・データ・ライセンス）の本文
  */
 import { test, expect } from '@playwright/test';
 
@@ -26,4 +26,18 @@ test('データ・ライセンスページに掲載基準・リポジトリ・�
     await expect(main.locator('a[href="https://github.com/yykuso/searoute-pmtiles"]').first()).toBeVisible();
     await expect(main.locator('#site-build-number')).toHaveText(/^(local|[0-9a-f]{7})$/);
     await expect(main.locator('a[href="/style/LICENSE-maptiler-basic.md"]')).toHaveText('ライセンス全文');
+});
+
+test('使い方ページのスクショが読み込まれ、サイト情報から行ける', async ({ page }) => {
+    await page.goto('/about.html');
+    await page.locator('main').getByRole('link', { name: '使い方' }).click();
+    await expect(page).toHaveURL(/\/guide$/);
+    await expect(page.getByRole('heading', { level: 1, name: '使い方' })).toBeVisible();
+
+    const images = page.locator('main img');
+    await expect(images).toHaveCount(3);
+    for (const image of await images.all()) {
+        await image.scrollIntoViewIfNeeded();
+        await expect.poll(() => image.evaluate((element: HTMLImageElement) => element.complete && element.naturalWidth)).toBeGreaterThan(0);
+    }
 });

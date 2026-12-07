@@ -20,6 +20,7 @@ export function AboutPage() {
                     <li><TextLink href="/routeList">航路一覧</TextLink>：航路名や事業者名などのキーワードで航路を探せます。</li>
                     <li><TextLink href="/port/">港一覧</TextLink>：港や島ごとに、発着する航路と行ける場所を調べられます。</li>
                 </BulletList>
+                <p>地図の操作や、スマホのホーム画面に追加してアプリのように使う方法は「<TextLink href="/guide">使い方</TextLink>」で紹介しています。</p>
             </Section>
             <Section title="お問い合わせ">
                 <p>
