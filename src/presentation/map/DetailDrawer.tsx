@@ -63,7 +63,7 @@ export function NearbyRouteChips({ viewModel }: { viewModel: SubscribableViewMod
     return (
         <div className="mx-4 mb-2 flex items-center gap-2" data-testid="nearby-routes">
             <span className="shrink-0 text-xs text-slate-500">近くの航路</span>
-            <div className="flex gap-1.5 overflow-x-auto overscroll-x-contain whitespace-nowrap pb-0.5 [scrollbar-width:none]" data-drawer-hscroll>
+            <div className="flex gap-1.5 overflow-x-auto overscroll-x-contain touch-pan-x whitespace-nowrap pb-0.5 [scrollbar-width:none]" data-drawer-hscroll>
                 {others.map(route => {
                     const { routeId, businessName, routeName, color } = route.properties;
                     const label = [businessName, routeName].filter(Boolean).join(' ');
