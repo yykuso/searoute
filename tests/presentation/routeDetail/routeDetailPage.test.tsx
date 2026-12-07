@@ -92,7 +92,7 @@ describe('RouteDetailPage', () => {
         expect(JSON.parse(map.dataset.ports as string)).toEqual(fullRecord().ports);
 
         // ヘッダーはマップ・航路一覧への絶対リンク（現在ページの強調なし）
-        const headerLinks = [...document.querySelectorAll('header nav a')];
+        const headerLinks = [...document.querySelectorAll('header nav[aria-label="メイン"] a')];
         expect(headerLinks.map((element) => element.getAttribute('href'))).toEqual(['/', '/routeList', '/port/', '/about']);
         expect(headerLinks.some((element) => element.hasAttribute('aria-current'))).toBe(false);
         expect(document.querySelector('header p a')?.getAttribute('href')).toBe('/');
