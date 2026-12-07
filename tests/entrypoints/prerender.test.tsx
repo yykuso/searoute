@@ -73,9 +73,9 @@ describe('プリレンダリング結果は旧版の静的 body と同等', () =
         const current = prerendered('index.html');
         expect(current.querySelector('header h1')?.textContent).toBe('おでかけ航路マップ');
         expect(current.querySelectorAll('h1')).toHaveLength(1);
-        const links = [...current.querySelectorAll('header nav a')];
+        const links = [...current.querySelectorAll('header nav[aria-label="メイン"] a')];
         expect(links.map((element) => element.getAttribute('href'))).toEqual(['./', './routeList', './port/', './about']);
-        expect(current.querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe('./');
+        expect(current.querySelector('header nav[aria-label="メイン"] a[aria-current="page"]')?.getAttribute('href')).toBe('./');
         expect(current.getElementById('info-window')).toBeNull();
         expect(current.getElementById('hamburger-control')).toBeNull();
     });
@@ -121,14 +121,16 @@ describe('プリレンダリング結果は旧版の静的 body と同等', () =
         // プライバシーポリシーへのリンクを置いたフッター・パンくずリストも新設
         seoDocument.querySelector('footer')?.remove();
         seoDocument.querySelector('nav[aria-label="パンくずリスト"]')?.remove();
+        // ヘッダー右端のメニュー（サイトの案内ページへのリンク一覧）も新設
+        seoDocument.querySelector('header details.site-menu')?.remove();
         // ヘッダーのサイト名（favicon 付き）はマップへのリンクにしたので、旧版と同じ文字だけの形に戻す
         const siteTitleLink = seoDocument.querySelector('header p a');
         siteTitleLink?.replaceWith(siteTitleLink.textContent ?? '');
         // ヘッダーのサイト情報（/about）・港一覧（/port/）へのリンクも新設
-        seoDocument.querySelector('header nav a[href$="about"]')?.closest('li')?.remove();
-        seoDocument.querySelector('header nav a[href$="port/"]')?.closest('li')?.remove();
+        seoDocument.querySelector('header nav[aria-label="メイン"] a[href$="about"]')?.closest('li')?.remove();
+        seoDocument.querySelector('header nav[aria-label="メイン"] a[href$="port/"]')?.closest('li')?.remove();
         // ヘッダーのボタンのラベルは短くした（旧版は「航路一覧」）
-        const routeListLabel = seoDocument.querySelector('header nav a[href$="routeList"] span');
+        const routeListLabel = seoDocument.querySelector('header nav[aria-label="メイン"] a[href$="routeList"] span');
         if (routeListLabel) routeListLabel.textContent = '航路一覧';
         const h1 = seoDocument.querySelector('h1');
         if (h1) h1.textContent = '航路一覧';
@@ -254,7 +256,7 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
     });
 
     it('about.html はヘッダーの現在地になり、data.html はビルド番号を持つ', () => {
-        expect(prerendered('about.html').querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe('/about');
+        expect(prerendered('about.html').querySelector('header nav[aria-label="メイン"] a[aria-current="page"]')?.getAttribute('href')).toBe('/about');
         expect(prerendered('data.html').getElementById('site-build-number')?.textContent).toBe(BUILD_NUMBER);
     });
 });

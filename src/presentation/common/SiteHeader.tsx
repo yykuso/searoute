@@ -5,11 +5,14 @@
  * - current：現在ページのリンクに aria-current="page" と強調表示を付ける（該当なしは null）
  * - 背景は favicon の青（--rl-header-bg）。サイト名の横に favicon の絵柄（背景なしの icon-mark.svg）を並べ、マップへのリンクにする
  * - 画面幅が足りないときはナビのボタンを優先し、サイト名の文字を隠してアイコンだけにする（幅の判定はブラウザの折り返しに任せる）
+ *   スマホ（sm 未満）は余白・ロゴ・文字を少し詰め、幅 390px（iPhone の標準サイズ）からサイト名の文字まで入るようにしている
+ * - 右端にメニュー（SiteMenu。サイトの案内ページへのリンク一覧）を置く。地図画面にはフッターが無いので、規約などへはここから行く
  */
 import { Icon } from './Icon';
+import { SiteMenu } from './SiteMenu';
 
-const LINK_CLASS = 'flex w-10 flex-col items-center gap-0.5 rounded-md px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white hover:bg-white/15';
-const CURRENT_LINK_CLASS = 'flex w-10 flex-col items-center gap-0.5 rounded-md bg-white/20 px-0.5 py-0.5 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white';
+const LINK_CLASS = 'flex w-10 flex-col items-center gap-0.5 rounded-md px-0.5 py-1 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white hover:bg-white/15';
+const CURRENT_LINK_CLASS = 'flex w-10 flex-col items-center gap-0.5 rounded-md bg-white/20 px-0.5 py-1 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white';
 
 type SiteHeaderPage = 'map' | 'routeList' | 'port' | 'about';
 
@@ -38,31 +41,34 @@ export function SiteHeader({ rootHref, current, variant = 'page' }: {
     return (
         // font-sans：地図画面は body のフォント（common.css の 'Inter', sans-serif）が違うので、どのページでも同じ字形・大きさに見えるようそろえる
         <header className={`${HEADER_CLASS[variant]} z-30 h-(--rl-header-h) font-sans bg-(--rl-header-bg) text-white`}>
-            <div className="mx-auto flex h-full max-w-300 items-center justify-between gap-2 px-2.5">
-                <Title className="m-0 min-w-0 text-base font-bold sm:text-lg">
+            <div className="mx-auto flex h-full max-w-300 items-center justify-between gap-1 px-2 sm:gap-2 sm:px-2.5">
+                <Title className="m-0 min-w-0 text-[15px] font-bold sm:text-lg">
                     {/* 入りきらないときはサイト名が 2 行目へ折り返し、高さ（h-10）で切れて見えなくなる（アイコンだけ残る。読み上げは残る） */}
                     <a href={rootHref} className="flex h-10 max-w-full flex-wrap items-center gap-x-1 overflow-hidden rounded-md hover:opacity-90">
-                        <img src={`${rootHref}img/icon-mark.svg`} alt="" width={40} height={40} className="size-10 shrink-0" />
+                        <img src={`${rootHref}img/icon-mark.svg`} alt="" width={40} height={40} className="size-9 shrink-0 sm:size-10" />
                         <span className="leading-10 whitespace-nowrap">おでかけ航路マップ</span>
                     </a>
                 </Title>
-                <nav className="shrink-0">
-                    <ul className="flex gap-0.5">
-                        {items.map(({ page, href, label, icon }) => (
-                            <li key={page}>
-                                <a
-                                    href={href}
-                                    title={label}
-                                    aria-current={page === current ? 'page' : undefined}
-                                    className={page === current ? CURRENT_LINK_CLASS : LINK_CLASS}
-                                >
-                                    <Icon className={icon} />
-                                    <span>{label}</span>
-                                </a>
-                            </li>
-                        ))}
-                    </ul>
-                </nav>
+                <div className="flex shrink-0 items-center gap-0.5">
+                    <nav aria-label="メイン" className="shrink-0">
+                        <ul className="flex gap-0.5">
+                            {items.map(({ page, href, label, icon }) => (
+                                <li key={page}>
+                                    <a
+                                        href={href}
+                                        title={label}
+                                        aria-current={page === current ? 'page' : undefined}
+                                        className={page === current ? CURRENT_LINK_CLASS : LINK_CLASS}
+                                    >
+                                        <Icon className={icon} />
+                                        <span>{label}</span>
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </nav>
+                    <SiteMenu />
+                </div>
             </div>
         </header>
     );

@@ -277,3 +277,30 @@ html:has(.route-list-page, .route-detail-page, .port-list-page, .port-page, .inf
         }
     }
 }
+
+/*
+ * ヘッダーのメニュー（SiteMenu.tsx）。開いている間はヘッダーごと最前面に出し、地図のドロワーや Cookie バナー
+ * （地図画面は public/css/common.css の z-index: 10000、ほかのページは z-50）より上に重ねる
+ * パネルは右からスライドして出す（閉じるときは <details> の都合でアニメーションしない）
+ */
+header:has(.site-menu[open]) {
+    z-index: 10001;
+}
+.site-menu[open] .site-menu-backdrop {
+    animation: site-menu-fade 0.2s ease-out;
+}
+.site-menu[open] .site-menu-panel {
+    animation: site-menu-slide 0.2s ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+    .site-menu[open] .site-menu-backdrop,
+    .site-menu[open] .site-menu-panel {
+        animation: none;
+    }
+}
+@keyframes site-menu-fade {
+    from { opacity: 0; }
+}
+@keyframes site-menu-slide {
+    from { transform: translateX(100%); }
+}
