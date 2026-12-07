@@ -3,9 +3,9 @@
  * - 地図画面（variant="map"）は画面に固定し、PWA でステータスバーの裏に入る分（safe-area）だけ下げる。サイト名を h1 にする
  * - rootHref：一覧（ルート直下）は './'、詳細（/route/<id>/ 配下）は '/'（相対リンクが壊れるため）
  * - current：現在ページのリンクに aria-current="page" と強調表示を付ける（該当なしは null）
- * - 背景は favicon の青（--rl-header-bg）。サイト名の横に favicon の絵柄（背景なしの icon-mark.svg）を並べ、マップへのリンクにする
- * - 画面幅が足りないときはナビのボタンを優先し、サイト名の文字を隠してアイコンだけにする（幅の判定はブラウザの折り返しに任せる）
- *   スマホ（sm 未満）は余白・ロゴ・文字を少し詰め、幅 390px（iPhone の標準サイズ）からサイト名の文字まで入るようにしている
+ * - 背景は favicon の青（--rl-header-bg）。サイト名のロゴ（logo-text.svg。白一色＋水色の波線）の横に favicon の絵柄（背景なしの icon-mark.svg）を並べ、マップへのリンクにする
+ * - 画面幅が足りないときはナビのボタンを優先し、サイト名のロゴを隠してアイコンだけにする（幅の判定はブラウザの折り返しに任せる）
+ *   スマホ（sm 未満）は余白・ロゴ・文字を少し詰め、幅 390px（iPhone の標準サイズ）からサイト名のロゴまで入るようにしている
  * - 右端にメニュー（SiteMenu。ボタンのラベルは「その他」。サイトの案内ページへのリンク一覧）を置く。地図画面にはフッターが無いので、規約などへはここから行く
  */
 import { Icon } from './Icon';
@@ -44,9 +44,10 @@ export function SiteHeader({ rootHref, current, variant = 'page' }: {
             <div className="mx-auto flex h-full max-w-300 items-center justify-between gap-1 px-2 sm:gap-2 sm:px-2.5">
                 <Title className="m-0 min-w-0 text-[15px] font-bold sm:text-lg">
                     {/* 入りきらないときはサイト名が 2 行目へ折り返し、高さ（h-10）で切れて見えなくなる（アイコンだけ残る。読み上げは残る） */}
-                    <a href={rootHref} className="flex h-10 max-w-full flex-wrap items-center gap-x-1 overflow-hidden rounded-md hover:opacity-90">
+                    <a href={rootHref} className="flex h-10 max-w-full flex-wrap items-center overflow-hidden rounded-md hover:opacity-90">
                         <img src={`${rootHref}img/icon-mark.svg`} alt="" width={40} height={40} className="size-9 shrink-0 sm:size-10" />
-                        <span className="leading-10 whitespace-nowrap">おでかけ航路マップ</span>
+                        <img src={`${rootHref}img/logo-text.svg`} alt="" width={142} height={23} className="h-[22px] w-auto shrink-0 translate-y-0.5 sm:h-6" />
+                        <span className="sr-only">おでかけ航路マップ</span>
                     </a>
                 </Title>
                 <div className="flex shrink-0 items-center">
