@@ -12,7 +12,7 @@
 - 航路詳細（例: https://searoute.info/route/10101/）: 航路ごとの事業者・発着港・運航頻度・船名・公式サイト・地図
 - [全航路一覧（テキスト）](https://searoute.info/llms-full.txt): 掲載している全航路の事業者・航路名・詳細ページへのリンク・公式サイトの一覧です。
 - [サイト情報](https://searoute.info/about): サイトの目的、できること、運営者、お問い合わせ先です。
-- [使い方](https://searoute.info/guide): 地図の操作と、ホーム画面に追加してアプリのように使う方法です。
+- [ご利用方法](https://searoute.info/guide): 地図の操作と、ホーム画面に追加してアプリのように使う方法です。
 - [データ・ライセンス](https://searoute.info/data): 掲載範囲と、航路・港データの利用条件（CC BY 4.0）、その他のライセンスです。
 - [利用規約](https://searoute.info/terms): 利用条件と免責事項です。
 - [お問い合わせ](https://searoute.info/contact): 航路データの追加・修正依頼、機能のご要望、その他のお問い合わせを送れます。

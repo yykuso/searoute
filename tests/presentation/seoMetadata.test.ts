@@ -29,7 +29,7 @@ describe('パンくずの構造化データ', () => {
     it.each([
         ['privacy.html', 'プライバシーポリシー', 'https://searoute.info/privacy'],
         ['about.html', 'サイト情報', 'https://searoute.info/about'],
-        ['guide.html', '使い方', 'https://searoute.info/guide'],
+        ['guide.html', 'ご利用方法', 'https://searoute.info/guide'],
         ['data.html', 'データ・ライセンス', 'https://searoute.info/data'],
         ['terms.html', '利用規約', 'https://searoute.info/terms'],
         ['contact.html', 'お問い合わせ', 'https://searoute.info/contact'],

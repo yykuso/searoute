@@ -1,4 +1,4 @@
-/** 使い方ページ（/guide。雛形は guide.html）。地図の操作と、ホーム画面への追加（アプリとして使う）の手順 */
+/** ご利用方法ページ（/guide。雛形は guide.html）。地図の操作と、ホーム画面への追加（アプリとして使う）の手順 */
 import type { ReactNode } from 'react';
 import { BulletList, InfoPageLayout, Section, TextLink } from './InfoPageLayout';
 
@@ -32,7 +32,7 @@ function Steps({ title, children }: { title: string; children: ReactNode }) {
 
 export function GuidePage() {
     return (
-        <InfoPageLayout title="使い方">
+        <InfoPageLayout title="ご利用方法">
             <p className="px-4">
                 <TextLink href="/">マップ</TextLink>
                 の使い方と、スマホやパソコンにアプリのように追加する方法を紹介します。スマホでの「タップ」は、パソコンでは「クリック」と読み替えてください。

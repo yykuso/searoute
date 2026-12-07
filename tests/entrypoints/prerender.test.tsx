@@ -174,10 +174,10 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
     });
 });
 
-describe('使い方ページ', () => {
+describe('ご利用方法ページ', () => {
     it('h1 → h2 → h3（端末ごとの手順）の見出しと、案内ページへリンクするフッターを持つ', () => {
         const document = prerendered('guide.html');
-        expect([...document.querySelectorAll('h1')].map((heading) => heading.textContent)).toEqual(['使い方']);
+        expect([...document.querySelectorAll('h1')].map((heading) => heading.textContent)).toEqual(['ご利用方法']);
         expect([...document.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual([
             '航路の情報を見る', '航路を共有する', '表示する航路を絞り込む', '背景の地図と表示する情報を切り替える', '地点の住所・座標を調べる', 'アプリとして使う（ホーム画面に追加）',
         ]);
@@ -204,8 +204,8 @@ describe('使い方ページ', () => {
         }
     });
 
-    it('サイト情報の「できること」から使い方へリンクする', () => {
-        expect(prerendered('about.html').querySelector('main a[href="/guide"]')?.textContent).toBe('使い方');
+    it('サイト情報の「できること」からご利用方法へリンクする', () => {
+        expect(prerendered('about.html').querySelector('main a[href="/guide"]')?.textContent).toBe('ご利用方法');
     });
 });
 
@@ -214,7 +214,7 @@ describe('パンくずリスト', () => {
         ['routeList.html', '航路一覧'],
         ['privacy.html', 'プライバシーポリシー'],
         ['about.html', 'サイト情報'],
-        ['guide.html', '使い方'],
+        ['guide.html', 'ご利用方法'],
         ['data.html', 'データ・ライセンス'],
         ['terms.html', '利用規約'],
         ['contact.html', 'お問い合わせ'],

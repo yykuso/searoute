@@ -1,5 +1,5 @@
 /**
- * サイトの案内ページ（サイト情報・使い方・データ・ライセンス）の本文
+ * サイトの案内ページ（サイト情報・ご利用方法・データ・ライセンス）の本文
  */
 import { test, expect } from '@playwright/test';
 
@@ -28,11 +28,11 @@ test('データ・ライセンスページに掲載基準・リポジトリ・�
     await expect(main.locator('a[href="/style/LICENSE-maptiler-basic.md"]')).toHaveText('ライセンス全文');
 });
 
-test('使い方ページのスクショが読み込まれ、サイト情報から行ける', async ({ page }) => {
+test('ご利用方法ページのスクショが読み込まれ、サイト情報から行ける', async ({ page }) => {
     await page.goto('/about.html');
-    await page.locator('main').getByRole('link', { name: '使い方' }).click();
+    await page.locator('main').getByRole('link', { name: 'ご利用方法' }).click();
     await expect(page).toHaveURL(/\/guide$/);
-    await expect(page.getByRole('heading', { level: 1, name: '使い方' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 1, name: 'ご利用方法' })).toBeVisible();
 
     const images = page.locator('main img');
     await expect(images).toHaveCount(3);
