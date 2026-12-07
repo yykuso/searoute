@@ -25,8 +25,8 @@ test('地図画面のヘッダーの「その他」から規約などへ行け�
     await page.goto('/index.html');
 
     const header = page.locator('header');
-    // 幅 390px（iPhone の標準サイズ）でもサイト名・ナビ・その他が 1 行に収まる
-    const siteName = header.locator('h1 a span');
+    // 幅 390px（iPhone の標準サイズ）でもサイト名のロゴ・ナビ・その他が 1 行に収まる（入りきらないとロゴが 2 行目へ折り返す）
+    const siteName = header.locator('h1 a img[src$="logo-text.svg"]');
     await expect(siteName).toBeVisible();
     expect(await siteName.evaluate((element) => element.offsetTop)).toBeLessThan(20);
 
