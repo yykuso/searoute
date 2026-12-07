@@ -34,7 +34,7 @@ test('地図画面のヘッダーの「その他」から規約などへ行け�
     const panel = page.locator('.site-menu-panel');
     await toggle.click();
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole('link')).toHaveText(['データ・ライセンス', '利用規約', 'プライバシーポリシー', 'お問い合わせ']);
+    await expect(panel.getByRole('link')).toHaveText(['ご利用方法', 'データ・ライセンス', '利用規約', 'プライバシーポリシー', 'お問い合わせ']);
 
     // 背景（パネルの左側）のタップで閉じる
     await page.mouse.click(20, 400);

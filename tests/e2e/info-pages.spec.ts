@@ -1,5 +1,5 @@
 /**
- * サイトの案内ページ（サイト情報・データ・ライセンス）の本文
+ * サイトの案内ページ（サイト情報・ご利用方法・データ・ライセンス）の本文
  */
 import { test, expect } from '@playwright/test';
 
@@ -26,4 +26,12 @@ test('データ・ライセンスページに掲載基準・リポジトリ・�
     await expect(main.locator('a[href="https://github.com/yykuso/searoute-pmtiles"]').first()).toBeVisible();
     await expect(main.locator('#site-build-number')).toHaveText(/^(local|[0-9a-f]{7})$/);
     await expect(main.locator('a[href="/style/LICENSE-maptiler-basic.md"]')).toHaveText('ライセンス全文');
+});
+
+test('サイト情報からご利用方法ページへ行ける', async ({ page }) => {
+    await page.goto('/about.html');
+    await page.locator('main').getByRole('link', { name: 'ご利用方法' }).click();
+    await expect(page).toHaveURL(/\/guide$/);
+    await expect(page.getByRole('heading', { level: 1, name: 'ご利用方法' })).toBeVisible();
+    await expect(page.getByRole('heading', { level: 2, name: 'アプリとして使う（ホーム画面に追加）' })).toBeVisible();
 });

@@ -6,7 +6,7 @@ import { SiteHeader } from '../../../src/presentation/common/SiteHeader';
 import { SITE_INFO_LINKS } from '../../../src/presentation/common/siteInfo';
 import { bindSiteMenu } from '../../../src/presentation/common/siteMenuBinding';
 
-const EXPECTED_HREFS = ['/about', '/data', '/terms', '/privacy', '/contact'];
+const EXPECTED_HREFS = ['/about', '/guide', '/data', '/terms', '/privacy', '/contact'];
 
 function openMenu(): HTMLDetailsElement {
     const menu = document.querySelector<HTMLDetailsElement>('details.site-menu') as HTMLDetailsElement;

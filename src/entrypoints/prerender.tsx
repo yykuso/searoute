@@ -32,6 +32,7 @@ import { StaticCookieBanner } from '../presentation/common/StaticCookieBanner';
 import { AboutPage } from '../presentation/infoPages/AboutPage';
 import { ContactPage } from '../presentation/infoPages/ContactPage';
 import { DataPage } from '../presentation/infoPages/DataPage';
+import { GuidePage } from '../presentation/infoPages/GuidePage';
 import { PrivacyPolicyPage } from '../presentation/infoPages/PrivacyPolicyPage';
 import { TermsPage } from '../presentation/infoPages/TermsPage';
 import { ROUTE_LIST_TABLE_CONFIGS } from './routeListServices';
@@ -107,6 +108,7 @@ export function renderPages(buildNumber: string, routeTables: RouteTableState[] 
         'routeList.html': routeList,
         'privacy.html': { app: renderToString(<PrivacyPolicyPage />), bodyEnd: withCookieBanner() },
         'about.html': { app: renderToString(<AboutPage />), bodyEnd: withCookieBanner() },
+        'guide.html': { app: renderToString(<GuidePage />), bodyEnd: withCookieBanner() },
         'data.html': { app: renderToString(<DataPage buildNumber={buildNumber} />), bodyEnd: withCookieBanner() },
         'contact.html': { app: renderToString(<ContactPage />), bodyEnd: withCookieBanner() },
         'terms.html': { app: renderToString(<TermsPage />), bodyEnd: withCookieBanner() },

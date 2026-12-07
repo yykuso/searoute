@@ -7,6 +7,7 @@ export const CONTACT_FORM_URL = '/contact';
 /** サイトの案内ページへのリンク（ヘッダーのメニュー・フッターで共通。どちらも絶対パス） */
 export const SITE_INFO_LINKS: ReadonlyArray<{ href: string; label: string }> = [
     { href: '/about', label: 'サイト情報' },
+    { href: '/guide', label: 'ご利用方法' },
     { href: '/data', label: 'データ・ライセンス' },
     { href: '/terms', label: '利用規約' },
     { href: '/privacy', label: 'プライバシーポリシー' },

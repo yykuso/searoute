@@ -132,7 +132,7 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
     it('地図以外のページの body 末尾に、/privacy へリンクする Cookie バナーを置く（地図ページは React のバナーなので付けない）', () => {
         const pages = renderPages(BUILD_NUMBER);
         expect(pages['index.html'].bodyEnd).toBeUndefined();
-        for (const fileName of ['routeList.html', 'privacy.html', 'about.html', 'data.html', 'terms.html', 'contact.html']) {
+        for (const fileName of ['routeList.html', 'privacy.html', 'about.html', 'guide.html', 'data.html', 'terms.html', 'contact.html']) {
             const banner = bannerOf(pages[fileName].bodyEnd);
             expect(banner?.textContent, fileName).toContain('このバナーを閉じると、Cookieの利用に同意いただいたものとみなします。');
             expect(banner?.querySelector('a')?.getAttribute('href'), fileName).toBe('/privacy');
@@ -152,7 +152,7 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
         expect([...document.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual(headings);
         expect(document.querySelector('h3')).toBeNull();
         expect([...document.querySelectorAll('footer a')].map((link) => link.getAttribute('href'))).toEqual([
-            '/about', '/data', '/terms', '/privacy', '/contact',
+            '/about', '/guide', '/data', '/terms', '/privacy', '/contact',
         ]);
         expect(document.querySelector('footer')?.textContent).toContain('おでかけ航路マップ © ゎぃゎぃ（@yy_kuso）');
     });
@@ -174,11 +174,32 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
     });
 });
 
+describe('ご利用方法ページ', () => {
+    it('h1 → h2 → h3（端末ごとの手順）の見出しと、案内ページへリンクするフッターを持つ', () => {
+        const document = prerendered('guide.html');
+        expect([...document.querySelectorAll('h1')].map((heading) => heading.textContent)).toEqual(['ご利用方法']);
+        expect([...document.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual([
+            '航路の情報を見る', '航路を共有する', '表示する航路を絞り込む', '背景の地図と表示する情報を切り替える', '地点の住所・座標を調べる', 'アプリとして使う（ホーム画面に追加）',
+        ]);
+        expect([...document.querySelectorAll('h3')].map((heading) => heading.textContent)).toEqual([
+            'iPhone・iPad（Safari）', 'Android（Chrome）', 'パソコン（Chrome・Edge）', 'Mac（Safari）',
+        ]);
+        expect([...document.querySelectorAll('footer a')].map((link) => link.getAttribute('href'))).toEqual([
+            '/about', '/guide', '/data', '/terms', '/privacy', '/contact',
+        ]);
+    });
+
+    it('サイト情報の「できること」からご利用方法へリンクする', () => {
+        expect(prerendered('about.html').querySelector('main a[href="/guide"]')?.textContent).toBe('ご利用方法');
+    });
+});
+
 describe('パンくずリスト', () => {
     it.each([
         ['routeList.html', '航路一覧'],
         ['privacy.html', 'プライバシーポリシー'],
         ['about.html', 'サイト情報'],
+        ['guide.html', 'ご利用方法'],
         ['data.html', 'データ・ライセンス'],
         ['terms.html', '利用規約'],
         ['contact.html', 'お問い合わせ'],
