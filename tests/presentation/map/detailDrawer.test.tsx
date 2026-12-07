@@ -157,6 +157,33 @@ describe('detailDrawerController', () => {
         controller.dispose();
     });
 
+    it('ヘッダーのボタンをタップしただけではドロワーの高さを変えない', () => {
+        const elements = createElements();
+        Object.defineProperty(elements.drawer, 'offsetHeight', { value: 240, configurable: true });
+        const button = document.createElement('button');
+        elements.drawer.insertBefore(button, elements.content);
+        const windowRef = createWindowStub(390, 800);
+        const controller = createDetailDrawerController(elements, {
+            windowRef: windowRef as unknown as Window,
+            getComputedStyleImpl: () => ({ getPropertyValue: () => '0' }),
+        });
+        controller.show();
+        const before = { className: elements.drawer.className, style: elements.drawer.getAttribute('style') };
+
+        const touchEvent = (type: string, clientY: number) => {
+            const event = new Event(type, { bubbles: true, cancelable: true });
+            Object.defineProperty(event, 'touches', { value: type === 'touchend' ? [] : [{ clientX: 100, clientY }] });
+            button.dispatchEvent(event);
+            return event;
+        };
+        touchEvent('touchstart', 300);
+        expect(touchEvent('touchmove', 303).defaultPrevented).toBe(false);
+        touchEvent('touchend', 303);
+
+        expect({ className: elements.drawer.className, style: elements.drawer.getAttribute('style') }).toEqual(before);
+        controller.dispose();
+    });
+
     it('近くの航路の一覧の上ではドロワーをドラッグしない', () => {
         const elements = createElements();
         Object.defineProperty(elements.drawer, 'offsetHeight', { value: 240, configurable: true });
