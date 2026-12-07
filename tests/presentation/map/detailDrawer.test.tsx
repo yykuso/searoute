@@ -156,6 +156,38 @@ describe('detailDrawerController', () => {
         expect(elements.drawer.style.height).toBe('190px');
         controller.dispose();
     });
+
+    it('横スクロール行の上では横の動きを妨げず、縦に動かしたときだけドロワーを下げる', () => {
+        const elements = createElements();
+        Object.defineProperty(elements.drawer, 'offsetHeight', { value: 240, configurable: true });
+        const row = document.createElement('div');
+        row.setAttribute('data-drawer-hscroll', '');
+        const chip = document.createElement('button');
+        row.append(chip);
+        elements.drawer.insertBefore(row, elements.content);
+        const windowRef = createWindowStub(390, 800);
+        const controller = createDetailDrawerController(elements, {
+            windowRef: windowRef as unknown as Window,
+            getComputedStyleImpl: () => ({ getPropertyValue: () => '0' }),
+        });
+
+        const touchEvent = (type: string, clientX: number, clientY: number) => {
+            const event = new Event(type, { bubbles: true, cancelable: true });
+            Object.defineProperty(event, 'touches', { value: [{ clientX, clientY }] });
+            chip.dispatchEvent(event);
+            return event;
+        };
+        touchEvent('touchstart', 200, 300);
+        expect(touchEvent('touchmove', 140, 305).defaultPrevented).toBe(false);
+        expect(elements.drawer.style.height).toBe('');
+        touchEvent('touchend', 140, 305);
+
+        touchEvent('touchstart', 200, 300);
+        expect(touchEvent('touchmove', 200, 320).defaultPrevented).toBe(true);
+        expect(touchEvent('touchmove', 200, 350).defaultPrevented).toBe(true);
+        expect(elements.drawer.style.height).toBe('210px');
+        controller.dispose();
+    });
 });
 
 describe('DetailDrawer', () => {

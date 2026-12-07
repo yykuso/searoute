@@ -57,6 +57,9 @@ export function createDetailDrawerController(
     const getSafeBottom = () => parseInt(getComputedStyleImpl(documentRef.documentElement).getPropertyValue('--safe-area-inset-bottom')) || 0;
     const isAtMax = () => Math.abs(drawer.offsetHeight - SIDEBAR_SNAP.maxRatio * windowRef.innerHeight) < 16;
     const isInContent = (target: EventTarget | null) => Boolean(content && (target === content || content.contains(target as Node)));
+    /** 横スクロールする行（近くの航路チップなど）の上か */
+    const isInHorizontalScroller = (target: EventTarget | null) =>
+        Boolean((target as Element | null)?.closest?.('[data-drawer-hscroll]'));
 
     function setHeight(px: number): void {
         drawer.style.maxHeight = px + 'px';
@@ -246,10 +249,23 @@ export function createDetailDrawerController(
     let startHeight = 0;
     let isDragging = false;
     let isMaybeDragFromScrollTop = false;
+    // 横スクロール行の上で触り始めたとき、縦に動かすまではドラッグを始めない
+    let isPendingFromHorizontalScroller = false;
+    let startX = 0;
 
     function handleDrawerTouchStart(event: TouchEvent): void {
         if (isDesktop()) return;
         if (event.touches.length !== 1) return;
+
+        isPendingFromHorizontalScroller = isInHorizontalScroller(event.target);
+        if (isPendingFromHorizontalScroller) {
+            isDragging = false;
+            isMaybeDragFromScrollTop = false;
+            startX = event.touches[0].clientX;
+            startY = event.touches[0].clientY;
+            startHeight = drawer.offsetHeight;
+            return;
+        }
 
         if (isAtMax() && isInContent(event.target)) {
             // content上で80%スナップ時、スクロールが一番上なら下方向スワイプでドラッグ開始できる
@@ -268,6 +284,17 @@ export function createDetailDrawerController(
     }
 
     function handleDrawerTouchMove(event: TouchEvent): void {
+        if (isPendingFromHorizontalScroller && !isDragging) {
+            const dx = event.touches[0].clientX - startX;
+            const dy = event.touches[0].clientY - startY;
+            if (Math.abs(dy) <= 8 || Math.abs(dy) <= Math.abs(dx)) return; // 横スクロールに任せる
+            // 縦方向に動かしたらドロワーのドラッグとして扱う
+            isPendingFromHorizontalScroller = false;
+            isDragging = true;
+            startY = event.touches[0].clientY;
+            startHeight = drawer.offsetHeight;
+            beginDrag();
+        }
         if (isAtMax() && isInContent(event.target)) {
             const scrollTop = (content as HTMLElement).scrollTop;
             const dy = event.touches[0].clientY - startY;
