@@ -9,144 +9,59 @@ import {
 } from '../../src/entrypoints/prerender';
 import { ROUTE_LIST_TABLE_CONFIGS } from '../../src/entrypoints/routeListServices';
 
-// 旧版（develop ブランチの Vanilla JS 版）の HTML。body の静的マークアップをプリレンダリング結果と比較する
-const fixtureDir = fileURLToPath(new URL('../fixtures/legacy/', import.meta.url));
 const BUILD_NUMBER = 'abc1234';
-
-function legacyBody(fileName: string): Document {
-    const { document } = new JSDOM(readFileSync(`${fixtureDir}${fileName}`, 'utf8')).window;
-    document.querySelectorAll('script, noscript').forEach((element) => element.remove());
-    return document;
-}
 
 function prerendered(fileName: string): Document {
     const html = renderPages(BUILD_NUMBER)[fileName].app;
     return new JSDOM(`<!DOCTYPE html><body><div id="app">${html}</div></body>`).window.document;
 }
 
-/** 表示上の差が出ない空白を無視して比較する */
-const compact = (text: string | null | undefined) => (text ?? '').replace(/\s+/g, '');
+const ids = (document: Document) => [...document.querySelectorAll('[id]')].map((element) => element.id).filter((id) => id !== 'app');
 
-/** サイト内リンクは .html なし（Cloudflare Pages の正規形）に変えたので、旧版の href を同じ形に読み替える */
-function normalizeLegacyLinks(document: Document): Document {
-    document.querySelectorAll('a[href]').forEach((element) => {
-        const href = element.getAttribute('href') ?? '';
-        element.setAttribute('href', href.replace(/^\.\/routeList\.html$/, './routeList').replace(/^(\.\/)?index\.html(?=\?|$)/, './'));
-    });
-    return document;
-}
-
-function collect(document: Document) {
-    const root = document.body;
-    return {
-        ids: [...root.querySelectorAll('[id]')].map((element) => element.id).filter((id) => id !== 'app'),
-        headings: [...root.querySelectorAll('h1, h2, h3')].map((element) => `${element.tagName}:${compact(element.textContent)}`),
-        links: [...root.querySelectorAll('a[href]')].map((element) => `${element.getAttribute('href')}|${element.getAttribute('target') ?? ''}|${element.getAttribute('rel') ?? ''}`),
-        buttons: [...root.querySelectorAll('button')].map((element) => `${element.id}|${element.getAttribute('aria-label') ?? ''}|${compact(element.textContent)}`),
-        text: compact(root.textContent),
-    };
-}
-
-describe('プリレンダリング結果は旧版の静的 body と同等', () => {
-    it('index.html: 同じ ID・見出し・リンク・ボタン・テキストを持つ（共通ヘッダーに置き換えた h1 とサイト情報モーダルを除く）', () => {
-        const legacyDocument = normalizeLegacyLinks(legacyBody('index.html'));
-        // サイト名の h1 は共通ヘッダーへ移し、サイト情報モーダルは /about ページに置き換えた
-        legacyDocument.querySelector('h1')?.remove();
-        legacyDocument.getElementById('info-window')?.remove();
-        // プライバシーポリシーのモーダルは廃止し、Cookie バナーから /privacy へリンクする
-        legacyDocument.getElementById('privacy-policy-window')?.remove();
-        const legacyPrivacyButton = legacyDocument.getElementById('privacy-policy-open-btn');
-        if (legacyPrivacyButton) legacyPrivacyButton.outerHTML = '<a href="/privacy">プライバシーポリシー</a>';
-        const currentDocument = prerendered('index.html');
-        currentDocument.querySelector('header')?.remove();
-        const legacy = collect(legacyDocument);
-        const current = collect(currentDocument);
-
-        expect(current.ids).toEqual(legacy.ids);
-        expect(current.headings).toEqual(legacy.headings);
-        expect(current.links).toEqual(legacy.links);
-        expect(current.buttons).toEqual(legacy.buttons);
-        expect(current.text).toBe(legacy.text);
+describe('プリレンダリング結果の骨組み（スクリプト・CSS・E2E が参照する要素）', () => {
+    it('index.html: 地図・詳細ドロワー・右クリックメニュー・Cookie バナーの要素（ID）を持つ', () => {
+        expect(ids(prerendered('index.html'))).toEqual([
+            'loading', 'map',
+            'detail-drawer', 'sidebar-grip', 'detail-drawer-title', 'detail-drawer-share-btn', 'detail-drawer-close-btn', 'detail-drawer-content',
+            'context-menu', 'context-copy-btn', 'context-gmap-btn',
+            'cookie-banner', 'cookie-close-btn',
+        ]);
     });
 
     it('index.html: 共通ヘッダー（サイト名の h1・マップを現在地にしたナビ）を持ち、ハンバーガーメニューとサイト情報モーダルは無い', () => {
         const current = prerendered('index.html');
         expect(current.querySelector('header h1')?.textContent).toBe('おでかけ航路マップ');
         expect(current.querySelectorAll('h1')).toHaveLength(1);
-        const links = [...current.querySelectorAll('header nav a')];
+        const links = [...current.querySelectorAll('header nav[aria-label="メイン"] a')];
         expect(links.map((element) => element.getAttribute('href'))).toEqual(['./', './routeList', './port/', './about']);
-        expect(current.querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe('./');
+        expect(current.querySelector('header nav[aria-label="メイン"] a[aria-current="page"]')?.getAttribute('href')).toBe('./');
         expect(current.getElementById('info-window')).toBeNull();
         expect(current.getElementById('hamburger-control')).toBeNull();
     });
 
-    it('index.html: 主要要素の属性（クラス・ARIA・初期非表示）を保つ', () => {
-        const legacy = legacyBody('index.html');
+    it('index.html: 詳細ドロワーと右クリックメニューは初期非表示、Cookie バナーは表示（表示は head のスクリプトと CSS が決める）', () => {
         const current = prerendered('index.html');
-        for (const id of ['detail-drawer', 'detail-drawer-content', 'context-menu', 'cookie-banner', 'detail-drawer-title', 'sidebar-grip']) {
-            const before = legacy.getElementById(id) as HTMLElement;
-            const after = current.getElementById(id) as HTMLElement;
-            // 詳細ドロワー（PC の左サイドバー）は上端を共通ヘッダーの下にずらした
-            const expectedClassName = id === 'detail-drawer'
-                ? before.className.replace('md:top-0 ', 'md:top-[calc(var(--rl-header-h)+env(safe-area-inset-top))] ')
-                : before.className;
-            expect(after.className, id).toBe(expectedClassName);
-            for (const attribute of ['role', 'aria-label', 'aria-modal', 'aria-labelledby', 'tabindex']) {
-                expect(after.getAttribute(attribute), `${id} ${attribute}`).toBe(before.getAttribute(attribute));
-            }
-        }
-        // 初期状態で非表示のもの（Cookie バナーは head のスクリプトと CSS で表示を決める）
         for (const id of ['detail-drawer', 'context-menu']) {
             expect((current.getElementById(id) as HTMLElement).style.display, id).toBe('none');
         }
+        const banner = current.getElementById('cookie-banner') as HTMLElement;
+        expect(banner.style.display).toBe('');
+        expect(banner.getAttribute('role')).toBe('note');
+        expect(banner.getAttribute('aria-label')).toBe('Cookieの利用について');
     });
 
-    it('routeList.html: ヘッダー・検索 UI・説明文・テーブル見出しが同じ（SEO 用に変えた h1 と導入文を除く）', () => {
-        const legacyDocument = normalizeLegacyLinks(legacyBody('routeList.html'));
-        // 検索・リセットボタンは入力即時の絞り込みに変えて廃止したので、旧版から取り除いて比較する
-        legacyDocument.querySelectorAll('#searchbutton, #resetbutton').forEach((button) => button.remove());
-        // お問い合わせは Google フォーム（新しいタブ）からサイト内の /contact に変えた
-        const legacyForm = legacyDocument.querySelector('a[href^="https://forms.gle/"]');
-        legacyForm?.setAttribute('href', '/contact');
-        legacyForm?.removeAttribute('target');
-        legacyForm?.removeAttribute('rel');
-        if (legacyForm) legacyForm.textContent = 'お問い合わせフォーム';
-        const legacy = collect(legacyDocument);
-        const seoDocument = prerendered('routeList.html');
-        // h1 の文言と導入文（.route-list-intro）は SEO 改善で意図的に変えたので、旧版の形に戻して比較する
-        seoDocument.querySelector('.route-list-intro')?.remove();
-        // 表へのジャンプ用チップ・凡例・h2 の id も新設なので、旧版との比較では取り除く
-        seoDocument.querySelectorAll('nav[aria-label="航路の種類"], .route-legend').forEach((element) => element.remove());
-        seoDocument.querySelectorAll('h2[id]').forEach((heading) => heading.removeAttribute('id'));
-        // プライバシーポリシーへのリンクを置いたフッター・パンくずリストも新設
-        seoDocument.querySelector('footer')?.remove();
-        seoDocument.querySelector('nav[aria-label="パンくずリスト"]')?.remove();
-        // ヘッダーのサイト名（favicon 付き）はマップへのリンクにしたので、旧版と同じ文字だけの形に戻す
-        const siteTitleLink = seoDocument.querySelector('header p a');
-        siteTitleLink?.replaceWith(siteTitleLink.textContent ?? '');
-        // ヘッダーのサイト情報（/about）・港一覧（/port/）へのリンクも新設
-        seoDocument.querySelector('header nav a[href$="about"]')?.closest('li')?.remove();
-        seoDocument.querySelector('header nav a[href$="port/"]')?.closest('li')?.remove();
-        // ヘッダーのボタンのラベルは短くした（旧版は「航路一覧」）
-        const routeListLabel = seoDocument.querySelector('header nav a[href$="routeList"] span');
-        if (routeListLabel) routeListLabel.textContent = '航路一覧';
-        const h1 = seoDocument.querySelector('h1');
-        if (h1) h1.textContent = '航路一覧';
-        const current = collect(seoDocument);
-
-        expect(current.ids).toEqual(legacy.ids);
-        expect(current.headings).toEqual(legacy.headings);
-        expect(current.links).toEqual(legacy.links);
-        expect(current.buttons).toEqual(legacy.buttons);
-        expect(current.text).toBe(legacy.text);
-
-        const legacyTableDocument = legacyBody('routeList.html');
-        const currentDocument = prerendered('routeList.html');
-        const tableHeaders = (document: Document) => [...document.querySelectorAll('table')].map((table) => (
+    it('routeList.html: 検索欄と 3 つの表（国内・国際・韓国）を、列見出しのクラス付きで持つ', () => {
+        const current = prerendered('routeList.html');
+        expect(ids(current)).toEqual(['searchbox', 'search-message', 'domestic', 'international', 'korea']);
+        expect(current.getElementById('searchbox')?.getAttribute('placeholder')).toBe('検索キーワードを入力');
+        const tableHeaders = [...current.querySelectorAll('table')].map((table) => (
             `${table.className}:${[...table.querySelectorAll('th')].map((th) => th.className).join(',')}`
         ));
-        expect(tableHeaders(currentDocument)).toEqual(tableHeaders(legacyTableDocument));
-        expect(currentDocument.getElementById('searchbox')?.getAttribute('placeholder')).toBe('検索キーワードを入力');
+        expect(tableHeaders).toEqual([
+            'sea-route-table:route-id,business-name,route-name,info,ship-name,url',
+            'international-sea-route-table:route-id,business-name,route-name,information,ship-name,url',
+            'sea-route-KR-table:route-id,business-name,route-name,information,ship-name,url',
+        ]);
     });
 });
 
@@ -217,7 +132,7 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
     it('地図以外のページの body 末尾に、/privacy へリンクする Cookie バナーを置く（地図ページは React のバナーなので付けない）', () => {
         const pages = renderPages(BUILD_NUMBER);
         expect(pages['index.html'].bodyEnd).toBeUndefined();
-        for (const fileName of ['routeList.html', 'privacy.html', 'about.html', 'data.html', 'terms.html', 'contact.html']) {
+        for (const fileName of ['routeList.html', 'privacy.html', 'about.html', 'guide.html', 'data.html', 'terms.html', 'contact.html']) {
             const banner = bannerOf(pages[fileName].bodyEnd);
             expect(banner?.textContent, fileName).toContain('このバナーを閉じると、Cookieの利用に同意いただいたものとみなします。');
             expect(banner?.querySelector('a')?.getAttribute('href'), fileName).toBe('/privacy');
@@ -237,7 +152,7 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
         expect([...document.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual(headings);
         expect(document.querySelector('h3')).toBeNull();
         expect([...document.querySelectorAll('footer a')].map((link) => link.getAttribute('href'))).toEqual([
-            '/about', '/data', '/terms', '/privacy', '/contact',
+            '/about', '/guide', '/data', '/terms', '/privacy', '/contact',
         ]);
         expect(document.querySelector('footer')?.textContent).toContain('おでかけ航路マップ © ゎぃゎぃ（@yy_kuso）');
     });
@@ -254,8 +169,28 @@ describe('Cookie バナーとプライバシーポリシーページ', () => {
     });
 
     it('about.html はヘッダーの現在地になり、data.html はビルド番号を持つ', () => {
-        expect(prerendered('about.html').querySelector('header nav a[aria-current="page"]')?.getAttribute('href')).toBe('/about');
+        expect(prerendered('about.html').querySelector('header nav[aria-label="メイン"] a[aria-current="page"]')?.getAttribute('href')).toBe('/about');
         expect(prerendered('data.html').getElementById('site-build-number')?.textContent).toBe(BUILD_NUMBER);
+    });
+});
+
+describe('ご利用方法ページ', () => {
+    it('h1 → h2 → h3（端末ごとの手順）の見出しと、案内ページへリンクするフッターを持つ', () => {
+        const document = prerendered('guide.html');
+        expect([...document.querySelectorAll('h1')].map((heading) => heading.textContent)).toEqual(['ご利用方法']);
+        expect([...document.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual([
+            '航路の情報を見る', '航路を共有する', '表示する航路を絞り込む', '背景の地図と表示する情報を切り替える', '地点の住所・座標を調べる', 'アプリとして使う（ホーム画面に追加）',
+        ]);
+        expect([...document.querySelectorAll('h3')].map((heading) => heading.textContent)).toEqual([
+            'iPhone・iPad（Safari）', 'Android（Chrome）', 'パソコン（Chrome・Edge）', 'Mac（Safari）',
+        ]);
+        expect([...document.querySelectorAll('footer a')].map((link) => link.getAttribute('href'))).toEqual([
+            '/about', '/guide', '/data', '/terms', '/privacy', '/contact',
+        ]);
+    });
+
+    it('サイト情報の「できること」からご利用方法へリンクする', () => {
+        expect(prerendered('about.html').querySelector('main a[href="/guide"]')?.textContent).toBe('ご利用方法');
     });
 });
 
@@ -264,6 +199,7 @@ describe('パンくずリスト', () => {
         ['routeList.html', '航路一覧'],
         ['privacy.html', 'プライバシーポリシー'],
         ['about.html', 'サイト情報'],
+        ['guide.html', 'ご利用方法'],
         ['data.html', 'データ・ライセンス'],
         ['terms.html', '利用規約'],
         ['contact.html', 'お問い合わせ'],

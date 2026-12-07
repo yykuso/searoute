@@ -11,6 +11,7 @@ describe('SEO metadata', () => {
         ['routeList.html', 'https://searoute.info/routeList'],
         ['privacy.html', 'https://searoute.info/privacy'],
         ['about.html', 'https://searoute.info/about'],
+        ['guide.html', 'https://searoute.info/guide'],
         ['data.html', 'https://searoute.info/data'],
         ['terms.html', 'https://searoute.info/terms'],
         ['contact.html', 'https://searoute.info/contact'],
@@ -28,6 +29,7 @@ describe('パンくずの構造化データ', () => {
     it.each([
         ['privacy.html', 'プライバシーポリシー', 'https://searoute.info/privacy'],
         ['about.html', 'サイト情報', 'https://searoute.info/about'],
+        ['guide.html', 'ご利用方法', 'https://searoute.info/guide'],
         ['data.html', 'データ・ライセンス', 'https://searoute.info/data'],
         ['terms.html', '利用規約', 'https://searoute.info/terms'],
         ['contact.html', 'お問い合わせ', 'https://searoute.info/contact'],

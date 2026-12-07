@@ -7,10 +7,12 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import '@maplibre/maplibre-gl-geocoder/dist/maplibre-gl-geocoder.css';
 import '../styles/tailwind.css';
 import { scheduleGoogleAnalyticsLoad, createCookieConsent } from '../adapters/analytics/googleAnalyticsLoader';
+import { bindSiteMenu } from '../presentation/common/siteMenuBinding';
 import { afterFirstPaint } from './afterFirstPaint';
 import { registerServiceWorker } from './serviceWorkerRegistration';
 
 registerServiceWorker();
+bindSiteMenu();
 
 // 同意済みならアクセス解析を遅延読み込みする（未同意時は Cookie バナーを閉じた時点で読み込む）
 if (createCookieConsent().hasConsent()) {

@@ -4,8 +4,10 @@
  */
 import '../styles/tailwind.css';
 import { afterFirstPaint } from './afterFirstPaint';
+import { bindSiteMenu } from '../presentation/common/siteMenuBinding';
 import { startStaticPageAnalytics } from './staticPageAnalytics';
 
+bindSiteMenu();
 startStaticPageAnalytics();
 
 afterFirstPaint(() => {

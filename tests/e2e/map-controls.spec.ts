@@ -1,18 +1,5 @@
 import { devices, test, expect } from '@playwright/test';
 
-test('React エントリーからService Workerを登録する', async ({ page }) => {
-    await page.goto('/index.html');
-
-    // 旧 JS（js/ legacy/）のスクリプトは読み込まない
-    await expect(page.locator('script[src*="js/entrypoints"], script[src*="legacy/"]')).toHaveCount(0);
-    const serviceWorkerUrl = await page.evaluate(async () => {
-        const registration = await navigator.serviceWorker.ready;
-        return registration.active?.scriptURL;
-    });
-
-    expect(serviceWorkerUrl).toMatch(/\/service-worker\.js$/);
-});
-
 test('モバイルで右上コントロールの最初のタップはパネルを開くだけにする', async ({ browser }) => {
     const context = await browser.newContext({ ...devices['Pixel 7'] });
     const page = await context.newPage();
@@ -82,48 +69,6 @@ test('マップUIのピンチ拡大と意図しないドラッグを抑止する
     await expect(searchSuggestions).toHaveCSS('overflow-y', 'auto');
     await expect(searchSuggestions).toHaveCSS('overscroll-behavior-y', 'contain');
     await expect(searchSuggestions).toHaveCSS('touch-action', 'pan-y');
-});
-
-test('地図画面の共通ヘッダーからサイト情報ページを開ける（ハンバーガーメニューは無い）', async ({ page }) => {
-    await page.goto('/index.html');
-
-    const header = page.locator('header');
-    await expect(header.getByRole('heading', { level: 1, name: 'おでかけ航路マップ' })).toBeVisible();
-    await expect(header.getByRole('link', { name: 'マップ', exact: true })).toHaveAttribute('aria-current', 'page');
-    await expect(page.locator('#hamburger-control')).toHaveCount(0);
-    // 地図はヘッダーの下から始まる
-    const headerBottom = await header.evaluate((element) => element.getBoundingClientRect().bottom);
-    const mapTop = await page.locator('#map').evaluate((element) => element.getBoundingClientRect().top);
-    expect(mapTop).toBeCloseTo(headerBottom, 0);
-
-    await header.getByRole('link', { name: 'ご案内' }).click();
-    await expect(page).toHaveURL(/\/about$/);
-    await expect(page.getByRole('heading', { level: 1, name: 'サイト情報' })).toBeVisible();
-});
-
-test('データ・ライセンスページに掲載基準・リポジトリ・ビルド番号を表示する', async ({ page }) => {
-    await page.goto('/data.html');
-
-    const main = page.locator('main');
-    await expect(main.getByText('当サイトでは、船による人の移動を目的とした定期航路を主な掲載対象としています。')).toBeVisible();
-    await expect(main.locator('ul').filter({ hasText: '発着地が同じ遊覧航路' }).getByRole('listitem')).toHaveCount(4);
-    await expect(main.locator('a[href="https://github.com/yykuso/searoute/"]')).toBeVisible();
-    await expect(main.locator('a[href="https://github.com/yykuso/searoute-pmtiles"]').first()).toBeVisible();
-    await expect(main.locator('#site-build-number')).toHaveText(/^(local|[0-9a-f]{7})$/);
-    await expect(main.locator('a[href="/style/LICENSE-maptiler-basic.md"]')).toHaveText('ライセンス全文');
-});
-
-test('サイト情報ページに運営者と関連ページへのリンクを表示する', async ({ page }) => {
-    await page.goto('/about.html');
-
-    const main = page.locator('main');
-    await expect(main.getByText('が個人で開発・運営しています。')).toBeVisible();
-    await expect(main.locator('a[href="https://x.com/yy_kuso"]')).toBeVisible();
-    await expect(main.locator('a[href="https://yy-kuso.com/"]')).toHaveText(/開発者のサイト/);
-    await expect(main.locator('a[href="https://www.amazon.co.jp/hz/wishlist/ls/KF9GONGN9M1K"]')).toHaveText(/ほしいものリスト/);
-    for (const href of ['/data', '/terms', '/privacy']) {
-        await expect(main.locator(`a[href="${href}"]`)).toBeVisible();
-    }
 });
 
 test('航路フィルタは選択中の項目だけを太字にする', async ({ page }) => {

@@ -7,8 +7,10 @@ import { sendContact } from '../adapters/contact/contactApi';
 import { createTurnstileWidget } from '../adapters/contact/turnstileAdapter';
 import { getTurnstileSiteKey } from '../config/contactForm';
 import { bindContactForm } from '../presentation/infoPages/contactFormBinding';
+import { bindSiteMenu } from '../presentation/common/siteMenuBinding';
 import { startStaticPageAnalytics } from './staticPageAnalytics';
 
+bindSiteMenu();
 startStaticPageAnalytics();
 void bindContactForm({
     siteKey: getTurnstileSiteKey(window.location.hostname),
