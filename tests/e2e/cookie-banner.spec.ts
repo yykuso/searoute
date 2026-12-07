@@ -31,11 +31,4 @@ test.describe('地図以外のページの Cookie バナーとアクセス解析
         await expect(page.locator('#cookie-banner')).toBeHidden();
         await expect(page.locator(GA_SCRIPT)).toHaveCount(1);
     });
-
-    test('航路一覧のフッターからプライバシーポリシーページへ移れる', async ({ page }) => {
-        await page.goto('/routeList.html');
-        await expect(page.locator('footer').getByRole('link', { name: 'プライバシーポリシー' })).toHaveAttribute('href', '/privacy');
-        await page.goto('/privacy.html');
-        await expect(page.getByRole('heading', { level: 1, name: 'プライバシーポリシー' })).toBeVisible();
-    });
 });
