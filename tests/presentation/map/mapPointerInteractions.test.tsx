@@ -36,7 +36,7 @@ describe('bindMapPointerInteractions', () => {
         bindMapPointerInteractions(map, handlers, { windowRef: matchMedia(false) });
         const event = new MouseEvent('contextmenu', { clientX: 10, clientY: 20, bubbles: true, cancelable: true });
         map.dispatchEvent(event);
-        expect(handlers.onContextMenu).toHaveBeenCalledWith(10, 20);
+        expect(handlers.onContextMenu).toHaveBeenCalledWith({ x: 10, y: 20 }, { x: 10, y: 20 });
         expect(event.defaultPrevented).toBe(true);
     });
 
@@ -59,7 +59,7 @@ describe('bindMapPointerInteractions', () => {
 
         touchEvent('touchstart', 50, 60, map);
         vi.advanceTimersByTime(LONG_PRESS_MS);
-        expect(handlers.onLongPress).toHaveBeenCalledWith(50, 60);
+        expect(handlers.onLongPress).toHaveBeenCalledWith({ x: 50, y: 60 });
 
         touchEvent('touchstart', 50, 60, map);
         touchEvent('touchmove', 80, 60, map);
@@ -71,5 +71,21 @@ describe('bindMapPointerInteractions', () => {
         vi.advanceTimersByTime(LONG_PRESS_MS);
         expect(handlers.onLongPress).toHaveBeenCalledOnce();
         unbind();
+    });
+
+    it('地図コンテナがオフセットされていても、地図座標はコンテナ左上基準で渡す (#155)', () => {
+        vi.useFakeTimers();
+        const map = document.createElement('div');
+        map.getBoundingClientRect = () => ({ left: 5, top: 56, right: 0, bottom: 0, width: 0, height: 0, x: 5, y: 56, toJSON: () => ({}) });
+        const handlers = { onContextMenu: vi.fn(), onLongPress: vi.fn() };
+        bindMapPointerInteractions(map, handlers, { windowRef: matchMedia(false) });
+        map.dispatchEvent(new MouseEvent('contextmenu', { clientX: 100, clientY: 200, bubbles: true, cancelable: true }));
+        expect(handlers.onContextMenu).toHaveBeenCalledWith({ x: 100, y: 200 }, { x: 95, y: 144 });
+
+        const touchHandlers = { onContextMenu: vi.fn(), onLongPress: vi.fn() };
+        bindMapPointerInteractions(map, touchHandlers, { windowRef: matchMedia(true) });
+        touchEvent('touchstart', 100, 200, map);
+        vi.advanceTimersByTime(LONG_PRESS_MS);
+        expect(touchHandlers.onLongPress).toHaveBeenCalledWith({ x: 95, y: 144 });
     });
 });
