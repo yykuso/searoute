@@ -18,6 +18,7 @@ import type {
     MapCameraPort,
     MarkerPort,
     NavigationPort,
+    NearbyRoute,
     PortClickEvent,
     PortRepository,
     RouteClickEvent,
@@ -94,9 +95,16 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         }
     }
 
-    function showRoute(properties: RouteProperties, details: RouteDetails, sourceId: string): void {
+    function showRoute(properties: RouteProperties, details: RouteDetails, sourceId: string, nearbyRoutes?: NearbyRoute[]): void {
         const businessNameParts = splitBusinessName(properties.businessName);
-        const body: DrawerBody = { kind: 'route', properties, details, sourceId, shipImage: null };
+        const body: DrawerBody = {
+            kind: 'route',
+            properties,
+            details,
+            sourceId,
+            shipImage: null,
+            ...(nearbyRoutes && nearbyRoutes.length > 1 ? { nearbyRoutes } : {}),
+        };
         showDrawerWithPinClear(body, businessNameParts.primary, businessNameParts.secondary);
         void loadShipImage(body, details);
     }
@@ -125,10 +133,32 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         showDrawerWithPinClear(body, portName, '港湾情報');
     }
 
+    // 直近の地図タップ（「近くの航路」一覧で切り替えるときに位置・候補を引き継ぐ）
+    let lastRouteClick: RouteClickEvent | null = null;
+
     /** 地図上の航路クリック */
     async function selectRoute(event: RouteClickEvent): Promise<void> {
+        lastRouteClick = event;
+        await openClickedRoute(event);
+        analytics.trackEvent('marker_click', 'map', event.properties.businessName);
+    }
+
+    /** 「近くの航路」一覧で航路を切り替える */
+    async function selectNearbyRoute(routeId: string | number, sourceId: string): Promise<boolean> {
+        const event = lastRouteClick;
+        const target = event?.nearbyRoutes?.find(route =>
+            route.sourceId === sourceId && String(route.properties.routeId) === String(routeId));
+        if (!event || !target) return false;
+        await openClickedRoute({ ...event, properties: target.properties, sourceId: target.sourceId });
+        analytics.trackEvent('nearby_route_select', 'map', target.properties.businessName);
+        return true;
+    }
+
+    async function openClickedRoute(event: RouteClickEvent): Promise<void> {
         const { properties, sourceId } = event;
         const details = await routeDetails.loadRouteDetails(properties.routeId, sourceId);
+        // 読み込み中に別の場所がタップされたら、古い結果は表示しない
+        if (lastRouteClick && lastRouteClick.lngLat !== event.lngLat) return;
 
         drawerViewModel.setContext({
             type: 'route',
@@ -138,8 +168,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
             lng: event.lngLat?.lng,
             zoom: event.zoom,
         });
-        showRoute(properties, details, sourceId);
-        analytics.trackEvent('marker_click', 'map', properties.businessName);
+        showRoute(properties, details, sourceId, event.nearbyRoutes);
     }
 
     /** 地図上の港湾クリック */
@@ -227,6 +256,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
 
     return {
         selectRoute,
+        selectNearbyRoute,
         selectPort,
         openCoordinate,
         handleBackgroundClick,

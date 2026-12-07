@@ -20,7 +20,7 @@ import type { GeoJsonFeature, GeoJsonFeatureCollection, RouteDetails, RoutePrope
 import { trackEvent } from '../analytics/googleAnalyticsAdapter';
 import { createRouteDetailsRepository } from '../data/routeDetailsRepository';
 import { map } from './mapRegistry';
-import { getHitRadius, pickNearest } from './routeHitTest';
+import { filterNearby, getHitRadius, rankByDistance } from './routeHitTest';
 import type { ScreenPoint } from './routeHitTest';
 
 type Expression = unknown[];
@@ -453,25 +453,42 @@ export interface RouteHit {
 }
 
 /**
- * タップ点の周囲（タッチ約14px・マウス約4px）から、最も近い航路を探す
+ * タップ点の周囲（タッチ約14px・マウス約4px）にある航路を近い順に返す。
+ * 同じ航路は最も近い区間1件にまとめ、最近傍と見分けにくいものだけを残す（先頭が最近傍）
  */
-export function findRouteAtPoint(point: ScreenPoint, originalEvent?: unknown): RouteHit | null {
+export function findRoutesAtPoint(point: ScreenPoint, originalEvent?: unknown): RouteHit[] {
     const bindings = Object.entries(eventHandle);
-    if (bindings.length === 0) return null;
+    if (bindings.length === 0) return [];
 
     const layerToSource = new Map(bindings.map(([sourceId, b]) => [b.handleId, sourceId]));
     const layers = bindings.map(([, b]) => b.handleId).filter(layerId => map.getLayer(layerId));
-    if (layers.length === 0) return null;
+    if (layers.length === 0) return [];
 
     const r = getHitRadius(originalEvent, isCoarsePointer);
     const bbox: [PointLike, PointLike] = [[point.x - r, point.y - r], [point.x + r, point.y + r]];
     const candidates = map.queryRenderedFeatures(bbox, { layers });
-    if (candidates.length === 0) return null;
+    if (candidates.length === 0) return [];
 
-    const nearest = pickNearest(candidates, point, ([lng, lat]) => map.project([lng, lat]));
-    const sourceId = nearest && layerToSource.get(nearest.layer.id);
-    if (!nearest || !sourceId) return null;
-    return { sourceId, properties: nearest.properties as RouteProperties };
+    const seen = new Set<string>();
+    const ranked = rankByDistance(candidates, point, ([lng, lat]) => map.project([lng, lat]))
+        .filter(({ candidate }) => {
+            const sourceId = layerToSource.get(candidate.layer.id);
+            if (!sourceId) return false;
+            const key = `${sourceId}:${String((candidate.properties as RouteProperties).routeId)}`;
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        });
+
+    return filterNearby(ranked).map(({ candidate }) => ({
+        sourceId: layerToSource.get(candidate.layer.id) as string,
+        properties: candidate.properties as RouteProperties,
+    }));
+}
+
+/** タップ点に最も近い航路 */
+export function findRouteAtPoint(point: ScreenPoint, originalEvent?: unknown): RouteHit | null {
+    return findRoutesAtPoint(point, originalEvent)[0] ?? null;
 }
 
 let routeClickListenerMap: unknown = null;
@@ -481,11 +498,13 @@ function ensureRouteClickListener(): void {
     routeClickListenerMap = map;
     map.on('click', (event: MapMouseEvent) => {
         if (routeClickBlocker(event.point)) return;
-        const hit = findRouteAtPoint(event.point, event.originalEvent);
+        const hits = findRoutesAtPoint(event.point, event.originalEvent);
+        const hit = hits[0];
         if (!hit) return;
         void routeClickHandler({
             properties: hit.properties,
             sourceId: hit.sourceId,
+            nearbyRoutes: hits.length > 1 ? hits : undefined,
             lngLat: event.lngLat ? { lat: event.lngLat.lat, lng: event.lngLat.lng } : undefined,
             zoom: map.getZoom(),
         });

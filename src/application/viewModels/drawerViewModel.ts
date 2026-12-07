@@ -1,7 +1,7 @@
 import type { ShareContext, ShareType } from '../../domain/shareContext';
 import type { PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
 import type { PortDrawerInfo } from '../portDrawerInfo';
-import type { ShipImage } from '../ports';
+import type { NearbyRoute, ShipImage } from '../ports';
 
 /** ドロワー本文の表示モデル（HTML/JSX への変換は presentation が行う） */
 export type DrawerBody =
@@ -11,6 +11,8 @@ export type DrawerBody =
         details: RouteDetails;
         sourceId: string;
         shipImage: ShipImage | null;
+        /** 地図タップの近くにある航路（2件以上のときだけ。ヘッダーの一覧から切り替える） */
+        nearbyRoutes?: NearbyRoute[];
     }
     | ({
         kind: 'port';

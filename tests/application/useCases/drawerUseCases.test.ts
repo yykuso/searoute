@@ -215,4 +215,57 @@ describe('drawerUseCases', () => {
         expect(await createDrawerUseCases(deps).openRoute('42', 'geojson_sea_route')).toBe(false);
         expect(show).not.toHaveBeenCalled();
     });
+
+    it('近くの航路の候補をドロワー本文に渡し、一覧から切り替えても位置と候補を引き継ぐ', async () => {
+        configureDrawerPresenter({ show: vi.fn(() => true) });
+        const { deps, viewModel } = createDeps();
+        const useCases = createDrawerUseCases(deps);
+        const nearbyRoutes = [
+            { properties: { routeId: 7, businessName: 'A汽船' }, sourceId: 'geojson_sea_route' },
+            { properties: { routeId: 8, businessName: 'B汽船' }, sourceId: 'geojson_sea_route' },
+        ];
+
+        await useCases.selectRoute({
+            properties: nearbyRoutes[0].properties,
+            sourceId: 'geojson_sea_route',
+            lngLat: { lat: 34, lng: 135 },
+            zoom: 9,
+            nearbyRoutes,
+        });
+        expect(drawerViewModel.getState().content?.body).toMatchObject({ kind: 'route', nearbyRoutes });
+
+        await expect(useCases.selectNearbyRoute('8', 'geojson_sea_route')).resolves.toBe(true);
+
+        expect(deps.routeDetails.loadRouteDetails).toHaveBeenLastCalledWith(8, 'geojson_sea_route');
+        expect(viewModel.getState().context).toEqual({
+            type: 'route', routeId: 8, sourceId: 'geojson_sea_route', lat: 34, lng: 135, zoom: 9,
+        });
+        expect(drawerViewModel.getState().content).toMatchObject({
+            title: 'B汽船',
+            body: { properties: { routeId: 8 }, nearbyRoutes },
+        });
+    });
+
+    it('候補に無い航路への切り替えは何もしない', async () => {
+        configureDrawerPresenter({ show: vi.fn(() => true) });
+        const { deps } = createDeps();
+        const useCases = createDrawerUseCases(deps);
+
+        await expect(useCases.selectNearbyRoute(99, 'geojson_sea_route')).resolves.toBe(false);
+        expect(deps.routeDetails.loadRouteDetails).not.toHaveBeenCalled();
+    });
+
+    it('候補が1つだけならドロワー本文に候補を持たせない', async () => {
+        configureDrawerPresenter({ show: vi.fn(() => true) });
+        const { deps } = createDeps();
+
+        await createDrawerUseCases(deps).selectRoute({
+            properties: { routeId: 7, businessName: 'A汽船' },
+            sourceId: 'geojson_sea_route',
+            zoom: 9,
+            nearbyRoutes: [{ properties: { routeId: 7, businessName: 'A汽船' }, sourceId: 'geojson_sea_route' }],
+        });
+
+        expect(drawerViewModel.getState().content?.body).not.toHaveProperty('nearbyRoutes');
+    });
 });

@@ -146,12 +146,20 @@ export interface LoggerPort {
     error(...args: unknown[]): void;
 }
 
+/** タップ点の近くにある航路（切り替え候補） */
+export interface NearbyRoute {
+    properties: RouteProperties;
+    sourceId: string;
+}
+
 /** 地図クリックで航路が選択されたときのイベント */
 export interface RouteClickEvent {
     properties: RouteProperties;
     sourceId: string;
     lngLat?: { lat: number; lng: number };
     zoom: number;
+    /** タップ点の近くに複数の航路があるときの候補（近い順、先頭は選択された航路） */
+    nearbyRoutes?: NearbyRoute[];
 }
 
 /** 地図クリックで港湾が選択されたときのイベント */

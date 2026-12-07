@@ -4,7 +4,7 @@
  * - タイトル・本文は drawerViewModel の content から描画する
  */
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { configureDrawerPresenter, hideDrawer } from '../../application/viewModels/drawerViewModel';
+import { configureDrawerPresenter, executeDrawerAction, hideDrawer } from '../../application/viewModels/drawerViewModel';
 import type { DrawerState } from '../../application/viewModels/drawerViewModel';
 import { showToast } from '../common/toast';
 import { useViewModelState } from '../hooks/useViewModelState';
@@ -46,6 +46,82 @@ function DrawerTitle({ viewModel }: { viewModel: SubscribableViewModel<DrawerSta
 function DrawerContent({ viewModel }: { viewModel: SubscribableViewModel<DrawerState> }) {
     const { content } = useViewModelState(viewModel);
     return content ? <DrawerBodyView body={content.body} /> : null;
+}
+
+/**
+ * 地図タップの近くにある他の航路。ヘッダーの「他N件」ボタンを押すと一覧を出し、選ぶと切り替える
+ */
+export function NearbyRoutesMenu({ viewModel }: { viewModel: SubscribableViewModel<DrawerState> }) {
+    const { content } = useViewModelState(viewModel);
+    const [open, setOpen] = useState(false);
+    const menuRef = useRef<HTMLDivElement | null>(null);
+    const body = content?.body;
+
+    // 表示する航路が変わったら閉じる
+    useEffect(() => { setOpen(false); }, [body]);
+
+    // 一覧の外を押したら閉じる
+    useEffect(() => {
+        if (!open) return undefined;
+        const onPointerDown = (event: Event) => {
+            if (!menuRef.current?.contains(event.target as Node)) setOpen(false);
+        };
+        document.addEventListener('pointerdown', onPointerDown, true);
+        return () => document.removeEventListener('pointerdown', onPointerDown, true);
+    }, [open]);
+
+    if (body?.kind !== 'route' || !body.nearbyRoutes || body.nearbyRoutes.length < 2) {
+        return null;
+    }
+    const currentRouteId = String(body.properties.routeId);
+    const others = body.nearbyRoutes.filter(route =>
+        !(route.sourceId === body.sourceId && String(route.properties.routeId) === currentRouteId));
+    if (others.length === 0) return null;
+
+    return (
+        <div className="relative self-start" ref={menuRef}>
+            <button
+                type="button"
+                aria-label={`近くの航路（他${others.length}件）`}
+                aria-expanded={open}
+                className={`h-8 px-2.5 rounded-full text-xs font-bold whitespace-nowrap transition-colors ${open ? 'bg-sky-600 text-white' : 'bg-sky-100 text-sky-700 hover:bg-sky-200'}`}
+                onClick={() => setOpen(value => !value)}
+            >
+                他{others.length}件
+            </button>
+            {open && (
+                <div
+                    className="absolute right-0 top-full mt-1 z-10 w-64 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white shadow-lg"
+                    data-drawer-nodrag
+                >
+                    <p className="px-3 pt-2 pb-1 text-xs text-slate-500">近くの航路</p>
+                    <ul className="max-h-40 overflow-y-auto overscroll-contain touch-pan-y pb-1">
+                        {others.map(route => {
+                            const { routeId, businessName, routeName, color } = route.properties;
+                            return (
+                                <li key={`${route.sourceId}:${String(routeId)}`}>
+                                    <button
+                                        type="button"
+                                        className="w-full flex items-center gap-2 px-3 py-1.5 text-left hover:bg-slate-100"
+                                        onClick={() => {
+                                            setOpen(false);
+                                            executeDrawerAction('select-nearby-route', { routeId: String(routeId), sourceId: route.sourceId });
+                                        }}
+                                    >
+                                        <span className="inline-block h-2.5 w-2.5 shrink-0 rounded-full" style={{ background: color || '#000000' }}></span>
+                                        <span className="min-w-0">
+                                            <span className="block text-sm text-slate-800 truncate">{businessName || '航路'}</span>
+                                            {routeName && <span className="block text-xs text-slate-500 truncate">{routeName}</span>}
+                                        </span>
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            )}
+        </div>
+    );
 }
 
 function ShareButton({ copyShareUrl }: Pick<DetailDrawerProps, 'copyShareUrl'>) {
@@ -109,7 +185,8 @@ export const DetailDrawer = memo(function DetailDrawer({ viewModel, ready, copyS
                 <h2 id="detail-drawer-title" className="text-lg font-bold text-sky-700 wrap-break-word max-w-[calc(100%-5rem)] leading-tight">
                     <DrawerTitle viewModel={viewModel} />
                 </h2>
-                <div className="flex items-center gap-2">
+                <div className="flex shrink-0 items-center gap-2 ml-2">
+                    <NearbyRoutesMenu viewModel={viewModel} />
                     <ShareButton copyShareUrl={copyShareUrl} />
                     <button id="detail-drawer-close-btn" aria-label="詳細情報を閉じる" className="self-start text-slate-400 hover:text-slate-700 text-2xl font-bold focus:outline-none" onClick={() => hideDrawer()}>
                         <span className="bg-slate-200 hover:bg-slate-300 w-8 h-8 flex items-center justify-center rounded-full p-0 transition-colors">
