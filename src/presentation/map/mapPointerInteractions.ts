@@ -16,11 +16,20 @@ export function isMapControlTarget(target: unknown): boolean {
     return Boolean((target as Element | null)?.closest?.('.maplibregl-ctrl'));
 }
 
+export interface ScreenPoint {
+    x: number;
+    y: number;
+}
+
 export interface MapPointerHandlers {
-    /** 右クリック位置（画面座標） */
-    onContextMenu(x: number, y: number): void;
-    /** 長押し位置（画面座標） */
-    onLongPress(x: number, y: number): void;
+    /**
+     * 右クリック位置
+     * @param viewport ビューポート基準（メニューの配置用）
+     * @param map 地図コンテナ左上基準（unproject 用）
+     */
+    onContextMenu(viewport: ScreenPoint, map: ScreenPoint): void;
+    /** 長押し位置（地図コンテナ左上基準。unproject 用） */
+    onLongPress(map: ScreenPoint): void;
 }
 
 export function bindMapPointerInteractions(
@@ -30,12 +39,21 @@ export function bindMapPointerInteractions(
 ): () => void {
     const isCoarsePointer = () => windowRef.matchMedia('(pointer: coarse)').matches;
 
+    // #map はヘッダー＋safe-area 分下にずれているため、client 座標をコンテナ基準へ変換する
+    const toMapPoint = (clientX: number, clientY: number): ScreenPoint => {
+        const rect = mapElement.getBoundingClientRect();
+        return { x: clientX - rect.left, y: clientY - rect.top };
+    };
+
     // PC: 右クリックでコンテキストメニュー
     const handleContextMenu = (event: MouseEvent) => {
         if (isCoarsePointer()) return;
         if (isMapControlTarget(event.target)) return;
         event.preventDefault();
-        handlers.onContextMenu(event.clientX, event.clientY);
+        handlers.onContextMenu(
+            { x: event.clientX, y: event.clientY },
+            toMapPoint(event.clientX, event.clientY),
+        );
     };
 
     // モバイル: 長押し（700ms）で座標ドロワーを表示
@@ -53,7 +71,7 @@ export function bindMapPointerInteractions(
         touchStartY = event.touches[0].clientY;
         touchTimeout = setTimeout(() => {
             if (!isDragging) {
-                handlers.onLongPress(touchStartX, touchStartY);
+                handlers.onLongPress(toMapPoint(touchStartX, touchStartY));
             }
         }, LONG_PRESS_MS);
     };
