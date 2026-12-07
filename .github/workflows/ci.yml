@@ -26,3 +26,24 @@ jobs:
       - run: npm run typecheck
       - run: npm run lint
       - run: npm test
+
+  # E2E（Playwright）。ビルド成果物を vite preview で配信して確かめる（playwright.config.ts の webServer）
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci
+      # --with-deps で日本語を表示できるフォント（fonts-wqy-zenhei など）も入る。ヘッダーの幅の確認に要る
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7
