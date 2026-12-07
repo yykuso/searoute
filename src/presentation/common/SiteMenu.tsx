@@ -20,7 +20,8 @@ export function SiteMenu({ buttonClassName }: { buttonClassName: string }) {
                 <Icon className="fas fa-bars text-base" />
                 <span>その他</span>
             </summary>
-            <div {...{ [SITE_MENU_CLOSE_ATTRIBUTE]: '' }} className="site-menu-backdrop fixed inset-0 bg-black/40" aria-hidden="true" />
+            {/* cursor-pointer：iOS Safari はクリックできる見た目でない要素のタップでは click を document まで届けないため */}
+            <div {...{ [SITE_MENU_CLOSE_ATTRIBUTE]: '' }} className="site-menu-backdrop fixed inset-0 cursor-pointer bg-black/40" aria-hidden="true" />
             <div className="site-menu-panel fixed inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col bg-white pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] text-slate-800 shadow-xl">
                 <div className="flex h-(--rl-header-h) shrink-0 items-center justify-between border-b border-slate-200 pr-1.5 pl-4">
                     <p className="m-0 text-sm font-bold text-slate-500">その他</p>

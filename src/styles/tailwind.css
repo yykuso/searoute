@@ -286,6 +286,10 @@ html:has(.route-list-page, .route-detail-page, .port-list-page, .port-page, .inf
 header:has(.site-menu[open]) {
     z-index: 10001;
 }
+/* 開いている間は後ろのページをスクロールさせない */
+html:has(.site-menu[open]) {
+    overflow: hidden;
+}
 .site-menu[open] .site-menu-backdrop {
     animation: site-menu-fade 0.2s ease-out;
 }
