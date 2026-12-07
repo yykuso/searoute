@@ -11,7 +11,7 @@ export type DrawerBody =
         details: RouteDetails;
         sourceId: string;
         shipImage: ShipImage | null;
-        /** 地図タップの近くにある航路（2件以上のときだけ。チップで切り替える） */
+        /** 地図タップの近くにある航路（2件以上のときだけ。ヘッダーの一覧から切り替える） */
         nearbyRoutes?: NearbyRoute[];
     }
     | ({

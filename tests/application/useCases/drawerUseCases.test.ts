@@ -216,7 +216,7 @@ describe('drawerUseCases', () => {
         expect(show).not.toHaveBeenCalled();
     });
 
-    it('近くの航路の候補をドロワー本文に渡し、チップで切り替えても位置と候補を引き継ぐ', async () => {
+    it('近くの航路の候補をドロワー本文に渡し、一覧から切り替えても位置と候補を引き継ぐ', async () => {
         configureDrawerPresenter({ show: vi.fn(() => true) });
         const { deps, viewModel } = createDeps();
         const useCases = createDrawerUseCases(deps);

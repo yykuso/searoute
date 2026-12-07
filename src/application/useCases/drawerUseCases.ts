@@ -133,7 +133,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         showDrawerWithPinClear(body, portName, '港湾情報');
     }
 
-    // 直近の地図タップ（「近くの航路」チップで切り替えるときに位置・候補を引き継ぐ）
+    // 直近の地図タップ（「近くの航路」一覧で切り替えるときに位置・候補を引き継ぐ）
     let lastRouteClick: RouteClickEvent | null = null;
 
     /** 地図上の航路クリック */
@@ -143,7 +143,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         analytics.trackEvent('marker_click', 'map', event.properties.businessName);
     }
 
-    /** 「近くの航路」チップで航路を切り替える */
+    /** 「近くの航路」一覧で航路を切り替える */
     async function selectNearbyRoute(routeId: string | number, sourceId: string): Promise<boolean> {
         const event = lastRouteClick;
         const target = event?.nearbyRoutes?.find(route =>
