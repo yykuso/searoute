@@ -94,3 +94,34 @@ export function pickNearest<T extends { geometry: Geometry | null | undefined }>
     }
     return best;
 }
+
+export interface RankedCandidate<T> {
+    candidate: T;
+    distance: number;
+}
+
+/** 候補を点に近い順に並べる（同じ距離なら元の順） */
+export function rankByDistance<T extends { geometry: Geometry | null | undefined }>(
+    candidates: readonly T[],
+    point: ScreenPoint,
+    project: (position: Position) => ScreenPoint,
+): RankedCandidate<T>[] {
+    return candidates
+        .map((candidate, index) => ({ candidate, index, distance: distanceToGeometry(point, candidate.geometry, project) }))
+        .sort((a, b) => a.distance - b.distance || a.index - b.index)
+        .map(({ candidate, distance }) => ({ candidate, distance }));
+}
+
+/** 「近くの航路」として並べる距離の目安：最近傍の2倍以内、または4px以内 */
+export const NEARBY_DISTANCE_RATIO = 2;
+export const NEARBY_MIN_DISTANCE = 4;
+
+/**
+ * 近い順の候補から、最近傍と見分けにくいもの（＝切り替え候補）だけを残す。
+ * 先頭（最近傍）は必ず残る
+ */
+export function filterNearby<T>(ranked: readonly RankedCandidate<T>[]): RankedCandidate<T>[] {
+    if (ranked.length === 0) return [];
+    const limit = Math.max(ranked[0].distance * NEARBY_DISTANCE_RATIO, NEARBY_MIN_DISTANCE);
+    return ranked.filter((item, index) => index === 0 || item.distance <= limit);
+}

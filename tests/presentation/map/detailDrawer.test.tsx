@@ -185,6 +185,34 @@ describe('DetailDrawer', () => {
         expect(drawerViewModel.getState().drawer.isOpen).toBe(false);
     });
 
+    it('近くの航路を現在の航路以外のチップで並べ、タップで切り替えアクションを実行する', () => {
+        const selectNearby = vi.fn();
+        const unregister = registerDrawerAction('select-nearby-route', selectNearby);
+        render(<DetailDrawer viewModel={drawerViewModel} ready copyShareUrl={vi.fn()} createController={() => ({ show: vi.fn(), hide: vi.fn(), minimize: vi.fn(), dispose: vi.fn() })} />);
+        const nearbyRoutes = [
+            { properties: { routeId: 1, businessName: 'A汽船', routeName: '本線', color: '#ff0000' }, sourceId: 'geojson_sea_route' },
+            { properties: { routeId: 2, businessName: '東海汽船', routeName: '大島航路', color: '#0000ff' }, sourceId: 'geojson_sea_route' },
+        ];
+
+        act(() => {
+            showDrawer({ kind: 'route', properties: nearbyRoutes[0].properties, details: {}, sourceId: 'geojson_sea_route', shipImage: null, nearbyRoutes }, 'A汽船');
+        });
+
+        expect(screen.getByText('近くの航路')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'A汽船 本線' })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: '東海汽船 大島航路' }));
+        expect(selectNearby).toHaveBeenCalledWith({ routeId: '2', sourceId: 'geojson_sea_route' });
+        unregister();
+    });
+
+    it('近くの航路が無ければチップを出さない', () => {
+        render(<DetailDrawer viewModel={drawerViewModel} ready copyShareUrl={vi.fn()} createController={() => ({ show: vi.fn(), hide: vi.fn(), minimize: vi.fn(), dispose: vi.fn() })} />);
+        act(() => {
+            showDrawer({ kind: 'route', properties: { routeId: 1, businessName: 'A汽船' }, details: {}, sourceId: 'geojson_sea_route', shipImage: null }, 'A汽船');
+        });
+        expect(screen.queryByText('近くの航路')).toBeNull();
+    });
+
     it('共有ボタンでURLをコピーし、アイコンを一時的にチェックへ変える', async () => {
         const copyShareUrl = vi.fn(async (onCopied: () => void) => { onCopied(); });
         render(<DetailDrawer viewModel={createDrawerViewModel()} ready copyShareUrl={copyShareUrl} />);

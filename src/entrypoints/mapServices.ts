@@ -85,6 +85,10 @@ export function createMapServices({
     registerDrawerAction('zoom-route', ({ routeId, sourceId }) => {
         void routeMap.zoomToRoute({ routeId, sourceId: sourceId as string });
     });
+    registerDrawerAction('select-nearby-route', ({ routeId, sourceId }) => {
+        if (routeId === undefined || sourceId === undefined) return;
+        void drawer.selectNearbyRoute(routeId, sourceId);
+    });
     registerDrawerAction('zoom-route-section', ({ routeId, lineId, sourceId }) => {
         void routeMap.zoomToRouteSection(routeId as string, lineId as string, sourceId as string);
     });

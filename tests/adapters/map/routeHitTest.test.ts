@@ -2,9 +2,11 @@ import { describe, expect, it } from 'vitest';
 import {
     distanceToGeometry,
     distanceToSegment,
+    filterNearby,
     getHitRadius,
     MOUSE_HIT_RADIUS,
     pickNearest,
+    rankByDistance,
     TOUCH_HIT_RADIUS,
 } from '../../../src/adapters/map/routeHitTest';
 
@@ -63,5 +65,28 @@ describe('pickNearest', () => {
 
     it('候補が無ければ null を返す', () => {
         expect(pickNearest([], { x: 0, y: 0 }, identity)).toBeNull();
+    });
+});
+
+describe('rankByDistance / filterNearby', () => {
+    const line = (id: string, y: number) => ({ id, geometry: { type: 'LineString' as const, coordinates: [[0, y], [20, y]] } });
+
+    it('近い順に並べる', () => {
+        const ranked = rankByDistance([line('c', 9), line('a', 1), line('b', 3)], { x: 10, y: 0 }, identity);
+        expect(ranked.map(r => [r.candidate.id, r.distance])).toEqual([['a', 1], ['b', 3], ['c', 9]]);
+    });
+
+    it('最近傍の2倍より遠い候補は外す', () => {
+        const ranked = rankByDistance([line('a', 3), line('b', 6), line('c', 7)], { x: 10, y: 0 }, identity);
+        expect(filterNearby(ranked).map(r => r.candidate.id)).toEqual(['a', 'b']);
+    });
+
+    it('線の真上をタップしたときは4px以内の候補だけ残す', () => {
+        const ranked = rankByDistance([line('a', 0), line('b', 4), line('c', 5)], { x: 10, y: 0 }, identity);
+        expect(filterNearby(ranked).map(r => r.candidate.id)).toEqual(['a', 'b']);
+    });
+
+    it('候補が無ければ空配列', () => {
+        expect(filterNearby([])).toEqual([]);
     });
 });

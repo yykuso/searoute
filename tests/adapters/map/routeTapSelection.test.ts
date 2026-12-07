@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
     addSeaRouteLayer,
     findRouteAtPoint,
+    findRoutesAtPoint,
     removeSeaRouteClickEvent,
     setCoarsePointerDetector,
     setRouteClickBlocker,
@@ -104,5 +105,39 @@ describe('航路のタップ判定', () => {
         clickListeners.forEach(listener => listener({ point: { x: 50, y: 50 }, originalEvent: {} }));
 
         expect(handler).not.toHaveBeenCalled();
+    });
+
+    it('同じ航路は最も近い区間1件にまとめ、見分けにくい候補だけを近い順に返す', () => {
+        queryRenderedFeatures.mockReturnValue([
+            routeFeature('a', 46),
+            routeFeature('b', 47),
+            routeFeature('b', 48),
+            routeFeature('far', 60),
+        ]);
+
+        const hits = findRoutesAtPoint({ x: 50, y: 50 }, { pointerType: 'touch' });
+
+        expect(hits.map(h => h.properties.routeId)).toEqual(['b', 'a']);
+    });
+
+    it('近くに複数の航路があればクリック時に候補も渡す', () => {
+        const handler = vi.fn();
+        setRouteClickHandler(handler);
+        queryRenderedFeatures.mockReturnValue([routeFeature('a', 47), routeFeature('b', 53)]);
+
+        clickListeners.forEach(listener => listener({ point: { x: 50, y: 50 }, originalEvent: { pointerType: 'touch' } }));
+
+        expect(handler.mock.calls[0][0].nearbyRoutes.map((r: { properties: { routeId: string } }) => r.properties.routeId))
+            .toEqual(['a', 'b']);
+    });
+
+    it('候補が1つならクリック時の候補は渡さない', () => {
+        const handler = vi.fn();
+        setRouteClickHandler(handler);
+        queryRenderedFeatures.mockReturnValue([routeFeature('a', 47)]);
+
+        clickListeners.forEach(listener => listener({ point: { x: 50, y: 50 }, originalEvent: { pointerType: 'touch' } }));
+
+        expect(handler.mock.calls[0][0].nearbyRoutes).toBeUndefined();
     });
 });

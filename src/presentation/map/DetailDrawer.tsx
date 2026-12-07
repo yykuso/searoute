@@ -4,7 +4,7 @@
  * - タイトル・本文は drawerViewModel の content から描画する
  */
 import { memo, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { configureDrawerPresenter, hideDrawer } from '../../application/viewModels/drawerViewModel';
+import { configureDrawerPresenter, executeDrawerAction, hideDrawer } from '../../application/viewModels/drawerViewModel';
 import type { DrawerState } from '../../application/viewModels/drawerViewModel';
 import { showToast } from '../common/toast';
 import { useViewModelState } from '../hooks/useViewModelState';
@@ -46,6 +46,42 @@ function DrawerTitle({ viewModel }: { viewModel: SubscribableViewModel<DrawerSta
 function DrawerContent({ viewModel }: { viewModel: SubscribableViewModel<DrawerState> }) {
     const { content } = useViewModelState(viewModel);
     return content ? <DrawerBodyView body={content.body} /> : null;
+}
+
+/** 地図タップの近くにある他の航路（タップで切り替え）。1行・横スクロール */
+export function NearbyRouteChips({ viewModel }: { viewModel: SubscribableViewModel<DrawerState> }) {
+    const { content } = useViewModelState(viewModel);
+    const body = content?.body;
+    if (body?.kind !== 'route' || !body.nearbyRoutes || body.nearbyRoutes.length < 2) {
+        return null;
+    }
+    const currentRouteId = String(body.properties.routeId);
+    const others = body.nearbyRoutes.filter(route =>
+        !(route.sourceId === body.sourceId && String(route.properties.routeId) === currentRouteId));
+    if (others.length === 0) return null;
+
+    return (
+        <div className="mx-4 mb-2 flex items-center gap-2" data-testid="nearby-routes">
+            <span className="shrink-0 text-xs text-slate-500">近くの航路</span>
+            <div className="flex gap-1.5 overflow-x-auto whitespace-nowrap pb-0.5 [scrollbar-width:none]">
+                {others.map(route => {
+                    const { routeId, businessName, routeName, color } = route.properties;
+                    const label = [businessName, routeName].filter(Boolean).join(' ');
+                    return (
+                        <button
+                            key={`${route.sourceId}:${String(routeId)}`}
+                            type="button"
+                            className="shrink-0 inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2.5 py-0.5 text-xs text-slate-700 hover:bg-slate-100"
+                            onClick={() => executeDrawerAction('select-nearby-route', { routeId: String(routeId), sourceId: route.sourceId })}
+                        >
+                            <span className="inline-block h-2 w-2 rounded-full" style={{ background: color || '#000000' }}></span>
+                            {label || '航路'}
+                        </button>
+                    );
+                })}
+            </div>
+        </div>
+    );
 }
 
 function ShareButton({ copyShareUrl }: Pick<DetailDrawerProps, 'copyShareUrl'>) {
@@ -118,6 +154,7 @@ export const DetailDrawer = memo(function DetailDrawer({ viewModel, ready, copyS
                     </button>
                 </div>
             </div>
+            <NearbyRouteChips viewModel={viewModel} />
             <div id="detail-drawer-content" className="text-sm text-slate-700 space-y-2" style={{ overscrollBehavior: 'none' }} ref={contentRef}>
                 <DrawerContent viewModel={viewModel} />
             </div>
