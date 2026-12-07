@@ -5,7 +5,7 @@ vi.mock('../../../src/adapters/map/pmtilesLayerAdapter', () => ({
     animateToRouteBounds: vi.fn(),
     calculateBounds: vi.fn(() => null),
     calculateFitBoundsPadding: vi.fn(),
-    getSeaRouteHandleIds: vi.fn(() => []),
+    findRouteAtPoint: vi.fn(() => null),
     highlightRouteFeatures: vi.fn(),
     loadRouteDetails: vi.fn(async () => ({})),
     queryRouteFeatures: vi.fn(),

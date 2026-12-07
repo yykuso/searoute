@@ -15,7 +15,7 @@ import { renderGeocoderSuggestion } from './geocoderSuggestion';
 import type { RouteSearchTarget } from '../../application/useCases/placeSearchUseCases';
 import { bindGeolocateTrackingZoom, getInitialMapView, getMapRenderScale } from '../../application/useCases/mapUseCases';
 import type { GeolocateControlLike, ZoomableMapLike } from '../../application/useCases/mapUseCases';
-import { addResetClickEvent } from './geoJsonLayerAdapter';
+import { addResetClickEvent, isPortAtPoint } from './geoJsonLayerAdapter';
 import { getCurrentMapStyleUrl, OSM_ATTRIBUTION } from './layerManager';
 import { map, setMap } from './mapRegistry';
 import {
@@ -24,7 +24,7 @@ import {
     scheduleMapResizeBurst,
     watchMapContainerResize,
 } from './mapViewportGuard';
-import { initPmtilesLayers, setupPmtilesProtocol } from './pmtilesLayerAdapter';
+import { initPmtilesLayers, setRouteClickBlocker, setupPmtilesProtocol } from './pmtilesLayerAdapter';
 import type { PmtilesEnvironment } from './pmtilesLayerAdapter';
 
 export interface CreateSearouteMapOptions {
@@ -76,6 +76,8 @@ export function createSearouteMap({ container, settings, onBackgroundClick }: Cr
 
     bindMapMoveEndPersistence(settings);
     addResetClickEvent(onBackgroundClick);
+    // 港と航路が重なるときは港のタップを優先する
+    setRouteClickBlocker(isPortAtPoint);
     bindMapResizeGuards();
 
     map.on('load', () => {

@@ -24,7 +24,7 @@ import {
     animateToRouteBounds,
     calculateBounds,
     calculateFitBoundsPadding,
-    getSeaRouteHandleIds,
+    findRouteAtPoint,
     highlightRouteFeatures,
     loadRouteDetails,
     queryRouteFeatures,
@@ -344,13 +344,20 @@ export function removeClickEvent(id: string): void {
  */
 export function addResetClickEvent(onBackgroundClick: () => void): void {
     map.on('click', (event: MapMouseEvent) => {
-        const portHandleIds  = Object.values(eventHandle).map(b => b.handleId).filter(Boolean);
-        const routeHandleIds = getSeaRouteHandleIds();
-        const validIds = [...portHandleIds, ...routeHandleIds];
-
-        const features = map.queryRenderedFeatures(event.point);
-        if (!features.find(feature => validIds.includes(feature.layer.id))) {
-            onBackgroundClick();
-        }
+        if (isPortAtPoint(event.point)) return;
+        // 航路は周囲の当たり判定込みで判定する（航路クリックと同じ基準にそろえる）
+        if (findRouteAtPoint(event.point, event.originalEvent)) return;
+        onBackgroundClick();
     });
+}
+
+/**
+ * 指定した画面座標に港があるか（航路より港のタップを優先するために使う）
+ */
+export function isPortAtPoint(point: { x: number; y: number }): boolean {
+    const layers = Object.values(eventHandle)
+        .map(b => b.handleId)
+        .filter(layerId => layerId && map.getLayer(layerId));
+    if (layers.length === 0) return false;
+    return map.queryRenderedFeatures([point.x, point.y], { layers }).length > 0;
 }

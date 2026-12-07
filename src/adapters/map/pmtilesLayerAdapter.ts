@@ -8,7 +8,7 @@
  * - 航路フィルターの適用
  */
 import type { FeatureCollection } from 'geojson';
-import type { FilterSpecification, MapGeoJSONFeature, MapLayerMouseEvent } from 'maplibre-gl';
+import type { FilterSpecification, MapMouseEvent, PointLike } from 'maplibre-gl';
 import type { RouteClickEvent, ZoomToRouteParams } from '../../application/ports';
 import { getRouteLayerConfig, ROUTE_LAYER_CONFIGS } from '../../config/routeLayers';
 import type { RouteLayerConfig } from '../../config/routeLayers';
@@ -20,6 +20,8 @@ import type { GeoJsonFeature, GeoJsonFeatureCollection, RouteDetails, RoutePrope
 import { trackEvent } from '../analytics/googleAnalyticsAdapter';
 import { createRouteDetailsRepository } from '../data/routeDetailsRepository';
 import { map } from './mapRegistry';
+import { getHitRadius, pickNearest } from './routeHitTest';
+import type { ScreenPoint } from './routeHitTest';
 
 type Expression = unknown[];
 
@@ -174,7 +176,6 @@ export function toPlainGeoJsonFeature(feature: unknown): RouteFeature {
 
 interface EventBinding {
     handleId: string;
-    click: (event: MapLayerMouseEvent) => void;
     mousemove: () => void;
     mouseleave: () => void;
 }
@@ -406,42 +407,89 @@ export async function addSeaRouteLayer(id: string): Promise<boolean> {
 
 function addSeaRouteClickEvent(id: string, handleId: string = id): void {
     removeSeaRouteClickEvent(id);
+    ensureRouteClickListener();
 
-    const onClick = (event: MapLayerMouseEvent) => {
-        const properties = (event.features as MapGeoJSONFeature[])[0].properties as RouteProperties;
-        void routeClickHandler({
-            properties,
-            sourceId: id,
-            lngLat: event.lngLat ? { lat: event.lngLat.lat, lng: event.lngLat.lng } : undefined,
-            zoom: map.getZoom(),
-        });
-    };
+    // カーソル表示はマウス用なので、従来どおりレイヤー指定で判定する
     const onMouseMove = () => { map.getCanvas().style.cursor = 'pointer'; };
     const onMouseLeave = () => { map.getCanvas().style.cursor = ''; };
 
-    map.on('click', handleId, onClick);
     map.on('mousemove', handleId, onMouseMove);
     map.on('mouseleave', handleId, onMouseLeave);
 
-    eventHandle[id] = { handleId, click: onClick, mousemove: onMouseMove, mouseleave: onMouseLeave };
+    eventHandle[id] = { handleId, mousemove: onMouseMove, mouseleave: onMouseLeave };
 }
 
 export function removeSeaRouteClickEvent(id: string): void {
     const binding = eventHandle[id];
     if (!binding) return;
 
-    if (binding.click)     map.off('click',     binding.handleId, binding.click);
     if (binding.mousemove) map.off('mousemove',  binding.handleId, binding.mousemove);
     if (binding.mouseleave) map.off('mouseleave', binding.handleId, binding.mouseleave);
 
     delete eventHandle[id];
 }
 
+// --- 航路のタップ判定 ---
+
+// 港など、航路より優先するものがタップされたかの判定（mapFactory で登録する）
+let routeClickBlocker: (point: ScreenPoint) => boolean = () => false;
+
+export function setRouteClickBlocker(blocker: ((point: ScreenPoint) => boolean) | null): void {
+    routeClickBlocker = blocker ?? (() => false);
+}
+
+let isCoarsePointer: () => boolean = () =>
+    typeof globalThis.matchMedia === 'function' && globalThis.matchMedia('(pointer: coarse)').matches;
+
+/** テスト用: タッチ端末かどうかの判定を差し替える */
+export function setCoarsePointerDetector(detector: (() => boolean) | null): void {
+    isCoarsePointer = detector ?? (() =>
+        typeof globalThis.matchMedia === 'function' && globalThis.matchMedia('(pointer: coarse)').matches);
+}
+
+export interface RouteHit {
+    sourceId: string;
+    properties: RouteProperties;
+}
+
 /**
- * 航路レイヤーのhandleId一覧を返す（addResetClickEvent用）
+ * タップ点の周囲（タッチ約14px・マウス約4px）から、最も近い航路を探す
  */
-export function getSeaRouteHandleIds(): string[] {
-    return Object.values(eventHandle).map(b => b.handleId).filter(Boolean);
+export function findRouteAtPoint(point: ScreenPoint, originalEvent?: unknown): RouteHit | null {
+    const bindings = Object.entries(eventHandle);
+    if (bindings.length === 0) return null;
+
+    const layerToSource = new Map(bindings.map(([sourceId, b]) => [b.handleId, sourceId]));
+    const layers = bindings.map(([, b]) => b.handleId).filter(layerId => map.getLayer(layerId));
+    if (layers.length === 0) return null;
+
+    const r = getHitRadius(originalEvent, isCoarsePointer);
+    const bbox: [PointLike, PointLike] = [[point.x - r, point.y - r], [point.x + r, point.y + r]];
+    const candidates = map.queryRenderedFeatures(bbox, { layers });
+    if (candidates.length === 0) return null;
+
+    const nearest = pickNearest(candidates, point, ([lng, lat]) => map.project([lng, lat]));
+    const sourceId = nearest && layerToSource.get(nearest.layer.id);
+    if (!nearest || !sourceId) return null;
+    return { sourceId, properties: nearest.properties as RouteProperties };
+}
+
+let routeClickListenerMap: unknown = null;
+
+function ensureRouteClickListener(): void {
+    if (routeClickListenerMap === map) return;
+    routeClickListenerMap = map;
+    map.on('click', (event: MapMouseEvent) => {
+        if (routeClickBlocker(event.point)) return;
+        const hit = findRouteAtPoint(event.point, event.originalEvent);
+        if (!hit) return;
+        void routeClickHandler({
+            properties: hit.properties,
+            sourceId: hit.sourceId,
+            lngLat: event.lngLat ? { lat: event.lngLat.lat, lng: event.lngLat.lng } : undefined,
+            zoom: map.getZoom(),
+        });
+    });
 }
 
 // --- ズーム・ハイライト ---
