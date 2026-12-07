@@ -15,6 +15,8 @@ export const SIDEBAR_SNAP = {
 };
 
 const DESKTOP_MIN_WIDTH = 768;
+/** この距離（px）より指が動いたらドロワーのドラッグを始める */
+const DRAG_START_DISTANCE = 6;
 const MID_HEIGHT = `calc(${SIDEBAR_SNAP.midRatio * 100}dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))`;
 const MIN_HEIGHT = `calc(${SIDEBAR_SNAP.minHeight}px + env(safe-area-inset-bottom))`;
 
@@ -57,6 +59,9 @@ export function createDetailDrawerController(
     const getSafeBottom = () => parseInt(getComputedStyleImpl(documentRef.documentElement).getPropertyValue('--safe-area-inset-bottom')) || 0;
     const isAtMax = () => Math.abs(drawer.offsetHeight - SIDEBAR_SNAP.maxRatio * windowRef.innerHeight) < 16;
     const isInContent = (target: EventTarget | null) => Boolean(content && (target === content || content.contains(target as Node)));
+    /** ドラッグさせない領域（近くの航路の一覧など、中でスクロールするもの）の上か */
+    const isInNoDragArea = (target: EventTarget | null) =>
+        Boolean((target as Element | null)?.closest?.('[data-drawer-nodrag]'));
 
     function setHeight(px: number): void {
         drawer.style.maxHeight = px + 'px';
@@ -246,10 +251,21 @@ export function createDetailDrawerController(
     let startHeight = 0;
     let isDragging = false;
     let isMaybeDragFromScrollTop = false;
+    let isTouchInNoDragArea = false;
+    // 触れただけでまだ動いていない状態（タップならドラッグにしない）
+    let isPendingDrag = false;
 
     function handleDrawerTouchStart(event: TouchEvent): void {
         if (isDesktop()) return;
         if (event.touches.length !== 1) return;
+
+        isPendingDrag = false;
+        isTouchInNoDragArea = isInNoDragArea(event.target);
+        if (isTouchInNoDragArea) {
+            isDragging = false;
+            isMaybeDragFromScrollTop = false;
+            return;
+        }
 
         if (isAtMax() && isInContent(event.target)) {
             // content上で80%スナップ時、スクロールが一番上なら下方向スワイプでドラッグ開始できる
@@ -259,15 +275,22 @@ export function createDetailDrawerController(
             startHeight = drawer.offsetHeight;
             return;
         }
-        // 通常のドラッグ開始
-        isDragging = true;
+        // 指が動いてからドラッグを始める（ボタンのタップだけで高さを付け直さないため）
+        isDragging = false;
+        isPendingDrag = true;
         isMaybeDragFromScrollTop = false;
         startY = event.touches[0].clientY;
         startHeight = drawer.offsetHeight;
-        beginDrag();
     }
 
     function handleDrawerTouchMove(event: TouchEvent): void {
+        if (isTouchInNoDragArea) return;
+        if (isPendingDrag && !isDragging) {
+            if (Math.abs(event.touches[0].clientY - startY) <= DRAG_START_DISTANCE) return;
+            isPendingDrag = false;
+            isDragging = true;
+            beginDrag();
+        }
         if (isAtMax() && isInContent(event.target)) {
             const scrollTop = (content as HTMLElement).scrollTop;
             const dy = event.touches[0].clientY - startY;
@@ -288,6 +311,7 @@ export function createDetailDrawerController(
     }
 
     function handleDrawerTouchEnd(): void {
+        isPendingDrag = false;
         if (!isDragging) return;
         isDragging = false;
         snap();

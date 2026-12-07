@@ -156,6 +156,59 @@ describe('detailDrawerController', () => {
         expect(elements.drawer.style.height).toBe('190px');
         controller.dispose();
     });
+
+    it('ヘッダーのボタンをタップしただけではドロワーの高さを変えない', () => {
+        const elements = createElements();
+        Object.defineProperty(elements.drawer, 'offsetHeight', { value: 240, configurable: true });
+        const button = document.createElement('button');
+        elements.drawer.insertBefore(button, elements.content);
+        const windowRef = createWindowStub(390, 800);
+        const controller = createDetailDrawerController(elements, {
+            windowRef: windowRef as unknown as Window,
+            getComputedStyleImpl: () => ({ getPropertyValue: () => '0' }),
+        });
+        controller.show();
+        const before = { className: elements.drawer.className, style: elements.drawer.getAttribute('style') };
+
+        const touchEvent = (type: string, clientY: number) => {
+            const event = new Event(type, { bubbles: true, cancelable: true });
+            Object.defineProperty(event, 'touches', { value: type === 'touchend' ? [] : [{ clientX: 100, clientY }] });
+            button.dispatchEvent(event);
+            return event;
+        };
+        touchEvent('touchstart', 300);
+        expect(touchEvent('touchmove', 303).defaultPrevented).toBe(false);
+        touchEvent('touchend', 303);
+
+        expect({ className: elements.drawer.className, style: elements.drawer.getAttribute('style') }).toEqual(before);
+        controller.dispose();
+    });
+
+    it('近くの航路の一覧の上ではドロワーをドラッグしない', () => {
+        const elements = createElements();
+        Object.defineProperty(elements.drawer, 'offsetHeight', { value: 240, configurable: true });
+        const menu = document.createElement('div');
+        menu.setAttribute('data-drawer-nodrag', '');
+        const item = document.createElement('button');
+        menu.append(item);
+        elements.drawer.insertBefore(menu, elements.content);
+        const windowRef = createWindowStub(390, 800);
+        const controller = createDetailDrawerController(elements, {
+            windowRef: windowRef as unknown as Window,
+            getComputedStyleImpl: () => ({ getPropertyValue: () => '0' }),
+        });
+
+        const touchEvent = (type: string, clientY: number) => {
+            const event = new Event(type, { bubbles: true, cancelable: true });
+            Object.defineProperty(event, 'touches', { value: [{ clientX: 100, clientY }] });
+            item.dispatchEvent(event);
+            return event;
+        };
+        touchEvent('touchstart', 300);
+        expect(touchEvent('touchmove', 350).defaultPrevented).toBe(false);
+        expect(elements.drawer.style.height).toBe('');
+        controller.dispose();
+    });
 });
 
 describe('DetailDrawer', () => {
@@ -183,6 +236,56 @@ describe('DetailDrawer', () => {
         fireEvent.click(screen.getByRole('button', { name: '詳細情報を閉じる' }));
         expect(controller.hide).toHaveBeenCalledOnce();
         expect(drawerViewModel.getState().drawer.isOpen).toBe(false);
+    });
+
+    it('近くの航路があれば「他N件」ボタンを出し、一覧から選ぶと切り替えアクションを実行する', () => {
+        const selectNearby = vi.fn();
+        const unregister = registerDrawerAction('select-nearby-route', selectNearby);
+        render(<DetailDrawer viewModel={drawerViewModel} ready copyShareUrl={vi.fn()} createController={() => ({ show: vi.fn(), hide: vi.fn(), minimize: vi.fn(), dispose: vi.fn() })} />);
+        const nearbyRoutes = [
+            { properties: { routeId: 1, businessName: 'A汽船', routeName: '本線', color: '#ff0000' }, sourceId: 'geojson_sea_route' },
+            { properties: { routeId: 2, businessName: '東海汽船', routeName: '大島航路', color: '#0000ff' }, sourceId: 'geojson_sea_route' },
+            { properties: { routeId: 3, businessName: 'C汽船', routeName: '支線', color: '#00ff00' }, sourceId: 'geojson_sea_route' },
+        ];
+
+        act(() => {
+            showDrawer({ kind: 'route', properties: nearbyRoutes[0].properties, details: {}, sourceId: 'geojson_sea_route', shipImage: null, nearbyRoutes }, 'A汽船');
+        });
+
+        const toggle = screen.getByRole('button', { name: '近くの航路（他2件）' });
+        expect(toggle.textContent).toBe('他2件');
+        expect(screen.queryByText('近くの航路')).toBeNull();
+
+        fireEvent.click(toggle);
+        expect(screen.getByText('近くの航路')).toBeTruthy();
+        expect(document.querySelectorAll('[data-drawer-nodrag] li')).toHaveLength(2);
+        fireEvent.click(screen.getByText('東海汽船'));
+        expect(selectNearby).toHaveBeenCalledWith({ routeId: '2', sourceId: 'geojson_sea_route' });
+        expect(screen.queryByText('近くの航路')).toBeNull();
+        unregister();
+    });
+
+    it('一覧の外を押すと閉じる', () => {
+        render(<DetailDrawer viewModel={drawerViewModel} ready copyShareUrl={vi.fn()} createController={() => ({ show: vi.fn(), hide: vi.fn(), minimize: vi.fn(), dispose: vi.fn() })} />);
+        const nearbyRoutes = [
+            { properties: { routeId: 1, businessName: 'A汽船' }, sourceId: 'geojson_sea_route' },
+            { properties: { routeId: 2, businessName: 'B汽船' }, sourceId: 'geojson_sea_route' },
+        ];
+        act(() => {
+            showDrawer({ kind: 'route', properties: nearbyRoutes[0].properties, details: {}, sourceId: 'geojson_sea_route', shipImage: null, nearbyRoutes }, 'A汽船');
+        });
+        fireEvent.click(screen.getByRole('button', { name: '近くの航路（他1件）' }));
+        expect(screen.getByText('近くの航路')).toBeTruthy();
+        fireEvent.pointerDown(document.body);
+        expect(screen.queryByText('近くの航路')).toBeNull();
+    });
+
+    it('近くの航路が無ければボタンを出さない', () => {
+        render(<DetailDrawer viewModel={drawerViewModel} ready copyShareUrl={vi.fn()} createController={() => ({ show: vi.fn(), hide: vi.fn(), minimize: vi.fn(), dispose: vi.fn() })} />);
+        act(() => {
+            showDrawer({ kind: 'route', properties: { routeId: 1, businessName: 'A汽船' }, details: {}, sourceId: 'geojson_sea_route', shipImage: null }, 'A汽船');
+        });
+        expect(screen.queryByRole('button', { name: /近くの航路/ })).toBeNull();
     });
 
     it('共有ボタンでURLをコピーし、アイコンを一時的にチェックへ変える', async () => {
