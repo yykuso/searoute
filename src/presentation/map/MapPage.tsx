@@ -51,12 +51,12 @@ export function MapPage() {
         const initializeMap = (map: MapHandle) => {
             // load より前に登録しないと iOS Safari で初回タップが拾えない
             unbindPointer = bindMapPointerInteractions(mapElement, {
-                onContextMenu: (x, y) => {
-                    const point = map.unproject(x, y);
-                    setContextMenu({ x, y, lat: point.lat, lng: point.lng });
+                onContextMenu: (viewport, mapPoint) => {
+                    const point = map.unproject(mapPoint.x, mapPoint.y);
+                    setContextMenu({ x: viewport.x, y: viewport.y, lat: point.lat, lng: point.lng });
                 },
-                onLongPress: (x, y) => {
-                    const point = map.unproject(x, y);
+                onLongPress: (mapPoint) => {
+                    const point = map.unproject(mapPoint.x, mapPoint.y);
                     services.openCoordinate(point.lat, point.lng);
                 },
             });
