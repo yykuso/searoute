@@ -292,6 +292,18 @@ header:has(.site-menu[open]) {
 .site-menu[open] .site-menu-panel {
     animation: site-menu-slide 0.2s ease-out;
 }
+/*
+ * 地図画面では、メニューの上のピンチでページ全体が拡大されて地図画面が崩れるのを防ぐ（ヘッダーの touch-none と同じ理由）。
+ * iOS Safari はヘッダーの touch-none が fixed の背景・パネルやスクロール領域（nav）の中まで効かないので、それぞれに付ける。パネルは縦スクロールだけ許す。
+ * ほかのページは拡大できないと読みにくい人がいるので付けない
+ */
+.site-header-map .site-menu-backdrop {
+    touch-action: none;
+}
+.site-header-map .site-menu-panel,
+.site-header-map .site-menu-panel nav {
+    touch-action: pan-y;
+}
 @media (prefers-reduced-motion: reduce) {
     .site-menu[open] .site-menu-backdrop,
     .site-menu[open] .site-menu-panel {
