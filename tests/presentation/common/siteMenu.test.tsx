@@ -22,12 +22,12 @@ beforeAll(() => {
 afterEach(cleanup);
 
 describe('SiteMenu', () => {
-    it('ヘッダー右端のメニューに、サイトの案内ページへのリンクを並べる（フッターと同じ並び）', () => {
+    it('ヘッダー右端のメニューに、サイトの案内ページへのリンクを並べる（ヘッダーの「ご案内」と重なるサイト情報は除く。フッターは全部）', () => {
         render(<SiteHeader rootHref="./" current="map" variant="map" />);
         const summary = document.querySelector('header details.site-menu > summary');
-        expect(summary?.getAttribute('aria-label')).toBe('メニュー');
+        expect(summary?.textContent).toBe('その他');
         const links = [...document.querySelectorAll('header nav[aria-label="サイトの案内"] a')];
-        expect(links.map((element) => element.getAttribute('href'))).toEqual(EXPECTED_HREFS);
+        expect(links.map((element) => element.getAttribute('href'))).toEqual(EXPECTED_HREFS.filter((href) => href !== '/about'));
         expect(SITE_INFO_LINKS.map(({ href }) => href)).toEqual(EXPECTED_HREFS);
 
         cleanup();

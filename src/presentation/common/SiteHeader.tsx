@@ -6,13 +6,13 @@
  * - 背景は favicon の青（--rl-header-bg）。サイト名の横に favicon の絵柄（背景なしの icon-mark.svg）を並べ、マップへのリンクにする
  * - 画面幅が足りないときはナビのボタンを優先し、サイト名の文字を隠してアイコンだけにする（幅の判定はブラウザの折り返しに任せる）
  *   スマホ（sm 未満）は余白・ロゴ・文字を少し詰め、幅 390px（iPhone の標準サイズ）からサイト名の文字まで入るようにしている
- * - 右端にメニュー（SiteMenu。サイトの案内ページへのリンク一覧）を置く。地図画面にはフッターが無いので、規約などへはここから行く
+ * - 右端にメニュー（SiteMenu。ボタンのラベルは「その他」。サイトの案内ページへのリンク一覧）を置く。地図画面にはフッターが無いので、規約などへはここから行く
  */
 import { Icon } from './Icon';
 import { SiteMenu } from './SiteMenu';
 
-const LINK_CLASS = 'flex w-10 flex-col items-center gap-0.5 rounded-md px-0.5 py-1 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white hover:bg-white/15';
-const CURRENT_LINK_CLASS = 'flex w-10 flex-col items-center gap-0.5 rounded-md bg-white/20 px-0.5 py-1 text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white';
+const LINK_CLASS = 'flex w-[38px] flex-col items-center gap-0.5 rounded-md px-0.5 pt-[5px] pb-[3px] text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white hover:bg-white/15';
+const CURRENT_LINK_CLASS = 'flex w-[38px] flex-col items-center gap-0.5 rounded-md bg-white/20 px-0.5 pt-[5px] pb-[3px] text-[0.6875rem] leading-tight font-bold whitespace-nowrap text-white';
 
 type SiteHeaderPage = 'map' | 'routeList' | 'port' | 'about';
 
@@ -49,9 +49,9 @@ export function SiteHeader({ rootHref, current, variant = 'page' }: {
                         <span className="leading-10 whitespace-nowrap">おでかけ航路マップ</span>
                     </a>
                 </Title>
-                <div className="flex shrink-0 items-center gap-0.5">
+                <div className="flex shrink-0 items-center">
                     <nav aria-label="メイン" className="shrink-0">
-                        <ul className="flex gap-0.5">
+                        <ul className="flex">
                             {items.map(({ page, href, label, icon }) => (
                                 <li key={page}>
                                     <a
@@ -67,7 +67,7 @@ export function SiteHeader({ rootHref, current, variant = 'page' }: {
                             ))}
                         </ul>
                     </nav>
-                    <SiteMenu />
+                    <SiteMenu buttonClassName={LINK_CLASS} />
                 </div>
             </div>
         </header>
