@@ -266,13 +266,11 @@ export function PortDrawerBody({ properties, googleMapsUrl, routes = [], destina
 const WATER_LABELS: Record<string, string> = { sea: '海', lake: '湖', river: '川' };
 
 /** 観光周遊船（乗り場ごと。コースは複数ありうる） */
-export function CruiseDrawerBody({ properties, details = {}, coordinates }: {
+export function CruiseDrawerBody({ properties, details = {} }: {
     properties: CruiseProperties;
     details?: CruiseDetails;
-    coordinates: [number, number];
 }) {
     const courses = details.courses ?? [];
-    const [lng, lat] = coordinates;
     return (
         <>
             <AccentBar color={properties.color || '#0d9488'} />
@@ -307,13 +305,12 @@ export function CruiseDrawerBody({ properties, details = {}, coordinates }: {
                 {details.shipName ? <ul className="text-gray-800 text-xs"><BlockLines value={details.shipName} prefix="・" /></ul> : null}
             </DrawerSection>
             <DrawerSection iconClass="fas fa-link" title="リンク" titleColorClass="text-indigo-600" iconColorClass="text-indigo-500">
-                <div className="min-w-0 flex-1">
+                {details.url || details.wikipedia?.length ? <div className="min-w-0 flex-1">
                     {details.url ? <a href={details.url} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>公式サイト - {getLinkHostname(details.url)}</a> : null}
                     {(details.wikipedia ?? []).map((w) => (
                         <a key={w.url} href={w.url} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>Wikipedia - {w.title}</a>
                     ))}
-                    <a href={`https://maps.google.com/?q=${lat},${lng}`} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>乗り場をGoogleマップで開く</a>
-                </div>
+                </div> : null}
             </DrawerSection>
         </>
     );
@@ -359,7 +356,7 @@ export function DrawerBodyView({ body }: { body: DrawerBodyModel }) {
         );
     }
     if (body.kind === 'cruise') {
-        return <CruiseDrawerBody properties={body.properties} details={body.details} coordinates={body.coordinates} />;
+        return <CruiseDrawerBody properties={body.properties} details={body.details} />;
     }
     return <CoordinateDrawerBody lat={body.lat} lng={body.lng} address={body.address} />;
 }

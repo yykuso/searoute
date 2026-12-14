@@ -34,13 +34,25 @@ export interface RouteDetails {
     [key: string]: unknown;
 }
 
-/** 観光周遊船の点のプロパティ（seaRoute_cruise.geojson） */
+/**
+ * 観光周遊船の点のプロパティ（seaRoute_cruise.geojson）
+ * ドロワーに出す詳細も点に持つ（タップ時に details を読みに行かない）。入れ子は JSON 文字列
+ */
 export interface CruiseProperties {
     cruiseId: string;
     businessName: string;
     cruiseName: string;
     portId: string;
     color?: string;
+    water?: string;
+    url?: string;
+    season?: string;
+    shipName?: string;
+    info?: string;
+    /** CruiseCourse[] の JSON */
+    courses?: string;
+    /** { title, url }[] の JSON */
+    wikipedia?: string;
 }
 
 /** 観光周遊船のコース（details/seaRoute_cruise/<cruiseId>.json の courses） */
@@ -65,6 +77,30 @@ export interface CruiseDetails {
     info?: string;
     wikipedia?: { title: string; url: string }[];
     lastChecked?: string;
+}
+
+function parseJsonArray<T>(value: unknown): T[] {
+    if (typeof value !== 'string') return [];
+    try {
+        const parsed: unknown = JSON.parse(value);
+        return Array.isArray(parsed) ? parsed as T[] : [];
+    } catch {
+        return [];
+    }
+}
+
+/** 点のプロパティからドロワー用の詳細を作る */
+export function cruiseDetailsFromProperties(properties: CruiseProperties): CruiseDetails {
+    const details: CruiseDetails = {
+        courses: parseJsonArray<CruiseCourse>(properties.courses),
+        wikipedia: parseJsonArray<{ title: string; url: string }>(properties.wikipedia),
+    };
+    if (properties.water === 'sea' || properties.water === 'lake' || properties.water === 'river') details.water = properties.water;
+    for (const key of ['url', 'season', 'shipName', 'info'] as const) {
+        const value = properties[key];
+        if (typeof value === 'string' && value) details[key] = value;
+    }
+    return details;
 }
 
 /** 港湾フィーチャーのプロパティ */

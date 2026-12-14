@@ -205,7 +205,7 @@ function devRouteDataProxy(): Plugin {
  */
 function devLocalCruiseData(): Plugin {
     const dataDir = resolve(process.env.SEAROUTE_PMTILES_DIR ?? resolve(root, '..', 'searoute-pmtiles'));
-    const pattern = new RegExp(`^${ROUTE_DATA_PROXY_PATH}/((?:geojson/seaRoute_cruise\\.geojson)|(?:details/seaRoute_cruise/CR[A-Z0-9]+\\.json))$`);
+    const pattern = new RegExp(`^${ROUTE_DATA_PROXY_PATH}/(geojson/seaRoute_cruise\\.geojson)$`);
     return {
         name: 'searoute-dev-local-cruise-data',
         apply: (_config, { command }) => command === 'serve' && !process.env.VITEST,

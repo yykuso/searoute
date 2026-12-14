@@ -23,8 +23,6 @@ export type DrawerBody =
         kind: 'cruise';
         properties: CruiseProperties;
         details: CruiseDetails;
-        /** 乗り場の座標（Googleマップのリンク用） */
-        coordinates: [number, number];
     }
     | {
         kind: 'coord';

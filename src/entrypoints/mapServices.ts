@@ -24,7 +24,6 @@ import { mapStyle } from '../config/mapStyles';
 import { googleAnalytics } from '../adapters/analytics/googleAnalyticsAdapter';
 import { createCookieConsent } from '../adapters/analytics/googleAnalyticsLoader';
 import { browserClipboard, browserNavigation } from '../adapters/browser/browserAdapters';
-import { createCruiseDetailsRepository } from '../adapters/data/cruiseDetailsRepository';
 import { configureLoadingIndicator } from '../adapters/data/dataLoader';
 import { wikipediaImageSearch } from '../adapters/data/wikipediaImageAdapter';
 import { nominatimGeocoding } from '../adapters/geocoding/nominatimGeocodingAdapter';
@@ -70,7 +69,6 @@ export function createMapServices({
 
     const drawer = createDrawerUseCases({
         routeDetails: routeDetailsRepository,
-        cruiseDetails: createCruiseDetailsRepository(),
         imageSearch: wikipediaImageSearch,
         analytics: googleAnalytics,
         geocoding: nominatimGeocoding,
