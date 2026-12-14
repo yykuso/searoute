@@ -34,6 +34,39 @@ export interface RouteDetails {
     [key: string]: unknown;
 }
 
+/** 観光周遊船の点のプロパティ（seaRoute_cruise.geojson） */
+export interface CruiseProperties {
+    cruiseId: string;
+    businessName: string;
+    cruiseName: string;
+    portId: string;
+    color?: string;
+}
+
+/** 観光周遊船のコース（details/seaRoute_cruise/<cruiseId>.json の courses） */
+export interface CruiseCourse {
+    name: string;
+    durationInfo?: string;
+    fare?: string;
+    spots?: string[];
+    season?: string;
+}
+
+/** 観光周遊船の詳細（details/seaRoute_cruise/<cruiseId>.json） */
+export interface CruiseDetails {
+    businessName?: string;
+    cruiseName?: string;
+    portId?: string;
+    water?: 'sea' | 'lake' | 'river';
+    url?: string;
+    season?: string;
+    courses?: CruiseCourse[];
+    shipName?: string;
+    info?: string;
+    wikipedia?: { title: string; url: string }[];
+    lastChecked?: string;
+}
+
 /** 港湾フィーチャーのプロパティ */
 export interface PortProperties {
     Name?: string;

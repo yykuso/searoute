@@ -10,7 +10,7 @@ import type { DrawerBody as DrawerBodyModel } from '../../application/viewModels
 import { getRouteInfoFromNote } from '../../domain/route';
 import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, splitDurationInfo } from '../../domain/routePage';
 import { summarizeCarriage } from '../../domain/seaRoute';
-import type { PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
+import type { CruiseDetails, CruiseProperties, PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
 import { Icon } from '../common/Icon';
 
 /** URL からホスト名を取得 */
@@ -263,6 +263,62 @@ export function PortDrawerBody({ properties, googleMapsUrl, routes = [], destina
     );
 }
 
+const WATER_LABELS: Record<string, string> = { sea: '海', lake: '湖', river: '川' };
+
+/** 観光周遊船（乗り場ごと。コースは複数ありうる） */
+export function CruiseDrawerBody({ properties, details = {}, coordinates }: {
+    properties: CruiseProperties;
+    details?: CruiseDetails;
+    coordinates: [number, number];
+}) {
+    const courses = details.courses ?? [];
+    const [lng, lat] = coordinates;
+    return (
+        <>
+            <AccentBar color={properties.color || '#0d9488'} />
+            {details.water && (
+                <div className="mb-3">
+                    <span className="inline-block rounded-full border border-teal-500 bg-teal-50 px-2.5 py-0.5 text-xs text-slate-800">観光周遊船・{WATER_LABELS[details.water] ?? details.water}</span>
+                </div>
+            )}
+            <DrawerSection iconClass="fas fa-route" title="コース" titleColorClass="text-blue-600" iconColorClass="text-blue-500">
+                {courses.length > 0 ? (
+                    <div className="min-w-0 flex-1 text-gray-800 text-xs">
+                        {courses.map((course, index) => (
+                            <div key={index} className={index > 0 ? 'mt-2' : ''}>
+                                <div className="font-semibold">{course.name}</div>
+                                {[course.durationInfo, course.fare].some(Boolean) && (
+                                    <div>{[course.durationInfo, course.fare].filter(Boolean).join('／')}</div>
+                                )}
+                                {course.season && <div className="text-slate-600">運航：{course.season}</div>}
+                                {course.spots && course.spots.length > 0 && <div className="text-slate-600">見どころ：{course.spots.join('・')}</div>}
+                            </div>
+                        ))}
+                    </div>
+                ) : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fas fa-calendar-days" title="運航期間" titleColorClass="text-red-600" iconColorClass="text-red-500">
+                {details.season ? <div className="text-gray-800 text-xs">{details.season}</div> : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fas fa-info-circle" title="情報" titleColorClass="text-yellow-600" iconColorClass="text-yellow-500">
+                {details.info ? <div className="text-gray-800 text-xs"><BlockLines value={details.info} /></div> : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fas fa-ship" title="船舶" titleColorClass="text-purple-600" iconColorClass="text-purple-500">
+                {details.shipName ? <ul className="text-gray-800 text-xs"><BlockLines value={details.shipName} prefix="・" /></ul> : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fas fa-link" title="リンク" titleColorClass="text-indigo-600" iconColorClass="text-indigo-500">
+                <div className="min-w-0 flex-1">
+                    {details.url ? <a href={details.url} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>公式サイト - {getLinkHostname(details.url)}</a> : null}
+                    {(details.wikipedia ?? []).map((w) => (
+                        <a key={w.url} href={w.url} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>Wikipedia - {w.title}</a>
+                    ))}
+                    <a href={`https://maps.google.com/?q=${lat},${lng}`} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>乗り場をGoogleマップで開く</a>
+                </div>
+            </DrawerSection>
+        </>
+    );
+}
+
 export function CoordinateDrawerBody({ lat, lng, address = '取得中...' }: { lat: string; lng: string; address?: string }) {
     return (
         <>
@@ -301,6 +357,9 @@ export function DrawerBodyView({ body }: { body: DrawerBodyModel }) {
                 guide={body.guide}
             />
         );
+    }
+    if (body.kind === 'cruise') {
+        return <CruiseDrawerBody properties={body.properties} details={body.details} coordinates={body.coordinates} />;
     }
     return <CoordinateDrawerBody lat={body.lat} lng={body.lng} address={body.address} />;
 }

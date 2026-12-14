@@ -131,6 +131,7 @@ export const layerPriorities: string[] = [
     'geojson_sea_route',
     'geojson_international_sea_route',
     'geojson_limited_sea_route',
+    'geojson_cruise',
     'geojson_port',
 ];
 

@@ -1,5 +1,5 @@
 import type { ShareContext, ShareType } from '../../domain/shareContext';
-import type { PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
+import type { CruiseDetails, CruiseProperties, PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
 import type { PortDrawerInfo } from '../portDrawerInfo';
 import type { NearbyRoute, ShipImage } from '../ports';
 
@@ -19,6 +19,13 @@ export type DrawerBody =
         properties: PortProperties;
         googleMapsUrl: string;
     } & PortDrawerInfo)
+    | {
+        kind: 'cruise';
+        properties: CruiseProperties;
+        details: CruiseDetails;
+        /** 乗り場の座標（Googleマップのリンク用） */
+        coordinates: [number, number];
+    }
     | {
         kind: 'coord';
         lat: string;

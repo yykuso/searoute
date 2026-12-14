@@ -199,6 +199,30 @@ function devRouteDataProxy(): Plugin {
 }
 
 /**
+ * 開発サーバー専用（試作）: 観光周遊船のデータを手元の searoute-pmtiles から配る
+ * 本番の配信元にまだ無いので、プロキシより先に seaRoute_cruise だけをローカルのファイルで返す。
+ * 場所は環境変数 SEAROUTE_PMTILES_DIR（既定は隣の ../searoute-pmtiles）
+ */
+function devLocalCruiseData(): Plugin {
+    const dataDir = resolve(process.env.SEAROUTE_PMTILES_DIR ?? resolve(root, '..', 'searoute-pmtiles'));
+    const pattern = new RegExp(`^${ROUTE_DATA_PROXY_PATH}/((?:geojson/seaRoute_cruise\\.geojson)|(?:details/seaRoute_cruise/CR[A-Z0-9]+\\.json))$`);
+    return {
+        name: 'searoute-dev-local-cruise-data',
+        apply: (_config, { command }) => command === 'serve' && !process.env.VITEST,
+        configureServer(server) {
+            server.middlewares.use((req, res, next) => {
+                const match = pattern.exec((req.url ?? '').split('?')[0]);
+                if (!match) { next(); return; }
+                readFile(resolve(dataDir, match[1])).then((body) => {
+                    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+                    res.end(body);
+                }, () => { res.statusCode = 404; res.end(); });
+            });
+        },
+    };
+}
+
+/**
  * ビルド: pages/ に置いた HTML を dist/pages/ ではなく dist 直下へ書き出す（URL は従来どおり /routeList など）
  * HTML 内のアセット・public のパスはルート相対（/assets/... /img/...）なので、置き場所を変えても壊れない
  */
@@ -399,7 +423,7 @@ function inlineCookieBannerHead(): Plugin {
 }
 
 export default defineConfig({
-    plugins: [react(), tailwindcss(), inlineIconStyles(), inlineCookieBannerHead(), asyncStylesheets(), flattenPagesOutput(), prerenderPages(), devRouteDataProxy(), devPrerenderedPages()],
+    plugins: [react(), tailwindcss(), inlineIconStyles(), inlineCookieBannerHead(), asyncStylesheets(), flattenPagesOutput(), prerenderPages(), devLocalCruiseData(), devRouteDataProxy(), devPrerenderedPages()],
     // 公開ディレクトリ（data/ style/ img/ manifest.json 等）は同じURLのまま dist 直下へコピーされる
     publicDir: 'public',
     define: DEFINE,

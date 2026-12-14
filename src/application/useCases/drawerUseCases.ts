@@ -13,6 +13,8 @@ import {
 import type { PortCollection, PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
 import type {
     AnalyticsPort,
+    CruiseClickEvent,
+    CruiseDetailsRepository,
     GeocodingService,
     ImageSearchPort,
     MapCameraPort,
@@ -37,6 +39,8 @@ import { restoreDrawerFromUrl } from './shareUseCases';
 
 export interface DrawerUseCaseDeps {
     routeDetails: RouteDetailsRepository;
+    /** 観光周遊船の詳細（試作。未指定なら周遊船ドロワーは点の情報だけで開く） */
+    cruiseDetails?: CruiseDetailsRepository;
     imageSearch: ImageSearchPort;
     analytics: AnalyticsPort;
     geocoding: Pick<GeocodingService, 'reverseGeocode'>;
@@ -66,6 +70,7 @@ function findNearestPortByName(portData: PortCollection | null, name: string, la
 export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
     const {
         routeDetails,
+        cruiseDetails,
         imageSearch,
         analytics,
         geocoding,
@@ -180,6 +185,20 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         showPort(event.properties, portName, portData);
     }
 
+    /** 地図上の観光周遊船クリック */
+    async function selectCruise(event: CruiseClickEvent): Promise<void> {
+        const { properties, coordinates } = event;
+        let details = {};
+        try {
+            details = (await cruiseDetails?.loadCruiseDetails(properties.cruiseId)) ?? {};
+        } catch {
+            // 詳細が取れなくても点の情報だけで開く
+        }
+        const body: DrawerBody = { kind: 'cruise', properties, details, coordinates };
+        showDrawerWithPinClear(body, properties.cruiseName, properties.businessName);
+        analytics.trackEvent('cruise_click', 'map', properties.cruiseName);
+    }
+
     /** 右クリック・長押し地点の座標ドロワー */
     function openCoordinate(latValue: number | string, lngValue: number | string): void {
         const { lat, lng } = formatCoordinate(latValue, lngValue);
@@ -258,6 +277,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         selectRoute,
         selectNearbyRoute,
         selectPort,
+        selectCruise,
         openCoordinate,
         handleBackgroundClick,
         openRoute,

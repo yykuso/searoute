@@ -10,13 +10,14 @@
 import type { FeatureCollection, Point } from 'geojson';
 import type { MapGeoJSONFeature, MapLayerMouseEvent, MapMouseEvent } from 'maplibre-gl';
 import type {
+    CruiseClickEvent,
     PortClickEvent,
     PortRepository,
     SharedRouteTarget,
 } from '../../application/ports';
 import { ROUTE_DATA_BASE_URL } from '../../config/routeData';
 import { getRouteLayerConfig, getRouteShareOverview } from '../../config/routeLayers';
-import type { GeoJsonFeature, PortCollection, PortProperties, RouteProperties } from '../../domain/seaRoute';
+import type { CruiseProperties, GeoJsonFeature, PortCollection, PortProperties, RouteProperties } from '../../domain/seaRoute';
 import { loadData } from '../data/dataLoader';
 import { map } from './mapRegistry';
 import {
@@ -36,6 +37,8 @@ export { setRouteFilters, toggleSuspendedRoutes } from './pmtilesLayerAdapter';
 
 /** 港湾データ（searoute-pmtiles の乗り場マスターから生成して配信） */
 const PORT_DATA_URL = `${ROUTE_DATA_BASE_URL}/lightweight/portData.geojson`;
+/** 観光周遊船の点（試作。本番では PMTiles の seaRoute_cruise レイヤーから描く想定） */
+const CRUISE_DATA_URL = `${ROUTE_DATA_BASE_URL}/geojson/seaRoute_cruise.geojson`;
 
 type RouteFeature = GeoJsonFeature<RouteProperties>;
 
@@ -57,6 +60,13 @@ let portClickHandler: (event: PortClickEvent) => void = () => {};
 
 export function setPortClickHandler(handler: ((event: PortClickEvent) => void) | null): void {
     portClickHandler = handler ?? (() => {});
+}
+
+// 観光周遊船クリック時の通知先
+let cruiseClickHandler: (event: CruiseClickEvent) => void = () => {};
+
+export function setCruiseClickHandler(handler: ((event: CruiseClickEvent) => void) | null): void {
+    cruiseClickHandler = handler ?? (() => {});
 }
 
 /** 港湾データ（レイヤー追加時に読み込んだものを再利用） */
@@ -191,6 +201,12 @@ export async function addGeoJsonLayer(id: string): Promise<boolean> {
         await addGeoJsonPortLayer();
         addPortClickEvent('geojson_port');
         return true;
+    } else if (id === 'geojson_cruise') {
+        await addCruiseLayer();
+        addPointClickEvent('geojson_cruise', (feature, coordinates) => {
+            cruiseClickHandler({ properties: feature.properties as CruiseProperties, coordinates });
+        });
+        return true;
     } else if (getRouteLayerConfig(id)) {
         return addSeaRouteLayer(id);
     } else {
@@ -298,18 +314,59 @@ async function addGeoJsonPortLayer(): Promise<void> {
 }
 
 /**
+ * 観光周遊船の点（乗り場ごと）。ズーム 7 から表示し、名前はズーム 9 以降。重なりは symbol の自動間引きに任せる
+ */
+async function addCruiseLayer(): Promise<void> {
+    addCircleMarker('cruise_marker', { size: 26, fillColor: '#0d9488', strokeColor: '#ffffff', strokeWidth: 4 });
+    const cruiseGeojson = await loadData<FeatureCollection>(CRUISE_DATA_URL);
+    if (map.getSource('geojson_cruise')) return;
+    map.addSource('geojson_cruise', { type: 'geojson', data: cruiseGeojson });
+    map.addLayer({
+        id: 'geojson_cruise',
+        type: 'symbol',
+        source: 'geojson_cruise',
+        minzoom: 7,
+        layout: {
+            'icon-image': 'cruise_marker',
+            'icon-size': ['interpolate', ['linear'], ['zoom'], 7, 0.45, 12, 0.6, 16, 0.75],
+            'text-field': ['step', ['zoom'], '', 9, ['get', 'cruiseName']],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 9, 10, 14, 12],
+            'text-radial-offset': 1.0,
+            'text-variable-anchor': ['top', 'bottom', 'right', 'left'],
+            'text-optional': true,
+        },
+        paint: {
+            'text-color': '#0f766e',
+            'text-halo-color': 'rgba(255,255,255,0.9)',
+            'text-halo-width': 2,
+        },
+    });
+}
+
+/**
  * Portに関するイベントを追加
  */
 function addPortClickEvent(id: string, handleId: string = id): void {
+    addPointClickEvent(id, (feature, coordinates) => {
+        portClickHandler({ properties: feature.properties as PortProperties, coordinates });
+    }, handleId);
+}
+
+/**
+ * 点のレイヤー（港・観光周遊船）のクリック等を登録する。航路より優先して当たり判定する（isPortAtPoint）
+ */
+function addPointClickEvent(
+    id: string,
+    onFeatureClick: (feature: MapGeoJSONFeature, coordinates: [number, number]) => void,
+    handleId: string = id,
+): void {
     removeClickEvent(id);
 
     const onClick = (event: MapLayerMouseEvent) => {
         const feature = (event.features as MapGeoJSONFeature[])[0];
         const coordinates = (feature.geometry as Point).coordinates;
-        portClickHandler({
-            properties: feature.properties as PortProperties,
-            coordinates: [coordinates[0], coordinates[1]],
-        });
+        onFeatureClick(feature, [coordinates[0], coordinates[1]]);
     };
     const onMouseMove = () => { map.getCanvas().style.cursor = 'pointer'; };
     const onMouseLeave = () => { map.getCanvas().style.cursor = ''; };

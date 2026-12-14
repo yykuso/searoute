@@ -6,6 +6,8 @@ import type { RouteRow } from '../domain/route';
 import type { RouteFilters } from '../domain/routeFilter';
 import type { WikipediaLink } from '../domain/routePage';
 import type {
+    CruiseDetails,
+    CruiseProperties,
     GeoJsonFeature,
     PortCollection,
     PortProperties,
@@ -27,6 +29,11 @@ export interface SettingsStore {
 /** 航路詳細JSONの取得 */
 export interface RouteDetailsRepository {
     loadRouteDetails(routeId: unknown, sourceId: string | null | undefined): Promise<RouteDetails>;
+}
+
+/** 観光周遊船の詳細（details/seaRoute_cruise/<cruiseId>.json）の取得 */
+export interface CruiseDetailsRepository {
+    loadCruiseDetails(cruiseId: string): Promise<CruiseDetails>;
 }
 
 /** 航路一覧（lightweight JSON）の取得 */
@@ -160,6 +167,12 @@ export interface RouteClickEvent {
     zoom: number;
     /** タップ点の近くに複数の航路があるときの候補（近い順、先頭は選択された航路） */
     nearbyRoutes?: NearbyRoute[];
+}
+
+/** 地図クリックで観光周遊船が選択されたときのイベント */
+export interface CruiseClickEvent {
+    properties: CruiseProperties;
+    coordinates: LngLat;
 }
 
 /** 地図クリックで港湾が選択されたときのイベント */

@@ -24,11 +24,12 @@ import { mapStyle } from '../config/mapStyles';
 import { googleAnalytics } from '../adapters/analytics/googleAnalyticsAdapter';
 import { createCookieConsent } from '../adapters/analytics/googleAnalyticsLoader';
 import { browserClipboard, browserNavigation } from '../adapters/browser/browserAdapters';
+import { createCruiseDetailsRepository } from '../adapters/data/cruiseDetailsRepository';
 import { configureLoadingIndicator } from '../adapters/data/dataLoader';
 import { wikipediaImageSearch } from '../adapters/data/wikipediaImageAdapter';
 import { nominatimGeocoding } from '../adapters/geocoding/nominatimGeocodingAdapter';
 import { ContainerControl } from '../adapters/map/controlContainer';
-import { focusSharedRoute, portRepository, setPortClickHandler } from '../adapters/map/geoJsonLayerAdapter';
+import { focusSharedRoute, portRepository, setCruiseClickHandler, setPortClickHandler } from '../adapters/map/geoJsonLayerAdapter';
 import { isIdInLayer, layerManager } from '../adapters/map/layerManager';
 import { mapCamera } from '../adapters/map/mapCamera';
 import {
@@ -69,6 +70,7 @@ export function createMapServices({
 
     const drawer = createDrawerUseCases({
         routeDetails: routeDetailsRepository,
+        cruiseDetails: createCruiseDetailsRepository(),
         imageSearch: wikipediaImageSearch,
         analytics: googleAnalytics,
         geocoding: nominatimGeocoding,
@@ -81,6 +83,7 @@ export function createMapServices({
 
     setRouteClickHandler(drawer.selectRoute);
     setPortClickHandler(drawer.selectPort);
+    setCruiseClickHandler(drawer.selectCruise);
 
     registerDrawerAction('zoom-route', ({ routeId, sourceId }) => {
         void routeMap.zoomToRoute({ routeId, sourceId: sourceId as string });
