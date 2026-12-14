@@ -271,6 +271,8 @@ export function CruiseDrawerBody({ properties, details = {} }: {
     details?: CruiseDetails;
 }) {
     const courses = details.courses ?? [];
+    // コースが 1 つで名前が周遊船と同じなら、タイトルと重なるのでコース名は出さない
+    const hideCourseName = courses.length === 1 && courses[0].name === properties.cruiseName;
     return (
         <>
             <AccentBar color={properties.color || '#0d9488'} />
@@ -284,7 +286,7 @@ export function CruiseDrawerBody({ properties, details = {} }: {
                     <div className="min-w-0 flex-1 text-gray-800 text-xs">
                         {courses.map((course, index) => (
                             <div key={index} className={index > 0 ? 'mt-2' : ''}>
-                                <div className="font-semibold">{course.name}</div>
+                                {!hideCourseName && <div className="font-semibold">{course.name}</div>}
                                 {[course.durationInfo, course.fare].some(Boolean) && (
                                     <div>{[course.durationInfo, course.fare].filter(Boolean).join('／')}</div>
                                 )}
