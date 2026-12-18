@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../src/adapters/map/geoJsonLayerAdapter', () => ({
     addGeoJsonLayer: vi.fn().mockResolvedValue(true),
-    addMarker: vi.fn(),
+    addPointMarkers: vi.fn(),
     removeClickEvent: vi.fn(),
 }));
 vi.mock('../../../src/adapters/persistence/cookieControl', () => ({ setCookie: vi.fn() }));

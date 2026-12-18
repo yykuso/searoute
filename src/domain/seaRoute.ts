@@ -103,6 +103,38 @@ export function cruiseDetailsFromProperties(properties: CruiseProperties): Cruis
     return details;
 }
 
+/** 乗り場ごとにまとめた観光周遊船の点（地図のピン） */
+export interface CruisePinProperties {
+    portId: string;
+    /** 地図に出す名前（港の名前。分からなければ空） */
+    portName: string;
+}
+
+/**
+ * 観光周遊船を乗り場（portId）ごとにまとめる。同じ乗り場の周遊船は座標が同じで、点のままだと 1 件しか押せないため
+ */
+export function groupCruisesByPort(features: Array<{ properties: CruiseProperties; geometry: { coordinates: number[] } }>, portNames: ReadonlyMap<string | undefined, string>): {
+    pins: Array<{ properties: CruisePinProperties; coordinates: [number, number] }>;
+    cruisesByPort: Map<string, CruiseProperties[]>;
+} {
+    const cruisesByPort = new Map<string, CruiseProperties[]>();
+    const coordinatesByPort = new Map<string, [number, number]>();
+    for (const { properties, geometry } of features) {
+        const cruises = cruisesByPort.get(properties.portId);
+        if (cruises) {
+            cruises.push(properties);
+        } else {
+            cruisesByPort.set(properties.portId, [properties]);
+            coordinatesByPort.set(properties.portId, [geometry.coordinates[0], geometry.coordinates[1]]);
+        }
+    }
+    const pins = [...cruisesByPort.keys()].map((portId) => ({
+        properties: { portId, portName: portNames.get(portId) ?? '' },
+        coordinates: coordinatesByPort.get(portId) as [number, number],
+    }));
+    return { pins, cruisesByPort };
+}
+
 /** 港湾フィーチャーのプロパティ */
 export interface PortProperties {
     Name?: string;

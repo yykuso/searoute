@@ -287,6 +287,7 @@
 対象 GeoJSON レイヤー。
 
 - geojson_port
+- geojson_cruise（観光周遊船。既定は非表示）
 - geojson_sea_route
 - geojson_international_sea_route
 - geojson_KR_sea_route
@@ -333,7 +334,7 @@
 
 期待動作。
 
-- anchor_marker 画像を登録する
+- port_marker・cruise_marker（丸）の画像を登録する
 - 港湾データソースを読み込む
 - シンボルレイヤーとしてアイコンと名称を表示する
 

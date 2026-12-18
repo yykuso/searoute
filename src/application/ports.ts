@@ -163,9 +163,11 @@ export interface RouteClickEvent {
     nearbyRoutes?: NearbyRoute[];
 }
 
-/** 地図クリックで観光周遊船が選択されたときのイベント */
+/** 地図クリックで観光周遊船のピン（乗り場ごと）が選択されたときのイベント */
 export interface CruiseClickEvent {
-    properties: CruiseProperties;
+    portId: string;
+    /** その乗り場の周遊船（1 件以上） */
+    cruises: CruiseProperties[];
     coordinates: LngLat;
 }
 

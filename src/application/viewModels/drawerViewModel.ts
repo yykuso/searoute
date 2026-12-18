@@ -23,6 +23,14 @@ export type DrawerBody =
         kind: 'cruise';
         properties: CruiseProperties;
         details: CruiseDetails;
+        /** 同じ乗り場の周遊船の件数（2 件以上なら一覧へ戻れる） */
+        cruiseCount: number;
+        portName: string | null;
+    }
+    | {
+        kind: 'cruiseList';
+        cruises: CruiseProperties[];
+        portName: string | null;
     }
     | {
         kind: 'coord';
