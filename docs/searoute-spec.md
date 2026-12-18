@@ -28,7 +28,7 @@
 - データ表示ロジック: src 配下の React + TypeScript モジュール群
 - 航路データ: `https://pmtiles.searoute.info/` から配信する PMTiles と JSON
 - 港湾データ: `https://pmtiles.searoute.info/lightweight/portData.geojson`
-- AI・クローラー向け出力: public/llms.txt、ビルド時に生成する llms-full.txt、航路一覧の構造化データ、public/404.html
+- AI・クローラー向け出力: public/llms.txt、ビルド時に生成する llms-full.txt、航路一覧の構造化データ、public/404.html、public/ads.txt（AdSense の所有確認。広告はまだ配信しない）
 
 対象外。
 
