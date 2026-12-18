@@ -279,24 +279,32 @@ export function CruiseListDrawerBody({ cruises, portName }: { cruises: CruisePro
     return (
         <>
             <AccentBar color="#dc2626" />
-            <ul className="mb-3 divide-y divide-slate-200">
-                {cruises.map((cruise) => {
-                    const courses = getCruiseCourses(cruise);
-                    const summary = courses.length > 1
-                        ? `${courses.length}コース`
-                        : [courses[0]?.durationInfo, courses[0]?.fare].filter(Boolean).join('／');
-                    return (
-                        <li key={cruise.cruiseId} className="py-2">
-                            <div className="text-sm font-semibold text-slate-800">{cruise.cruiseName}</div>
-                            {cruise.businessName !== cruise.cruiseName && <div className="text-xs text-slate-500">{cruise.businessName}</div>}
-                            {summary && <div className="text-xs text-slate-800">{summary}</div>}
-                            {cruise.season && <div className="text-xs text-slate-800">運航：{cruise.season}</div>}
-                            {cruise.url && <a href={cruise.url} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} text-xs`}>公式サイト - {getLinkHostname(cruise.url)}</a>}
-                        </li>
-                    );
-                })}
-            </ul>
             <CruisePortSection portName={portName} />
+            {cruises.map((cruise, index) => {
+                const courses = getCruiseCourses(cruise);
+                const summary = courses.length > 1
+                    ? `${courses.length}コース`
+                    : [courses[0]?.durationInfo, courses[0]?.fare].filter(Boolean).join('／');
+                return (
+                    <div key={cruise.cruiseId} className={index > 0 ? 'mt-4 border-t-2 border-slate-300 pt-3' : ''} data-cruise-id={cruise.cruiseId}>
+                        <DrawerSection iconClass="fas fa-ship" title="周遊船" titleColorClass="text-blue-600" iconColorClass="text-blue-500">
+                            <div className="min-w-0 flex-1 text-gray-800 text-xs">
+                                <div className="font-semibold">{cruise.cruiseName}</div>
+                                {cruise.businessName !== cruise.cruiseName && <div>{cruise.businessName}</div>}
+                            </div>
+                        </DrawerSection>
+                        <DrawerSection iconClass="fas fa-route" title="コース" titleColorClass="text-teal-600" iconColorClass="text-teal-500">
+                            {summary ? <div className="text-gray-800 text-xs">{summary}</div> : null}
+                        </DrawerSection>
+                        <DrawerSection iconClass="fas fa-calendar-days" title="運航期間" titleColorClass="text-red-600" iconColorClass="text-red-500">
+                            {cruise.season ? <div className="text-gray-800 text-xs">{cruise.season}</div> : null}
+                        </DrawerSection>
+                        <DrawerSection iconClass="fas fa-link" title="リンク" titleColorClass="text-indigo-600" iconColorClass="text-indigo-500">
+                            {cruise.url ? <a href={cruise.url} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>公式サイト - {getLinkHostname(cruise.url)}</a> : null}
+                        </DrawerSection>
+                    </div>
+                );
+            })}
         </>
     );
 }
