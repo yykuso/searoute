@@ -90,10 +90,6 @@ export function createMapServices({
         if (routeId === undefined || sourceId === undefined) return;
         void drawer.selectNearbyRoute(routeId, sourceId);
     });
-    registerDrawerAction('show-cruise', ({ cruiseId }) => {
-        if (cruiseId !== undefined) drawer.showCruise(cruiseId);
-    });
-    registerDrawerAction('show-cruise-list', () => drawer.showCruiseList());
     registerDrawerAction('show-cruise-port', () => drawer.showCruisePort());
     registerDrawerAction('zoom-route-section', ({ routeId, lineId, sourceId }) => {
         void routeMap.zoomToRouteSection(routeId as string, lineId as string, sourceId as string);

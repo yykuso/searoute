@@ -280,27 +280,16 @@ describe('drawerUseCases', () => {
             return { viewModel, useCases: createDrawerUseCases(deps) };
         };
 
-        it('乗り場に 1 件だけなら、その詳細を開く', async () => {
+        it.each([1, 2])('周遊船が %i 件でも一覧を開き、乗り場の情報へ移れる', async (count) => {
             const { useCases, viewModel } = setup();
-            await useCases.selectCruise({ portId: 'JP13001', cruises: [cruise('1')], coordinates: [139.77, 35.68] });
+            const cruises = Array.from({ length: count }, (_, i) => cruise(String(i + 1)));
+            await useCases.selectCruise({ portId: 'JP13001', cruises, coordinates: [139.77, 35.68] });
 
             expect(drawerViewModel.getState().content).toMatchObject({
-                title: '周遊船1', subtitle: '船社1', body: { kind: 'cruise', cruiseCount: 1, portName: '日本橋' },
+                title: '日本橋', subtitle: `観光周遊船 ${count}件`, body: { kind: 'cruiseList', cruises, portName: '日本橋' },
             });
             // 前に開いた航路ではなく、乗り場を共有する
             expect(viewModel.getState().context).toEqual({ type: 'port', lat: 35.68, lng: 139.77, name: '日本橋' });
-        });
-
-        it('2 件以上なら一覧を開き、詳細・一覧・乗り場の情報へ移れる', async () => {
-            const { useCases } = setup();
-            await useCases.selectCruise({ portId: 'JP13001', cruises: [cruise('1'), cruise('2')], coordinates: [139.77, 35.68] });
-            expect(drawerViewModel.getState().content).toMatchObject({ title: '日本橋', subtitle: '観光周遊船 2件', body: { kind: 'cruiseList' } });
-
-            useCases.showCruise('2');
-            expect(drawerViewModel.getState().content).toMatchObject({ title: '周遊船2', body: { kind: 'cruise', cruiseCount: 2 } });
-
-            useCases.showCruiseList();
-            expect(drawerViewModel.getState().content?.body).toMatchObject({ kind: 'cruiseList' });
 
             useCases.showCruisePort();
             expect(drawerViewModel.getState().content).toMatchObject({ title: '日本橋', subtitle: '港湾情報', body: { kind: 'port' } });
