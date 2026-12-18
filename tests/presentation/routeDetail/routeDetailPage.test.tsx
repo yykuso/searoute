@@ -132,6 +132,20 @@ describe('RouteDetailPage', () => {
         expect(document.querySelector('.route-detail-wikipedia')).toBeNull();
     });
 
+    it('紹介文：空行で段落に分け、見出しと一緒に出す', () => {
+        render(<RouteDetailPage record={{ ...fullRecord(), description: '1段落目。\n\n2段落目。\n同じ段落の次の行。\n\n' }} related={[]} />);
+        expect(screen.getByRole('heading', { level: 2, name: '航路の紹介' })).toBeTruthy();
+        expect([...document.querySelectorAll('.route-detail-description p')].map((element) => element.textContent))
+            .toEqual(['1段落目。', '2段落目。\n同じ段落の次の行。']);
+    });
+
+    it('紹介文が無い・空白だけなら見出しも出さない', () => {
+        const { rerender } = render(<RouteDetailPage record={fullRecord()} related={[]} />);
+        expect(screen.queryByRole('heading', { name: '航路の紹介' })).toBeNull();
+        rerender(<RouteDetailPage record={{ ...fullRecord(), description: ' \n\n ' }} related={[]} />);
+        expect(screen.queryByRole('heading', { name: '航路の紹介' })).toBeNull();
+    });
+
     it('季節運航などの note をバッジで示す', () => {
         render(<RouteDetailPage record={{ ...fullRecord(), note: 'season' }} related={[]} />);
         expect(compact(document.querySelector('.route-detail-badges')?.textContent)).toContain('季節運航');
