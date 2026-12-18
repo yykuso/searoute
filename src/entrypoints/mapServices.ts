@@ -28,7 +28,7 @@ import { configureLoadingIndicator } from '../adapters/data/dataLoader';
 import { wikipediaImageSearch } from '../adapters/data/wikipediaImageAdapter';
 import { nominatimGeocoding } from '../adapters/geocoding/nominatimGeocodingAdapter';
 import { ContainerControl } from '../adapters/map/controlContainer';
-import { focusSharedRoute, portRepository, setPortClickHandler } from '../adapters/map/geoJsonLayerAdapter';
+import { focusSharedRoute, portRepository, setCruiseClickHandler, setPortClickHandler } from '../adapters/map/geoJsonLayerAdapter';
 import { isIdInLayer, layerManager } from '../adapters/map/layerManager';
 import { mapCamera } from '../adapters/map/mapCamera';
 import {
@@ -81,6 +81,7 @@ export function createMapServices({
 
     setRouteClickHandler(drawer.selectRoute);
     setPortClickHandler(drawer.selectPort);
+    setCruiseClickHandler((event) => { void drawer.selectCruise(event); });
 
     registerDrawerAction('zoom-route', ({ routeId, sourceId }) => {
         void routeMap.zoomToRoute({ routeId, sourceId: sourceId as string });
@@ -89,6 +90,11 @@ export function createMapServices({
         if (routeId === undefined || sourceId === undefined) return;
         void drawer.selectNearbyRoute(routeId, sourceId);
     });
+    registerDrawerAction('show-cruise', ({ cruiseId }) => {
+        if (cruiseId !== undefined) drawer.showCruise(cruiseId);
+    });
+    registerDrawerAction('show-cruise-list', () => drawer.showCruiseList());
+    registerDrawerAction('show-cruise-port', () => drawer.showCruisePort());
     registerDrawerAction('zoom-route-section', ({ routeId, lineId, sourceId }) => {
         void routeMap.zoomToRouteSection(routeId as string, lineId as string, sourceId as string);
     });

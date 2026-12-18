@@ -6,6 +6,7 @@ import type { RouteRow } from '../domain/route';
 import type { RouteFilters } from '../domain/routeFilter';
 import type { WikipediaLink } from '../domain/routePage';
 import type {
+    CruiseProperties,
     GeoJsonFeature,
     PortCollection,
     PortProperties,
@@ -160,6 +161,14 @@ export interface RouteClickEvent {
     zoom: number;
     /** タップ点の近くに複数の航路があるときの候補（近い順、先頭は選択された航路） */
     nearbyRoutes?: NearbyRoute[];
+}
+
+/** 地図クリックで観光周遊船のピン（乗り場ごと）が選択されたときのイベント */
+export interface CruiseClickEvent {
+    portId: string;
+    /** その乗り場の周遊船（1 件以上） */
+    cruises: CruiseProperties[];
+    coordinates: LngLat;
 }
 
 /** 地図クリックで港湾が選択されたときのイベント */

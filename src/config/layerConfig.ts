@@ -112,6 +112,10 @@ export function createLayersConfig(
 
         // GeoJSONレイヤー（ベクターデータ）
         geojson: {
+            geojson_cruise: {
+                name: '観光周遊船',
+                visible: isIdInLayer(defaultLayer, 'geojson_cruise')
+            },
             geojson_port: {
                 name: '港湾情報',
                 visible: isIdInLayer(defaultLayer, 'geojson_port')

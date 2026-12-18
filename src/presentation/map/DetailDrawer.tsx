@@ -10,6 +10,7 @@ import { showToast } from '../common/toast';
 import { useViewModelState } from '../hooks/useViewModelState';
 import type { SubscribableViewModel } from '../hooks/useViewModelState';
 import { DrawerBodyView } from './DrawerBody';
+import { applyTitleFit } from './fitTitle';
 import { createDetailDrawerController } from './detailDrawerController';
 import type { DetailDrawerController } from './detailDrawerController';
 import { Icon } from '../common/Icon';
@@ -26,21 +27,36 @@ export interface DetailDrawerProps {
     createController?: typeof createDetailDrawerController;
 }
 
+/** タイトル。長くて 1 行に入らないときは文字サイズを下げる（fitTitle.ts） */
 function DrawerTitle({ viewModel }: { viewModel: SubscribableViewModel<DrawerState> }) {
     const { content } = useViewModelState(viewModel);
-    if (!content) {
-        return <>詳細情報</>;
-    }
-    const title = content.title ?? '詳細情報';
-    if (content.subtitle) {
-        return (
-            <div>
-                <span>{title}</span>
-                <span className="block text-xs text-slate-500 font-normal leading-tight mt-0.5">{content.subtitle}</span>
-            </div>
-        );
-    }
-    return <>{title}</>;
+    const titleRef = useRef<HTMLSpanElement | null>(null);
+    const title = content ? content.title ?? '詳細情報' : '詳細情報';
+
+    useLayoutEffect(() => {
+        const titleEl = titleRef.current;
+        const container = titleEl?.closest('h2');
+        if (!titleEl || !container) return;
+        const fit = () => applyTitleFit(titleEl, container);
+        fit();
+        if (typeof ResizeObserver === 'undefined') return;
+        // ドロワーの幅が変わったら測り直す
+        let lastWidth = container.clientWidth;
+        const observer = new ResizeObserver(() => {
+            if (container.clientWidth === lastWidth) return;
+            lastWidth = container.clientWidth;
+            fit();
+        });
+        observer.observe(container);
+        return () => observer.disconnect();
+    }, [title]);
+
+    return (
+        <div>
+            <span ref={titleRef} className="block">{title}</span>
+            {content?.subtitle && <span className="block text-xs text-slate-500 font-normal leading-tight mt-0.5">{content.subtitle}</span>}
+        </div>
+    );
 }
 
 function DrawerContent({ viewModel }: { viewModel: SubscribableViewModel<DrawerState> }) {
@@ -182,7 +198,7 @@ export const DetailDrawer = memo(function DetailDrawer({ viewModel, ready, copyS
         <div id="detail-drawer" className={DRAWER_CLASS} style={{ display: ready ? undefined : 'none' }} ref={drawerRef}>
             <div id="sidebar-grip" className="mx-auto mt-2 mb-1 h-1 w-12 rounded-full bg-slate-300 md:hidden cursor-ns-resize" ref={gripRef}></div>
             <div className="flex items-center justify-between mx-4 mb-2">
-                <h2 id="detail-drawer-title" className="text-lg font-bold text-sky-700 wrap-break-word max-w-[calc(100%-5rem)] leading-tight">
+                <h2 id="detail-drawer-title" className="min-w-0 flex-1 text-lg font-bold text-sky-700 wrap-break-word leading-tight">
                     <DrawerTitle viewModel={viewModel} />
                 </h2>
                 <div className="flex shrink-0 items-center gap-2 ml-2">

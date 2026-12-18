@@ -11,7 +11,7 @@ import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { LayerPort } from '../../application/ports';
 import { mapStyle } from '../../config/mapStyles';
 import { setCookie } from '../persistence/cookieControl';
-import { addGeoJsonLayer, addMarker, removeClickEvent } from './geoJsonLayerAdapter';
+import { addGeoJsonLayer, addPointMarkers, removeClickEvent } from './geoJsonLayerAdapter';
 import { map } from './mapRegistry';
 
 interface RasterLayerConfig {
@@ -132,6 +132,7 @@ export const layerPriorities: string[] = [
     'geojson_international_sea_route',
     'geojson_limited_sea_route',
     'geojson_port',
+    'geojson_cruise',
 ];
 
 // 背景地図スタイル定義
@@ -281,8 +282,8 @@ async function changeStyle(newStyleJson: string): Promise<void> {
 
 // 画像データを再読み込み
 function reAddMaker(): void {
-    if (currentLayer.includes('geojson_port')) {
-        addMarker('anchor_marker', './img/anchor.png');
+    if (currentLayer.includes('geojson_port') || currentLayer.includes('geojson_cruise')) {
+        addPointMarkers();
     }
 }
 

@@ -114,7 +114,7 @@ flowchart TD
 | entrypoints | serviceWorkerRegistration.ts | Service Worker 登録・即時切替 |
 | entrypoints | prerender.tsx | ビルド時プリレンダリング（サービスを空実装にして各ページを renderToString） |
 | application | ports.ts | ポート（インターフェース）定義 |
-| application | useCases/drawerUseCases.ts | 航路・港湾・座標の選択、共有 URL からの復元、背景クリック |
+| application | useCases/drawerUseCases.ts | 航路・港湾・観光周遊船・座標の選択、共有 URL からの復元、背景クリック |
 | application | useCases/shareUseCases.ts | 共有 URL の復元・コピー・対象レイヤー有効化 |
 | application | useCases/mapUseCases.ts | 初期表示位置、表示位置の永続化、現在地追従ズーム |
 | application | useCases/openRouteWithLayer.ts / useCases/placeSearchUseCases.ts | 非表示レイヤーの航路を開く処理、地名・航路の検索 |
@@ -128,7 +128,7 @@ flowchart TD
 | adapters/map | mapFactory.ts | MapLibre 地図生成・標準コントロール・ジオコーダー・ピン |
 | adapters/map | geocoderSuggestion.ts / geocoderScrollGuard.ts | 検索候補の表示、検索欄でのスクロール抑止 |
 | adapters/map | controlContainer.ts | React で中身を描画する MapLibre コントロールのコンテナ |
-| adapters/map | geoJsonLayerAdapter.ts | GeoJSON（港湾）レイヤー・クリックイベント・共有航路のフォーカス |
+| adapters/map | geoJsonLayerAdapter.ts | GeoJSON（港湾・観光周遊船）レイヤー・クリックイベント・共有航路のフォーカス |
 | adapters/map | pmtilesLayerAdapter.ts | PMTiles 航路レイヤー追加・フィルター・ズーム・ハイライト |
 | adapters/map | layerManager.ts | ベースマップ切替・オーバーレイ追加削除・表示順管理 |
 | adapters/map | mapViewportGuard.ts | マップリサイズ監視・moveend の表示位置永続化 |

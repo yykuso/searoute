@@ -268,4 +268,42 @@ describe('drawerUseCases', () => {
 
         expect(drawerViewModel.getState().content?.body).not.toHaveProperty('nearbyRoutes');
     });
+
+    describe('観光周遊船', () => {
+        const cruise = (cruiseId: string) => ({ cruiseId, businessName: `船社${cruiseId}`, cruiseName: `周遊船${cruiseId}`, portId: 'JP13001' });
+        const setup = () => {
+            const { deps, viewModel } = createDeps();
+            deps.ports.getPorts.mockResolvedValue({
+                type: 'FeatureCollection',
+                features: [{ type: 'Feature', properties: { portId: 'JP13001', portName: '日本橋' }, geometry: { type: 'Point', coordinates: [139.77, 35.68] } }],
+            } as never);
+            return { viewModel, useCases: createDrawerUseCases(deps) };
+        };
+
+        it('乗り場に 1 件だけなら、その詳細を開く', async () => {
+            const { useCases, viewModel } = setup();
+            await useCases.selectCruise({ portId: 'JP13001', cruises: [cruise('1')], coordinates: [139.77, 35.68] });
+
+            expect(drawerViewModel.getState().content).toMatchObject({
+                title: '周遊船1', subtitle: '船社1', body: { kind: 'cruise', cruiseCount: 1, portName: '日本橋' },
+            });
+            // 前に開いた航路ではなく、乗り場を共有する
+            expect(viewModel.getState().context).toEqual({ type: 'port', lat: 35.68, lng: 139.77, name: '日本橋' });
+        });
+
+        it('2 件以上なら一覧を開き、詳細・一覧・乗り場の情報へ移れる', async () => {
+            const { useCases } = setup();
+            await useCases.selectCruise({ portId: 'JP13001', cruises: [cruise('1'), cruise('2')], coordinates: [139.77, 35.68] });
+            expect(drawerViewModel.getState().content).toMatchObject({ title: '日本橋', subtitle: '観光周遊船 2件', body: { kind: 'cruiseList' } });
+
+            useCases.showCruise('2');
+            expect(drawerViewModel.getState().content).toMatchObject({ title: '周遊船2', body: { kind: 'cruise', cruiseCount: 2 } });
+
+            useCases.showCruiseList();
+            expect(drawerViewModel.getState().content?.body).toMatchObject({ kind: 'cruiseList' });
+
+            useCases.showCruisePort();
+            expect(drawerViewModel.getState().content).toMatchObject({ title: '日本橋', subtitle: '港湾情報', body: { kind: 'port' } });
+        });
+    });
 });

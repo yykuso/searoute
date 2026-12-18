@@ -9,8 +9,8 @@ import { executeDrawerAction } from '../../application/viewModels/drawerViewMode
 import type { DrawerBody as DrawerBodyModel } from '../../application/viewModels/drawerViewModel';
 import { getRouteInfoFromNote } from '../../domain/route';
 import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, splitDurationInfo } from '../../domain/routePage';
-import { summarizeCarriage } from '../../domain/seaRoute';
-import type { PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
+import { cruiseDetailsFromProperties, summarizeCarriage } from '../../domain/seaRoute';
+import type { CruiseDetails, CruiseProperties, PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
 import { Icon } from '../common/Icon';
 
 /** URL からホスト名を取得 */
@@ -263,6 +263,112 @@ export function PortDrawerBody({ properties, googleMapsUrl, routes = [], destina
     );
 }
 
+const WATER_LABELS: Record<string, string> = { sea: '海', lake: '湖', river: '川' };
+
+/** 周遊船のドロワーから乗り場（港のドロワー）へ移るリンク */
+function CruisePortSection({ portName }: { portName: string | null }) {
+    return (
+        <DrawerSection iconClass="fas fa-anchor" title="乗り場" titleColorClass="text-green-600" iconColorClass="text-green-500">
+            {portName ? (
+                <button type="button" className={ROUTE_ACTION_CLASS} data-drawer-action="show-cruise-port" onClick={() => executeDrawerAction('show-cruise-port', {})}>{portName}</button>
+            ) : null}
+        </DrawerSection>
+    );
+}
+
+/** 同じ乗り場の観光周遊船の一覧（2 件以上のとき） */
+export function CruiseListDrawerBody({ cruises, portName }: { cruises: CruiseProperties[]; portName: string | null }) {
+    return (
+        <>
+            <AccentBar color="#dc2626" />
+            <ul className="mb-3 divide-y divide-slate-200">
+                {cruises.map((cruise) => {
+                    const courses = cruiseDetailsFromProperties(cruise).courses ?? [];
+                    const summary = courses.length > 1 ? `${courses.length}コース` : [courses[0]?.durationInfo, courses[0]?.fare].filter(Boolean).join('／');
+                    return (
+                        <li key={cruise.cruiseId}>
+                            <button
+                                type="button"
+                                className="flex w-full items-center gap-2 py-2 text-left hover:bg-slate-100"
+                                data-drawer-action="show-cruise"
+                                data-cruise-id={cruise.cruiseId}
+                                onClick={() => executeDrawerAction('show-cruise', { cruiseId: cruise.cruiseId })}
+                            >
+                                <span className="min-w-0 flex-1">
+                                    <span className="block text-sm font-semibold text-sky-700">{cruise.cruiseName}</span>
+                                    <span className="block text-xs text-slate-500">{cruise.businessName}</span>
+                                    {summary && <span className="block text-xs text-slate-800">{summary}</span>}
+                                </span>
+                                <span aria-hidden="true" className="text-slate-400">›</span>
+                            </button>
+                        </li>
+                    );
+                })}
+            </ul>
+            <CruisePortSection portName={portName} />
+        </>
+    );
+}
+
+/** 観光周遊船（コースは複数ありうる） */
+export function CruiseDrawerBody({ properties, details = {}, cruiseCount = 1, portName = null }: {
+    properties: CruiseProperties;
+    details?: CruiseDetails;
+    cruiseCount?: number;
+    portName?: string | null;
+}) {
+    const courses = details.courses ?? [];
+    // コースが 1 つで名前が周遊船と同じなら、タイトルと重なるのでコース名は出さない
+    const hideCourseName = courses.length === 1 && courses[0].name === properties.cruiseName;
+    return (
+        <>
+            <AccentBar color={properties.color || '#dc2626'} />
+            {cruiseCount > 1 && (
+                <button type="button" className={`${LINK_CLASS} mb-2 block`} data-drawer-action="show-cruise-list" onClick={() => executeDrawerAction('show-cruise-list', {})}>‹ この乗り場の周遊船（{cruiseCount}件）</button>
+            )}
+            {details.water && (
+                <div className="mb-3">
+                    <span className="inline-block rounded-full border border-red-500 bg-red-50 px-2.5 py-0.5 text-xs text-slate-800">観光周遊船・{WATER_LABELS[details.water] ?? details.water}</span>
+                </div>
+            )}
+            <DrawerSection iconClass="fas fa-route" title="コース" titleColorClass="text-blue-600" iconColorClass="text-blue-500">
+                {courses.length > 0 ? (
+                    <div className="min-w-0 flex-1 text-gray-800 text-xs">
+                        {courses.map((course, index) => (
+                            <div key={index} className={index > 0 ? 'mt-2' : ''}>
+                                {!hideCourseName && <div className="font-semibold">{course.name}</div>}
+                                {[course.durationInfo, course.fare].some(Boolean) && (
+                                    <div>{[course.durationInfo, course.fare].filter(Boolean).join('／')}</div>
+                                )}
+                                {course.season && <div className="text-slate-600">運航：{course.season}</div>}
+                                {course.spots && course.spots.length > 0 && <div className="text-slate-600">見どころ：{course.spots.join('・')}</div>}
+                            </div>
+                        ))}
+                    </div>
+                ) : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fas fa-calendar-days" title="運航期間" titleColorClass="text-red-600" iconColorClass="text-red-500">
+                {details.season ? <div className="text-gray-800 text-xs">{details.season}</div> : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fas fa-info-circle" title="情報" titleColorClass="text-yellow-600" iconColorClass="text-yellow-500">
+                {details.info ? <div className="text-gray-800 text-xs"><BlockLines value={details.info} /></div> : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fas fa-ship" title="船舶" titleColorClass="text-purple-600" iconColorClass="text-purple-500">
+                {details.shipName ? <ul className="text-gray-800 text-xs"><BlockLines value={details.shipName} prefix="・" /></ul> : null}
+            </DrawerSection>
+            <DrawerSection iconClass="fas fa-link" title="リンク" titleColorClass="text-indigo-600" iconColorClass="text-indigo-500">
+                {details.url || details.wikipedia?.length ? <div className="min-w-0 flex-1">
+                    {details.url ? <a href={details.url} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>公式サイト - {getLinkHostname(details.url)}</a> : null}
+                    {(details.wikipedia ?? []).map((w) => (
+                        <a key={w.url} href={w.url} target="_blank" rel="noopener noreferrer" className={`${LINK_CLASS} block`}>Wikipedia - {w.title}</a>
+                    ))}
+                </div> : null}
+            </DrawerSection>
+            <CruisePortSection portName={portName} />
+        </>
+    );
+}
+
 export function CoordinateDrawerBody({ lat, lng, address = '取得中...' }: { lat: string; lng: string; address?: string }) {
     return (
         <>
@@ -301,6 +407,12 @@ export function DrawerBodyView({ body }: { body: DrawerBodyModel }) {
                 guide={body.guide}
             />
         );
+    }
+    if (body.kind === 'cruise') {
+        return <CruiseDrawerBody properties={body.properties} details={body.details} cruiseCount={body.cruiseCount} portName={body.portName} />;
+    }
+    if (body.kind === 'cruiseList') {
+        return <CruiseListDrawerBody cruises={body.cruises} portName={body.portName} />;
     }
     return <CoordinateDrawerBody lat={body.lat} lng={body.lng} address={body.address} />;
 }
