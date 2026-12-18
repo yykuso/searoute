@@ -64,21 +64,6 @@ export interface CruiseCourse {
     season?: string;
 }
 
-/** 観光周遊船の詳細（details/seaRoute_cruise/<cruiseId>.json） */
-export interface CruiseDetails {
-    businessName?: string;
-    cruiseName?: string;
-    portId?: string;
-    water?: 'sea' | 'lake' | 'river';
-    url?: string;
-    season?: string;
-    courses?: CruiseCourse[];
-    shipName?: string;
-    info?: string;
-    wikipedia?: { title: string; url: string }[];
-    lastChecked?: string;
-}
-
 function parseJsonArray<T>(value: unknown): T[] {
     if (typeof value !== 'string') return [];
     try {
@@ -89,18 +74,9 @@ function parseJsonArray<T>(value: unknown): T[] {
     }
 }
 
-/** 点のプロパティからドロワー用の詳細を作る */
-export function cruiseDetailsFromProperties(properties: CruiseProperties): CruiseDetails {
-    const details: CruiseDetails = {
-        courses: parseJsonArray<CruiseCourse>(properties.courses),
-        wikipedia: parseJsonArray<{ title: string; url: string }>(properties.wikipedia),
-    };
-    if (properties.water === 'sea' || properties.water === 'lake' || properties.water === 'river') details.water = properties.water;
-    for (const key of ['url', 'season', 'shipName', 'info'] as const) {
-        const value = properties[key];
-        if (typeof value === 'string' && value) details[key] = value;
-    }
-    return details;
+/** 点のプロパティ（JSON 文字列）からコースを取り出す */
+export function getCruiseCourses(properties: CruiseProperties): CruiseCourse[] {
+    return parseJsonArray<CruiseCourse>(properties.courses);
 }
 
 /** 乗り場ごとにまとめた観光周遊船の点（地図のピン） */
