@@ -312,6 +312,11 @@ function devPrerenderedPages(): Plugin {
                 }
                 try {
                     const prerender = await server.ssrLoadModule('/src/entrypoints/prerender.tsx') as typeof Prerender;
+                    // データはビルドと同じく SEAROUTE_ROUTE_PAGES_FILE があればそのファイル（毎回読み直す）、なければ配信元
+                    const routePagesFile = process.env.SEAROUTE_ROUTE_PAGES_FILE;
+                    if (routePagesFile) {
+                        routePages = readFile(resolve(root, routePagesFile), 'utf8').then((text) => prerender.normalizeRoutePages(JSON.parse(text)));
+                    }
                     routePages ??= fetch(`${ROUTE_DATA_ORIGIN}/lightweight/routePages.json?v=${Date.now()}`)
                         .then(async (response) => {
                             if (!response.ok) throw new Error(`routePages.json の取得に失敗しました: ${response.status}`);

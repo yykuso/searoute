@@ -34,6 +34,8 @@ export interface RoutePageRecord {
     shipName?: string;
     /** 乗船時間（文章。区間・船種で違うものは「、」区切りで併記） */
     durationInfo?: string;
+    /** 紹介文（航路の特徴・乗り方・注意点。段落は空行区切り） */
+    description?: string;
     /** 事業者・航路・島の Wikipedia 記事（参考情報） */
     wikipedia?: WikipediaLink[];
     note?: string;
@@ -88,6 +90,11 @@ export function getVehicleLabels(record: RoutePageRecord): string[] {
     if (record.bike === 1) labels.push('バイク');
     if (record.bicycle === 1) labels.push('自転車');
     return labels;
+}
+
+/** 紹介文を段落ごとに分ける（空行区切り。段落の中の改行は残す） */
+export function splitDescription(description: string | undefined): string[] {
+    return (description ?? '').split(/\r?\n(?:[ \t]*\r?\n)+/).map((paragraph) => paragraph.trim()).filter(Boolean);
 }
 
 /** 乗船時間を区間ごとに分ける（「、」で分け、括弧の中の「、」では分けない） */
