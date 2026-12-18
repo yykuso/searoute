@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react';
 import { buildRouteMapPath, getRouteInfoFromNote } from '../../domain/route';
-import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, getVehicleLabels, getWikipediaLinks, splitDurationInfo } from '../../domain/routePage';
+import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, getVehicleLabels, getWikipediaLinks, splitDescription, splitDurationInfo } from '../../domain/routePage';
 import type { RoutePageRecord } from '../../domain/routePage';
 import { Icon } from '../common/Icon';
 import { PAGE_TITLE_CLASS, SECTION_HEADING_CLASS } from '../common/headingStyles';
@@ -90,6 +90,20 @@ function InfoRows({ record, portPlaces }: { record: RoutePageRecord; portPlaces:
                 </div>
             ))}
         </dl>
+    );
+}
+
+/** 紹介文（段落ごとに <p>。段落の中の改行もそのまま出す） */
+function RouteDescription({ record }: { record: RoutePageRecord }) {
+    const paragraphs = splitDescription(record.description);
+    if (paragraphs.length === 0) return null;
+    return (
+        <>
+            <h2 className={SECTION_HEADING_CLASS}>航路の紹介</h2>
+            <div className="route-detail-description mx-4 flex flex-col gap-5 text-[15px] leading-[1.9]">
+                {paragraphs.map((text, index) => <p key={index} className="m-0 whitespace-pre-line">{text}</p>)}
+            </div>
+        </>
     );
 }
 
@@ -181,6 +195,8 @@ export function RouteDetailPage({ record, related, portPlaces = [] }: { record: 
 
                 <h2 className={SECTION_HEADING_CLASS}>航路の情報</h2>
                 <InfoRows record={record} portPlaces={portPlaces} />
+
+                <RouteDescription record={record} />
 
                 <WikipediaLinks record={record} />
 
