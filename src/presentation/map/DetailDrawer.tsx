@@ -9,13 +9,15 @@ import type { DrawerState } from '../../application/viewModels/drawerViewModel';
 import { showToast } from '../common/toast';
 import { useViewModelState } from '../hooks/useViewModelState';
 import type { SubscribableViewModel } from '../hooks/useViewModelState';
-import { DrawerBodyView } from './DrawerBody';
+import { DrawerBodyView, getDrawerAccentColor } from './DrawerBody';
 import { applyTitleFit } from './fitTitle';
 import { createDetailDrawerController } from './detailDrawerController';
 import type { DetailDrawerController } from './detailDrawerController';
 import { Icon } from '../common/Icon';
 
-const DRAWER_CLASS = 'fixed z-50 bg-white shadow-xl border-slate-200 border transition-transform duration-300 ease-in-out w-full max-h-[30vh] left-0 bottom-0 rounded-t-2xl p-4 md:top-[calc(var(--rl-header-h)+env(safe-area-inset-top))] md:left-0 md:bottom-0 md:w-96 md:max-h-full md:rounded-none md:rounded-r-2xl md:p-6 translate-y-full md:translate-y-0 md:-translate-x-full overflow-y-auto touch-pan-y';
+const DRAWER_CLASS = 'fixed z-50 bg-white shadow-xl border-slate-200 border transition-transform duration-300 ease-in-out w-full max-h-[30vh] left-0 bottom-0 rounded-t-2xl p-4 md:top-[calc(var(--rl-header-h)+env(safe-area-inset-top))] md:left-0 md:bottom-0 md:w-96 md:max-h-full md:rounded-none md:rounded-r-2xl md:p-6 translate-y-full md:translate-y-0 md:-translate-x-full flex flex-col overflow-hidden touch-pan-y';
+/** 本文だけがスクロールする。PC はドロワーの余白（p-6）まで広げて、スクロールバーを右端に出す */
+const CONTENT_CLASS = "min-h-0 flex-1 text-sm text-slate-700 space-y-2 before:block before:h-3 before:content-[''] max-md:after:block max-md:after:h-[env(safe-area-inset-bottom)] max-md:after:content-[''] md:-mr-6 md:-mb-6 md:pr-6 md:pb-6 md:overflow-y-auto";
 const COPY_FEEDBACK_MS = 1500;
 
 export interface DetailDrawerProps {
@@ -57,6 +59,13 @@ function DrawerTitle({ viewModel }: { viewModel: SubscribableViewModel<DrawerSta
             {content?.subtitle && <span className="block text-xs text-slate-500 font-normal leading-tight mt-0.5">{content.subtitle}</span>}
         </div>
     );
+}
+
+/** タイトル下の線。スクロールしても見えるように本文の外に置く */
+function DrawerAccent({ viewModel }: { viewModel: SubscribableViewModel<DrawerState> }) {
+    const { content } = useViewModelState(viewModel);
+    if (!content) return null;
+    return <div data-drawer-accent className="mx-4 h-1 shrink-0 rounded-md md:mx-0" style={{ background: getDrawerAccentColor(content.body) }}></div>;
 }
 
 function DrawerContent({ viewModel }: { viewModel: SubscribableViewModel<DrawerState> }) {
@@ -196,8 +205,8 @@ export const DetailDrawer = memo(function DetailDrawer({ viewModel, ready, copyS
 
     return (
         <div id="detail-drawer" className={DRAWER_CLASS} style={{ display: ready ? undefined : 'none' }} ref={drawerRef}>
-            <div id="sidebar-grip" className="mx-auto mt-2 mb-1 h-1 w-12 rounded-full bg-slate-300 md:hidden cursor-ns-resize" ref={gripRef}></div>
-            <div className="flex items-center justify-between mx-4 mb-2">
+            <div id="sidebar-grip" className="mx-auto mt-2 mb-1 h-1 w-12 shrink-0 rounded-full bg-slate-300 md:hidden cursor-ns-resize" ref={gripRef}></div>
+            <div className="flex shrink-0 items-center justify-between mx-4 mb-2">
                 <h2 id="detail-drawer-title" className="min-w-0 flex-1 text-lg font-bold text-sky-700 wrap-break-word leading-tight">
                     <DrawerTitle viewModel={viewModel} />
                 </h2>
@@ -211,7 +220,8 @@ export const DetailDrawer = memo(function DetailDrawer({ viewModel, ready, copyS
                     </button>
                 </div>
             </div>
-            <div id="detail-drawer-content" className="text-sm text-slate-700 space-y-2" style={{ overscrollBehavior: 'none' }} ref={contentRef}>
+            <DrawerAccent viewModel={viewModel} />
+            <div id="detail-drawer-content" className={CONTENT_CLASS} style={{ overscrollBehavior: 'none' }} ref={contentRef}>
                 <DrawerContent viewModel={viewModel} />
             </div>
         </div>

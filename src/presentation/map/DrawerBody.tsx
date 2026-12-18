@@ -33,12 +33,15 @@ function BlockLines({ value, prefix = '' }: { value: string; prefix?: string }) 
     );
 }
 
-function AccentBar({ color }: { color: string }) {
-    return (
-        <div className="mb-3">
-            <div style={{ height: '4px', width: '100%', background: color, borderRadius: '6px' }}></div>
-        </div>
-    );
+/** タイトル下の線の色（線はスクロールしないヘッダー側に DetailDrawer が描く） */
+export function getDrawerAccentColor(body: DrawerBodyModel): string {
+    switch (body.kind) {
+        case 'route': return body.properties.color || '#e5e7eb';
+        case 'port': return '#505050';
+        case 'cruise': return body.properties.color || '#dc2626';
+        case 'cruiseList': return '#dc2626';
+        case 'coord': return '#60a5fa';
+    }
 }
 
 interface DrawerSectionProps {
@@ -145,7 +148,6 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
 
     return (
         <>
-            <AccentBar color={properties.color || '#e5e7eb'} />
             {noteLabel && (
                 <div className="mb-3">
                     <span className={`inline-block rounded-full border px-2.5 py-0.5 text-xs text-slate-800 ${NOTE_BADGE_CLASSES[note as string] ?? ''}`}>{noteLabel}</span>
@@ -217,7 +219,6 @@ export function PortDrawerBody({ properties, googleMapsUrl, routes = [], destina
 }) {
     return (
         <>
-            <AccentBar color="#505050" />
             <DrawerSection iconClass="fas fa-circle-info" title="乗り場案内" titleColorClass="text-teal-600" iconColorClass="text-teal-500">
                 {guide ? <div className="text-gray-800 text-xs">{guide}</div> : null}
             </DrawerSection>
@@ -282,7 +283,6 @@ export function CruiseListDrawerBody({ cruises, portName }: { cruises: CruisePro
     const hasSameName = (name: string) => cruises.filter((cruise) => cruise.cruiseName === name).length > 1;
     return (
         <>
-            <AccentBar color="#dc2626" />
             <DrawerSection iconClass="fas fa-ship" title="周遊船" titleColorClass="text-blue-600" iconColorClass="text-blue-500">
                 <div className="min-w-0 flex-1">
                     {cruises.map(({ cruiseId, cruiseName, businessName }) => (
@@ -314,7 +314,6 @@ export function CruiseDrawerBody({ properties, details = {}, cruiseCount = 1, po
     const hideCourseName = courses.length === 1 && courses[0].name === properties.cruiseName;
     return (
         <>
-            <AccentBar color={properties.color || '#dc2626'} />
             {cruiseCount > 1 && (
                 <button type="button" className={`${LINK_CLASS} mb-2 block`} data-drawer-action="show-cruise-list" onClick={() => executeDrawerAction('show-cruise-list', {})}>‹ この乗り場の周遊船（{cruiseCount}件）</button>
             )}
@@ -359,9 +358,6 @@ export function CruiseDrawerBody({ properties, details = {}, cruiseCount = 1, po
 export function CoordinateDrawerBody({ lat, lng, address = '取得中...' }: { lat: string; lng: string; address?: string }) {
     return (
         <>
-            <div className="mb-3">
-                <div style={{ height: '4px', width: '100%', background: '#60a5fa', borderRadius: '6px' }}></div>
-            </div>
             <div className="mb-3 pb-2 border-b border-slate-200 flex items-center">
                 <h3 className="flex items-center justify-between text-xs font-semibold text-blue-600 w-24 min-w-24 text-center mr-2">
                     <Icon className="fas fa-location-dot fa-fw mr-1 text-blue-500" /><span className="mx-auto">住所</span>

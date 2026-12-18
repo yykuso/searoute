@@ -203,7 +203,7 @@ export function createDetailDrawerController(
             drawer.style.overflowY = 'hidden';
             if (content) {
                 content.style.overflowY = 'auto';
-                content.style.maxHeight = 'calc(100% - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom))';
+                content.style.maxHeight = '100%';
             }
         } else if (h > vh * SIDEBAR_SNAP.midRatio) {
             // 30%スナップ
