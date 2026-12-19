@@ -484,11 +484,10 @@ body {
 }
 
 .maplibregl-ctrl button.route-filter-reset {
-  justify-self: start;
   width: auto;
   height: auto;
-  margin: 0;
-  padding: 6px 0;
+  margin: 0 0 0 auto;
+  padding: 8px 6px;
   border: 0;
   background: transparent;
   color: #0369a1;

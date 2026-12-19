@@ -60,11 +60,12 @@ export function RouteFilterOptions({ viewModel }: { viewModel: RouteFilterViewMo
                             <span>{label}</span>
                         </label>
                     ))}
+                    {/* 行を増やすとパネルの高さが変わってずれるので、最後の行の空きに出す */}
+                    {group === 'carriage' && isRouteFilterActive(filters) ? (
+                        <button type="button" className="route-filter-reset" aria-label="絞り込みを解除" onClick={() => viewModel.reset()}>解除</button>
+                    ) : null}
                 </div>
             ))}
-            {isRouteFilterActive(filters) ? (
-                <button type="button" className="route-filter-reset" onClick={() => viewModel.reset()}>絞り込みを解除</button>
-            ) : null}
         </div>
     );
 }
