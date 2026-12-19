@@ -29,7 +29,8 @@ export interface DetailDrawerElements {
 }
 
 export interface DetailDrawerController {
-    show(): void;
+    /** 開く。keepHeight なら、開いているモバイルのドロワーの高さを変えない */
+    show(options?: { keepHeight?: boolean }): void;
     hide(): void;
     minimize(): void;
     dispose(): void;
@@ -105,7 +106,8 @@ export function createDetailDrawerController(
         }
     }
 
-    function show(): void {
+    function show({ keepHeight = false }: { keepHeight?: boolean } = {}): void {
+        const wasShown = shown;
         shown = true;
         if (hideTimer !== null) {
             clearTimeout(hideTimer);
@@ -113,6 +115,8 @@ export function createDetailDrawerController(
         }
 
         if (content) content.scrollTop = 0;
+        // PC は開いたままなら大きさも位置も変わらないので、スライドインをやり直さない
+        if (wasShown && (keepHeight || isDesktop())) return;
 
         if (isDesktop()) {
             drawer.classList.remove('hidden');

@@ -172,8 +172,13 @@ export const drawerViewModel = createDrawerViewModel();
 // --- drawerPresenter ---
 // 命令的な描画が必要な場合のフック（React 化後は drawerViewModel の購読で描画できる）
 
+export interface ShowDrawerOptions {
+    /** 開いたままなら今の高さを保って中身だけ入れ替える（ドロワーの中で移動し、地図が動かないとき） */
+    keepHeight?: boolean;
+}
+
 export interface DrawerPresenter {
-    show: (content: DrawerBody, title?: string, subtitle?: string) => boolean;
+    show: (content: DrawerBody, title?: string, subtitle?: string, options?: ShowDrawerOptions) => boolean;
     hide: () => boolean;
     openCoordinate: (lat: number, lng: number) => boolean;
     /** 表示中本文の部分更新（船画像・住所） */
@@ -193,9 +198,9 @@ export function configureDrawerPresenter(overrides: Partial<DrawerPresenter> = {
     presenter = { ...defaultPresenter, ...overrides };
 }
 
-export function showDrawer(content: DrawerBody, title?: string, subtitle?: string): boolean {
+export function showDrawer(content: DrawerBody, title?: string, subtitle?: string, options: ShowDrawerOptions = {}): boolean {
     drawerViewModel.setContent({ body: content, title: title as string, subtitle });
-    const result = presenter.show(content, title, subtitle);
+    const result = presenter.show(content, title, subtitle, options);
     drawerViewModel.open();
     return result;
 }

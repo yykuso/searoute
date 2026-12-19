@@ -105,6 +105,43 @@ describe('detailDrawerController', () => {
         controller.dispose();
     });
 
+    it('ドロワーの中での移動（keepHeight）では広げた高さを保ち、本文を先頭へ戻す', () => {
+        const elements = createElements();
+        const windowRef = createWindowStub(390, 800);
+        const controller = createDetailDrawerController(elements, { windowRef: windowRef as unknown as Window });
+        // 閉じているときは keepHeight でも通常どおり開く
+        controller.show({ keepHeight: true });
+        windowRef.frames.shift()?.();
+        expect(elements.drawer.style.height).toContain('30dvh');
+
+        Object.assign(elements.drawer.style, { height: '640px', maxHeight: '640px' });
+        elements.content.style.overflowY = 'auto';
+        elements.content.scrollTop = 120;
+        controller.show({ keepHeight: true });
+        expect(windowRef.frames).toHaveLength(0);
+        expect(elements.drawer.style.height).toBe('640px');
+        expect(elements.content.style.overflowY).toBe('auto');
+        expect(elements.content.scrollTop).toBe(0);
+
+        // 地図から開き直したときは 30% に戻す
+        controller.show();
+        windowRef.frames.shift()?.();
+        expect(elements.drawer.style.height).toContain('30dvh');
+        controller.dispose();
+    });
+
+    it('PCで開いたまま中身を替えるときはスライドインをやり直さない', () => {
+        const elements = createElements();
+        const windowRef = createWindowStub(1024);
+        const controller = createDetailDrawerController(elements, { windowRef: windowRef as unknown as Window });
+        controller.show();
+        windowRef.frames.shift()?.();
+        controller.show();
+        expect(windowRef.frames).toHaveLength(0);
+        expect(elements.drawer.classList.contains('md:-translate-x-full')).toBe(false);
+        controller.dispose();
+    });
+
     it('モバイルでドロワー外を押すと最小化する', () => {
         const elements = createElements();
         const widthSpy = vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(390);
