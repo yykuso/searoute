@@ -23,11 +23,10 @@ import { createLayerSelectionStore, LayerControl } from './LayerControl';
 import { useMapServices } from './mapPageServices';
 import type { MapHandle } from './mapPageServices';
 import { bindMapPointerInteractions } from './mapPointerInteractions';
-import { RouteFilterControl } from './RouteFilterControl';
 
 interface LoadedControls {
-    layersContainer: HTMLElement;
-    filterContainer: HTMLElement;
+    routeContainer: HTMLElement;
+    baseContainer: HTMLElement;
     layers: LayersConfig;
     baseMap: number;
     routeFilterViewModel: RouteFilterViewModel;
@@ -64,8 +63,9 @@ export function MapPage() {
             map.onceLoad(() => {
                 const { baseMap, enabledLayers } = services.mapViewModel.getState();
                 setLoadedControls({
-                    layersContainer: map.addControlContainer('layers-control'),
-                    filterContainer: map.addControlContainer('route-filter-control'),
+                    // 上から順に並ぶ。よく使う「航路」を上に置く
+                    routeContainer: map.addControlContainer('route-filter-control'),
+                    baseContainer: map.addControlContainer('layers-control'),
                     layers: services.getLayersConfig(enabledLayers),
                     baseMap,
                     routeFilterViewModel: services.createRouteFilterViewModel(),
@@ -107,14 +107,15 @@ export function MapPage() {
             {loadedControls ? (
                 <>
                     <LayerControl
-                        container={loadedControls.layersContainer}
+                        routeContainer={loadedControls.routeContainer}
+                        baseContainer={loadedControls.baseContainer}
                         layers={loadedControls.layers}
                         defaultBaseLayer={loadedControls.baseMap}
                         mapViewModel={services.mapViewModel}
                         analytics={services.analytics}
+                        routeFilterViewModel={loadedControls.routeFilterViewModel}
                         externalSelection={layerSelection}
                     />
-                    <RouteFilterControl container={loadedControls.filterContainer} viewModel={loadedControls.routeFilterViewModel} />
                 </>
             ) : null}
             <ToastHost />

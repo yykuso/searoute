@@ -24,7 +24,6 @@
   /* コンポーネント固有の変数 */
   --layers-control-bg: var(--color-white);
   --layers-control-text: var(--color-gray-800);
-  --layers-control-text-secondary: var(--color-gray-700);
   --layers-control-border: var(--color-gray-200);
   --layers-control-hover: var(--color-gray-100);
   --layers-control-icon: var(--color-gray-600);
@@ -83,8 +82,7 @@ body {
   touch-action: none;
 }
 
-.maplibregl-ctrl button,
-.maplibregl-ctrl-layers-toggle {
+.maplibregl-ctrl button {
   touch-action: none;
 }
 
@@ -186,367 +184,319 @@ body {
   z-index: 10;
 }
 
-/* 地図右上のコントロール（レイヤー・航路フィルター） */
+/* 地図右上のボタンとパネル（航路・地図）
+================================================================ */
 #layers-control,
 #route-filter-control {
+  position: relative;
+  z-index: 10;
   width: var(--control-size);
   height: var(--control-size);
   box-sizing: border-box;
   padding: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-/* レイヤーコントロール
-================================================================ */
-#layers-control {
   background-color: var(--layers-control-bg);
   border: 1px solid var(--color-gray-300);
   color: var(--layers-control-text);
-  position: relative;
-  z-index: 10;
+  /* MapLibre の transform があると、スマホで画面下に固定（position: fixed）できない */
+  transform: none;
 }
 
-.maplibregl-ctrl-layers-toggle {
+/* 開いたパネルは、もう一方のボタンと詳細ドロワー（z-index: 1000）より手前に出す */
+#layers-control:has(.is-open),
+#route-filter-control:has(.is-open) {
+  z-index: 11;
+}
+
+.maplibregl-ctrl-top-right:has(.is-open) {
+  z-index: 1100;
+}
+
+.maplibregl-ctrl button.map-panel-toggle {
+  position: relative;
   width: 100%;
   height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background-color: transparent;
+  color: var(--layers-control-icon);
+  font-size: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: var(--transition-default);
-}
-
-.maplibregl-ctrl-filter-toggle {
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-top: 0;
-  transition: var(--transition-default);
   cursor: pointer;
+  transition: var(--transition-default);
 }
 
-#route-filter-control {
-  position: relative;
-  z-index: 9;
-  background-color: var(--layers-control-bg);
-  border: 1px solid var(--color-gray-300);
+.maplibregl-ctrl button.map-panel-toggle:hover {
+  background-color: var(--layers-control-hover);
   color: var(--layers-control-text);
 }
 
-.maplibregl-ctrl-filter-list {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 20;
-  line-height: 2.0;
-  background-color: var(--layers-control-bg);
-  border: 1px solid var(--color-gray-300);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
-  width: auto;
-  min-width: 150px;
-  white-space: nowrap;
-  padding: 8px 0;
-  max-height: 60vh;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-}
-
-.route-filter-section {
-  padding: 0 8px;
-}
-
-.route-filter-modal-section {
-  padding: 0;
-}
-
-.route-filter-section-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 8px;
-  font-weight: 700;
-  color: var(--layers-control-text);
-}
-
-.route-filter-item {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  border-radius: var(--border-radius-md);
-  margin: 2px 8px;
-  padding: 0;
-  transition: var(--transition-default);
-}
-
-.route-filter-modal-item {
-  padding-left: 0;
-  padding-right: 0;
-}
-
-.route-filter-item:hover {
-  background-color: var(--layers-control-hover);
-}
-
-.route-filter-item input[type="checkbox"] {
-  margin: 0 8px 0 0;
-  cursor: pointer;
-  accent-color: var(--color-blue-500);
-}
-
-.route-filter-item-label {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--layers-control-text);
-  font-weight: 500;
-  user-select: none;
-  line-height: 1.4;
-}
-
-/* レイヤーパネルと同じく、選択中の項目だけを太字にする */
-.route-filter-item input[type="checkbox"]:checked + .route-filter-item-label {
-  color: var(--color-gray-900);
-  font-weight: 600;
-}
-
-.route-filter-item-label i {
-  width: 16px;
-  color: var(--color-gray-600);
-  text-align: center;
-}
-
-.maplibregl-ctrl-layers-toggle:hover {
-  background-color: var(--layers-control-hover);
-}
-
-.maplibregl-ctrl-filter-toggle:hover {
-  background-color: var(--layers-control-hover);
-}
-
-.maplibregl-ctrl-filter-toggle.route-filter-active {
-  background-color: var(--color-gray-600);
-  border-radius: var(--border-radius-sm);
-  box-shadow: inset 0 0 0 1px var(--color-gray-500);
-}
-
-.maplibregl-ctrl-layers-toggle i {
-  color: var(--layers-control-icon);
-  font-size: 18px;
-  font-weight: 600;
-  transition: var(--transition-default);
-  line-height: 1;
-}
-
-.maplibregl-ctrl-filter-toggle i {
-  color: var(--layers-control-icon);
-  font-size: 18px;
-  font-weight: 600;
-  transition: var(--transition-default);
-  line-height: 1;
-}
-
-.maplibregl-ctrl-filter-toggle.route-filter-active i {
-  color: #ffffff;
-}
-
-.maplibregl-ctrl-layers-toggle:hover i {
-  color: var(--layers-control-text);
-}
-
-.maplibregl-ctrl-filter-toggle:hover i {
-  color: var(--layers-control-text);
-}
-
-.maplibregl-ctrl-filter-toggle.route-filter-active:hover {
-  background-color: var(--layers-control-text);
-}
-
-.maplibregl-ctrl-filter-toggle.route-filter-active:hover i {
-  color: #ffffff;
-}
-
-.maplibregl-ctrl-layers-list {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 20;
-  line-height: 2.0;
-  background-color: var(--layers-control-bg);
-  border: 1px solid var(--color-gray-300);
-  box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.1);
-  width: auto;
-  white-space: nowrap;
-  padding: 8px 0;
-  max-height: 60vh;
-  min-width: 150px;
-  overflow-y: auto;
-  overscroll-behavior-y: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-}
-
-/* レイヤーアイテム */
-.layer-item {
-  display: flex;
-  align-items: center;
-  cursor: pointer;
-  border-radius: var(--border-radius-md);
-  margin: 2px 8px;
-  position: relative;
-  transition: var(--transition-default);
-}
-
-.layer-item:hover {
-  background-color: var(--layers-control-hover);
-}
-
-.layer-item:hover label {
-  color: var(--color-gray-900);
-}
-
-.layer-item input[type="radio"],
-.layer-item input[type="checkbox"] {
-  margin: 0 4px 0 0;
-  cursor: pointer;
-  accent-color: var(--color-blue-500);
-}
-
-.layer-item label {
-  cursor: pointer;
-  flex: 1;
-  font-weight: 500;
-  user-select: none;
-  line-height: 1.4;
-  transition: var(--transition-default);
-}
-
-.layer-item input[type="radio"]:checked + label,
-.layer-item input[type="checkbox"]:checked + label {
-  color: var(--color-gray-900);
-  font-weight: 600;
-}
-
-/* レイヤーグループ
-================================================================ */
-.maplibregl-ctrl-layers-list hr {
-  margin: 8px 4px;
-  border: 0;
-  border-top: 1px solid var(--layers-control-border);
-}
-
-.maplibregl-ctrl-filter-list hr {
-  margin: 8px 4px;
-  border: 0;
-  border-top: 1px solid var(--layers-control-border);
-}
-
-.layer-group-header {
-  padding: 4px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  line-height: 1.2;
-  cursor: pointer;
-  border-radius: var(--border-radius-sm);
-  position: relative;
-  user-select: none;
-  transition: var(--transition-default);
-}
-
-.layer-group-header:hover {
-  background-color: var(--layers-control-hover);
-}
-
-.layer-group-header::before {
-  content: '▼';
-  display: inline-block;
-  margin-right: 8px;
-  transition: var(--transition-default);
-  font-size: 12px;
-}
-
-.layer-group-header.collapsed::before {
-  transform: rotate(-90deg);
-}
-
-.layer-group-header:first-child {
-  margin-top: 0;
-}
-
-.layer-group-content {
-  overflow: hidden;
-  transition: var(--transition-slow);
-  max-height: 1000px;
-}
-
-.layer-group-content.collapsed {
-  max-height: 0;
-}
-
-/* ツールチップ
-================================================================ */
-.layer-tooltip {
-  position: absolute;
-  bottom: 100%;
-  right: 8px;
-  background-color: var(--color-gray-800);
-  color: var(--color-white);
-  padding: 8px 12px;
-  border-radius: var(--border-radius-md);
-  font-size: 13px;
-  font-weight: 500;
-  white-space: normal;
-  opacity: 0;
-  visibility: hidden;
-  transition: var(--transition-default);
-  pointer-events: none;
-  margin-bottom: 6px;
-  max-width: 200px;
-  text-align: center;
-  line-height: 1.3;
-  z-index: 1001;
-}
-
-.layer-tooltip::after {
+/* 絞り込み中の印 */
+.map-panel-toggle.is-marked::after {
   content: '';
   position: absolute;
-  top: 100%;
-  right: 20px;
-  border: 4px solid transparent;
-  border-top-color: var(--color-gray-800);
+  top: -5px;
+  right: -5px;
+  width: 10px;
+  height: 10px;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background-color: #0284c7;
 }
 
-.layer-item:hover .layer-tooltip {
-  opacity: 1;
-  visibility: visible;
+/* PC: ボタンの左横に浮かぶ、四隅の丸い枠 */
+.map-panel-backdrop {
+  display: none;
 }
 
-/* スクロールバーカスタマイズ
-================================================================ */
-.maplibregl-ctrl-layers-list::-webkit-scrollbar {
-  width: 6px;
+.map-panel-box {
+  position: absolute;
+  top: -1px;
+  right: calc(100% + 9px);
+  width: 376px;
+  background-color: var(--layers-control-bg);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(15, 23, 42, 0.25);
 }
 
-.maplibregl-ctrl-layers-list::-webkit-scrollbar-track {
-  background: var(--color-gray-100);
-  border-radius: 3px;
+/* 下のボタンのパネルも、上のボタンと同じ高さから出す（ボタン 40px ＋ 間隔 10px） */
+#layers-control .map-panel-box {
+  top: -51px;
 }
 
-.maplibregl-ctrl-layers-list::-webkit-scrollbar-thumb {
-  background: var(--color-gray-300);
-  border-radius: 3px;
-  transition: var(--transition-default);
+/* ボタンとパネルのすき間をマウスが通っても閉じないようにつなぐ */
+.map-panel-box::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 100%;
+  width: 10px;
+  height: 100px;
 }
 
-.maplibregl-ctrl-layers-list::-webkit-scrollbar-thumb:hover {
-  background: var(--color-gray-400);
+.map-panel-list {
+  box-sizing: border-box;
+  max-height: calc(100dvh - var(--rl-header-h, 3rem) - env(safe-area-inset-top) - 30px);
+  padding: 14px 12px;
+  border-radius: inherit;
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+}
+
+.maplibregl-ctrl button.map-panel-close {
+  position: absolute;
+  top: 5px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background-color: var(--layers-control-bg);
+  color: var(--color-gray-600);
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.maplibregl-ctrl button.map-panel-close:hover {
+  background-color: var(--layers-control-hover);
+}
+
+/* スマホ・タブレット: 後ろを暗くし、外側のタップは地図に通さず閉じるだけにする */
+@media screen and (max-width: 767px), screen and (pointer: coarse) {
+  .map-panel-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background-color: rgba(15, 23, 42, 0.35);
+    touch-action: none;
+  }
+}
+
+/* スマホの縦向き: 画面下に固定した四角い枠。横向きは高さが足りないので、PC と同じくボタンの横に出す */
+@media screen and (max-width: 767px) and (min-height: 480px) {
+  #layers-control .map-panel-box,
+  .map-panel-box {
+    position: fixed;
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    border-radius: 0;
+  }
+
+  .map-panel-box::after {
+    content: none;
+  }
+
+  .map-panel-list {
+    max-height: 85dvh;
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+}
+
+/* 絵のボタン（1行に5つ。増えたら次の行へ折り返す） */
+.layer-group + .layer-group {
+  margin: 10px -12px 0;
+  padding: 12px 12px 0;
+  border-top: 1px solid var(--layers-control-border);
+}
+
+.layer-group-title {
+  margin: 0 4px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.layer-group-tiles {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 9px 2px;
+}
+
+.layer-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* 入力欄は見せずに、ボタン全体に重ねて操作を受ける */
+.layer-tile input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.layer-tile-art {
+  display: block;
+  width: 50px;
+  height: 50px;
+  border-radius: 13px;
+  box-shadow: 0 0 0 1px #cbd5e1;
+  transition: box-shadow var(--transition-default);
+}
+
+.layer-tile-label {
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  white-space: pre-line;
+  word-break: keep-all;
+}
+
+.layer-tile:hover .layer-tile-art {
+  box-shadow: 0 0 0 2px #94a3b8;
+}
+
+.layer-tile input:checked ~ .layer-tile-art {
+  box-shadow: 0 0 0 2px #ffffff, 0 0 0 5px #20a3e7;
+}
+
+.layer-tile input:checked ~ .layer-tile-label {
+  color: #0369a1;
+  font-weight: 700;
+}
+
+.layer-tile input:focus-visible ~ .layer-tile-art {
+  outline: 2px solid var(--color-gray-900);
+  outline-offset: 6px;
+}
+
+/* 航路の絞り込み */
+.route-filter {
+  display: grid;
+  gap: 10px;
+  margin: 16px 4px 0;
+}
+
+.route-filter-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.route-filter-title {
+  width: 38px;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.route-filter-chip {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+}
+
+.route-filter-chip input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.route-filter-chip span {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 99px;
+  box-shadow: 0 0 0 1px #cbd5e1;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.route-filter-chip:hover span {
+  box-shadow: 0 0 0 2px #94a3b8;
+}
+
+.route-filter-chip input:checked + span {
+  box-shadow: 0 0 0 2px #20a3e7;
+  color: #0369a1;
+  font-weight: 700;
+}
+
+.route-filter-chip input:focus-visible + span {
+  outline: 2px solid var(--color-gray-900);
+  outline-offset: 3px;
+}
+
+.maplibregl-ctrl button.route-filter-reset {
+  justify-self: start;
+  width: auto;
+  height: auto;
+  margin: 0;
+  padding: 6px 0;
+  border: 0;
+  background: transparent;
+  color: #0369a1;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 /* ジオコーダーコントロール
