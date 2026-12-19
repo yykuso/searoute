@@ -193,7 +193,7 @@ export const DetailDrawer = memo(function DetailDrawer({ viewModel, ready, copyS
         const controller = createController({ drawer, content: contentRef.current, grip: gripRef.current });
         controllerRef.current = controller;
         configureDrawerPresenter({
-            show: () => { controller.show(); return true; },
+            show: (_content, _title, _subtitle, options) => { controller.show(options); return true; },
             hide: () => { controller.hide(); return true; },
         });
         return () => {

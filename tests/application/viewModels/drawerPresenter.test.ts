@@ -20,10 +20,10 @@ describe('drawerPresenter', () => {
         const openCoordinate = vi.fn(() => true);
         configureDrawerPresenter({ show, hide, openCoordinate });
 
-        expect(showDrawer('content', 'title', 'subtitle')).toBe(true);
+        expect(showDrawer('content', 'title', 'subtitle', { keepHeight: true })).toBe(true);
         expect(hideDrawer()).toBe(true);
         expect(openCoordinateDrawer(35, 136)).toBe(true);
-        expect(show).toHaveBeenCalledWith('content', 'title', 'subtitle');
+        expect(show).toHaveBeenCalledWith('content', 'title', 'subtitle', { keepHeight: true });
         expect(hide).toHaveBeenCalledOnce();
         expect(openCoordinate).toHaveBeenCalledWith(35, 136);
     });

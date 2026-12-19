@@ -62,7 +62,7 @@ describe('drawerUseCases', () => {
         expect(viewModel.getState().context).toEqual({
             type: 'route', routeId: 7, sourceId: 'geojson_sea_route', lat: 34, lng: 135, zoom: 9,
         });
-        expect(show).toHaveBeenCalledWith(expect.objectContaining({ kind: 'route' }), '船社', '支社');
+        expect(show).toHaveBeenCalledWith(expect.objectContaining({ kind: 'route' }), '船社', '支社', {});
         expect(deps.marker.clearPin).toHaveBeenCalled();
         expect(deps.analytics.trackEvent).toHaveBeenCalledWith('marker_click', 'map', '船社（支社）');
         expect(deps.imageSearch.findRouteImage).toHaveBeenCalledWith([{ title: '第一船', url: 'https://ja.wikipedia.org/wiki/x' }]);
@@ -89,6 +89,7 @@ describe('drawerUseCases', () => {
             },
             '神戸',
             '港湾情報',
+            {},
         );
     });
 
@@ -119,7 +120,7 @@ describe('drawerUseCases', () => {
             portPagePath: '/port/wakkanai/',
             placeName: '稚内',
             guide: 'フェリーターミナル',
-        }), '稚内', '港湾情報');
+        }), '稚内', '港湾情報', {});
     });
 
     it('座標ドロワーはピンを立てて住所を非同期で反映する', async () => {
@@ -177,7 +178,7 @@ describe('drawerUseCases', () => {
 
         expect(show).toHaveBeenCalledWith(expect.objectContaining({
             routes: [{ routeId: 'JP41013', sourceId: 'geojson_sea_route', routeName: '呼子～松島' }],
-        }), '松島', '港湾情報');
+        }), '松島', '港湾情報', {});
     });
 
     it('共有URLの航路が見つからなければクエリを残す', async () => {
@@ -202,7 +203,7 @@ describe('drawerUseCases', () => {
             routeId: 42, sourceId: 'geojson_sea_route', lat: undefined, lng: undefined, zoom: undefined,
         });
         expect(viewModel.getState().context).toMatchObject({ type: 'route', routeId: '42', sourceId: 'geojson_sea_route' });
-        expect(show).toHaveBeenCalledWith(expect.objectContaining({ kind: 'route' }), '船社', '支社');
+        expect(show).toHaveBeenCalledWith(expect.objectContaining({ kind: 'route' }), '船社', '支社', {});
         expect(deps.navigation.replaceState).not.toHaveBeenCalled();
     });
 
@@ -217,7 +218,8 @@ describe('drawerUseCases', () => {
     });
 
     it('近くの航路の候補をドロワー本文に渡し、一覧から切り替えても位置と候補を引き継ぐ', async () => {
-        configureDrawerPresenter({ show: vi.fn(() => true) });
+        const show = vi.fn((..._args: unknown[]) => true);
+        configureDrawerPresenter({ show });
         const { deps, viewModel } = createDeps();
         const useCases = createDrawerUseCases(deps);
         const nearbyRoutes = [
@@ -233,6 +235,7 @@ describe('drawerUseCases', () => {
             nearbyRoutes,
         });
         expect(drawerViewModel.getState().content?.body).toMatchObject({ kind: 'route', nearbyRoutes });
+        expect(show.mock.lastCall?.[3]).toEqual({});
 
         await expect(useCases.selectNearbyRoute('8', 'geojson_sea_route')).resolves.toBe(true);
 
@@ -244,6 +247,8 @@ describe('drawerUseCases', () => {
             title: 'B汽船',
             body: { properties: { routeId: 8 }, nearbyRoutes },
         });
+        // 地図は動かないので、ドロワーの高さを保つ
+        expect(show.mock.lastCall?.[3]).toEqual({ keepHeight: true });
     });
 
     it('候補に無い航路への切り替えは何もしない', async () => {
@@ -291,7 +296,9 @@ describe('drawerUseCases', () => {
             expect(viewModel.getState().context).toEqual({ type: 'port', lat: 35.68, lng: 139.77, name: '日本橋' });
         });
 
-        it('2 件以上なら一覧を開き、詳細・一覧・乗り場の情報へ移れる', async () => {
+        it('2 件以上なら一覧を開き、ドロワーの高さを保って詳細・一覧・乗り場の情報へ移れる', async () => {
+            const show = vi.fn((..._args: unknown[]) => true);
+            configureDrawerPresenter({ show });
             const { useCases } = setup();
             await useCases.selectCruise({ portId: 'JP13001', cruises: [cruise('1'), cruise('2')], coordinates: [139.77, 35.68] });
             expect(drawerViewModel.getState().content).toMatchObject({ title: '日本橋', subtitle: '観光周遊船 2件', body: { kind: 'cruiseList' } });
@@ -304,6 +311,8 @@ describe('drawerUseCases', () => {
 
             useCases.showCruisePort();
             expect(drawerViewModel.getState().content).toMatchObject({ title: '日本橋', subtitle: '港湾情報', body: { kind: 'port' } });
+            // 地図から開いた最初の 1 回だけ、通常の高さで開く
+            expect(show.mock.calls.map((args) => args[3])).toEqual([{}, { keepHeight: true }, { keepHeight: true }, { keepHeight: true }]);
         });
     });
 });
