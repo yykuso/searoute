@@ -1,11 +1,12 @@
 /**
  * 航路詳細ページ（/route/<routeId>/）の埋め込み地図
  * プリレンダリング済みの #route-detail-map の data 属性を読み、MapLibre・PMTiles を動的に読み込んで
- * その航路の線と発着港のラベルだけを表示する（初回描画を遅らせないよう main-routeDetail から遅延読み込みする）
+ * その航路の線と発着港だけを表示する（初回描画を遅らせないよう main-routeDetail から遅延読み込みする）
  */
 import { ROUTE_DATA_BASE_URL } from '../../config/routeData';
 import type { RoutePort } from '../../domain/routePage';
 import { buildRouteLineLayers } from '../common/routeLineLayers';
+import { addPortPoints, portMapPadding, transformPortMapRequest } from '../common/portPoints';
 import { FULLSCREEN_LOCALE } from '../common/mapFullscreen';
 
 export type RouteDetailBounds = [number, number, number, number];
@@ -105,9 +106,10 @@ async function renderRouteDetailMap(element: HTMLElement, options: RouteDetailMa
     const map = new maplibregl.Map({
         container: element,
         style: MAP_STYLE_URL,
+        transformRequest: transformPortMapRequest,
         ...(isPoint
             ? { center: [west, south] as [number, number], zoom: SINGLE_PORT_ZOOM }
-            : { bounds, fitBoundsOptions: { padding: 40 } }),
+            : { bounds, fitBoundsOptions: { padding: portMapPadding(element.clientWidth) } }),
         // 最大化している間は FullscreenControl が cooperativeGestures を外し、戻すと元に戻す
         cooperativeGestures: true,
         attributionControl: { compact: true },
@@ -128,11 +130,6 @@ async function renderRouteDetailMap(element: HTMLElement, options: RouteDetailMa
         })) {
             map.addLayer(layer);
         }
-        for (const port of options.ports) {
-            const label = document.createElement('div');
-            label.className = 'route-detail-port-label';
-            label.textContent = port.name;
-            new maplibregl.Marker({ element: label }).setLngLat([port.lon, port.lat]).addTo(map);
-        }
+        addPortPoints(map, options.ports);
     });
 }

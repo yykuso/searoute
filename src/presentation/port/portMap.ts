@@ -1,11 +1,11 @@
 /**
  * 港ページ（/port/<placeId>/）の埋め込み地図
  * プリレンダリング済みの #port-map の data-map を読み、MapLibre・PMTiles を動的に読み込んで
- * 発着する航路の線と、その地名の乗り場（赤）・行き先の乗り場（青）を表示する。表示範囲は航路の全体が入るようにする
+ * 発着する航路の線と、その地名の乗り場（紺の丸）・行き先の乗り場（白い丸）を表示する。表示範囲は航路の全体が入るようにする
  */
 import { ROUTE_DATA_BASE_URL } from '../../config/routeData';
-import { DEST_COLOR, HERE_COLOR } from './portMapColors';
 import { buildRouteLineLayers } from '../common/routeLineLayers';
+import { addPortPoints, portMapPadding, transformPortMapRequest } from '../common/portPoints';
 import { FULLSCREEN_LOCALE } from '../common/mapFullscreen';
 
 interface MapPort {
@@ -75,13 +75,6 @@ export async function mountPortMap(element: HTMLElement | null): Promise<void> {
     }
 }
 
-function createLabel(text: string, here: boolean): HTMLElement {
-    const label = document.createElement('div');
-    label.className = here ? 'route-detail-port-label port-map-label-here' : 'route-detail-port-label';
-    label.textContent = text;
-    return label;
-}
-
 async function renderPortMap(element: HTMLElement, options: PortMapOptions, bounds: Bounds): Promise<void> {
     const [maplibregl, { Protocol }, { default: workerUrl }] = await Promise.all([
         import('maplibre-gl'),
@@ -97,9 +90,10 @@ async function renderPortMap(element: HTMLElement, options: PortMapOptions, boun
     const map = new maplibregl.Map({
         container: element,
         style: MAP_STYLE_URL,
+        transformRequest: transformPortMapRequest,
         ...(isPoint
             ? { center: [west, south] as [number, number], zoom: SINGLE_PORT_ZOOM }
-            : { bounds, fitBoundsOptions: { padding: { top: 64, bottom: 32, left: 48, right: 48 }, maxZoom: MAX_FIT_ZOOM } }),
+            : { bounds, fitBoundsOptions: { padding: portMapPadding(element.clientWidth), maxZoom: MAX_FIT_ZOOM } }),
         // 最大化している間は FullscreenControl が cooperativeGestures を外し、戻すと元に戻す
         cooperativeGestures: true,
         attributionControl: { compact: true },
@@ -124,14 +118,6 @@ async function renderPortMap(element: HTMLElement, options: PortMapOptions, boun
                 map.addLayer(lineLayer);
             }
         }
-        // 行き先を先に置き、その地名の乗り場を上に重ねる
-        for (const port of options.destPorts) {
-            new maplibregl.Marker({ color: DEST_COLOR, scale: 0.7 }).setLngLat([port.lon, port.lat]).addTo(map);
-            new maplibregl.Marker({ element: createLabel(port.name, false), anchor: 'bottom', offset: [0, -26] }).setLngLat([port.lon, port.lat]).addTo(map);
-        }
-        for (const port of options.ports) {
-            new maplibregl.Marker({ color: HERE_COLOR, scale: 0.8 }).setLngLat([port.lon, port.lat]).addTo(map);
-            new maplibregl.Marker({ element: createLabel(port.name, true), anchor: 'bottom', offset: [0, -30] }).setLngLat([port.lon, port.lat]).addTo(map);
-        }
+        addPortPoints(map, [...options.destPorts, ...options.ports.map((port) => ({ ...port, here: true }))]);
     });
 }

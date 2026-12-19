@@ -12,7 +12,7 @@ import { PAGE_TITLE_CLASS, SECTION_HEADING_CLASS } from '../common/headingStyles
 import { SiteFooter } from '../common/SiteFooter';
 import { Breadcrumbs } from '../common/Breadcrumbs';
 import { SiteHeader } from '../common/SiteHeader';
-import { DEST_COLOR, HERE_COLOR } from './portMapColors';
+import { HERE_COLOR, PORT_FILL_COLOR, PORT_STROKE_COLOR } from '../common/portPointColors';
 
 const NOTICE = '航路の線や港の位置は探索を支援するための情報で、実際の運航経路や乗り場を厳密に示すものではありません。'
     + '最新の運航状況・料金・予約・時刻表は運航事業者の公式サイトで確認してください。';
@@ -107,7 +107,7 @@ export function PortPage({ view }: { view: PortPageView }) {
                 <p className="mt-1 mb-0 text-xs text-slate-500">
                     <span className="mr-1 inline-block size-2.5 rounded-full align-[-1px]" style={{ background: HERE_COLOR }} />
                     {place.name}の乗り場
-                    <span className="mr-1 ml-3 inline-block size-2.5 rounded-full align-[-1px]" style={{ background: DEST_COLOR }} />
+                    <span className="mr-1 ml-3 inline-block size-2.5 rounded-full align-[-1px]" style={{ background: PORT_FILL_COLOR, border: `2px solid ${PORT_STROKE_COLOR}` }} />
                     行き先の乗り場
                 </p>
 
