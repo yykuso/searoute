@@ -234,6 +234,7 @@ export function createDetailDrawerController(
     }
 
     // --- 外側操作でモバイルは最小化 ---
+    // 右上のボタンは touchstart の伝播を止めるので、キャプチャ段階で受ける（パネルを開くと地図が見えるよう縮む）
     function handleOutsidePointer(event: Event): void {
         if (!isHidden() && !drawer.contains(event.target as Node | null)) {
             if (!isDesktop()) minimize();
@@ -364,8 +365,8 @@ export function createDetailDrawerController(
         removeGripDocumentListeners();
     }
 
-    windowRef.addEventListener('mousedown', handleOutsidePointer);
-    windowRef.addEventListener('touchstart', handleOutsidePointer, { passive: true });
+    windowRef.addEventListener('mousedown', handleOutsidePointer, true);
+    windowRef.addEventListener('touchstart', handleOutsidePointer, { passive: true, capture: true });
     windowRef.addEventListener('resize', handleWindowResize);
 
     drawer.addEventListener('touchstart', handleDrawerTouchStart, { passive: false });
@@ -378,8 +379,8 @@ export function createDetailDrawerController(
     }
 
     function dispose(): void {
-        windowRef.removeEventListener('mousedown', handleOutsidePointer);
-        windowRef.removeEventListener('touchstart', handleOutsidePointer);
+        windowRef.removeEventListener('mousedown', handleOutsidePointer, true);
+        windowRef.removeEventListener('touchstart', handleOutsidePointer, true);
         windowRef.removeEventListener('resize', handleWindowResize);
         drawer.removeEventListener('touchstart', handleDrawerTouchStart);
         drawer.removeEventListener('touchmove', handleDrawerTouchMove);

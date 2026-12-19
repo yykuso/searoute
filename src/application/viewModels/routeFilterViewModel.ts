@@ -76,6 +76,11 @@ export function createRouteFilterViewModel({
         return apply(nextFilters as RouteFilters);
     }
 
+    /** 絞り込みを既定値に戻す */
+    function reset(): RouteFilters {
+        return apply(cloneDefaultRouteFilters());
+    }
+
     function subscribe(listener: Listener): () => boolean {
         listeners.add(listener);
         listener(getState());
@@ -86,6 +91,7 @@ export function createRouteFilterViewModel({
         getState,
         initialize,
         setFilter,
+        reset,
         subscribe,
     };
 }

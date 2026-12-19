@@ -51,10 +51,10 @@ describe('detailDrawerController', () => {
         const controller = createDetailDrawerController(elements, { windowRef: windowRef as unknown as Window });
         expect(drawerAdd).toHaveBeenCalledWith('touchstart', expect.any(Function), { passive: false });
         expect(gripAdd).toHaveBeenCalledWith('touchstart', expect.any(Function), { passive: false });
-        expect(windowRef.addEventListener).toHaveBeenCalledWith('mousedown', expect.any(Function));
+        expect(windowRef.addEventListener).toHaveBeenCalledWith('mousedown', expect.any(Function), true);
 
         controller.dispose();
-        expect(windowRef.removeEventListener).toHaveBeenCalledWith('mousedown', expect.any(Function));
+        expect(windowRef.removeEventListener).toHaveBeenCalledWith('mousedown', expect.any(Function), true);
     });
 
     it('PCで再表示すると閉位置を描画してから開き、古い非表示タイマーを取り消す', () => {
