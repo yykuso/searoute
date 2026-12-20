@@ -8,7 +8,7 @@ import { createMapServices } from './mapServices';
 import { mountApp } from './mountApp';
 
 export function startMapApp(container: HTMLElement): void {
-    const services = createMapServices({ buildNumber: import.meta.env.VITE_BUILD_NUMBER || 'local' });
+    const services = createMapServices();
     mountApp(
         container,
         <MapServicesProvider services={services}>

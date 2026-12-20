@@ -2,7 +2,6 @@
  * 航路パネルの絞り込み（運航状況・載せられる乗り物）
  * チェック状態は航路フィルター ViewModel（Cookie 復元・地図適用・永続化）と同期する
  */
-import { useEffect } from 'react';
 import { isRouteFilterActive } from '../../application/viewModels/routeFilterViewModel';
 import type { RouteFilterViewModel } from '../../application/viewModels/routeFilterViewModel';
 import type { RouteFilterGroup } from '../../domain/routeFilter';
@@ -37,11 +36,6 @@ const ROUTE_FILTER_SECTIONS: FilterSection[] = [
 
 export function RouteFilterOptions({ viewModel }: { viewModel: RouteFilterViewModel }) {
     const { filters } = useViewModelState(viewModel);
-
-    // 生成時に Cookie から復元したフィルターを地図へ適用・保存する
-    useEffect(() => {
-        viewModel.initialize();
-    }, [viewModel]);
 
     return (
         <div className="route-filter">

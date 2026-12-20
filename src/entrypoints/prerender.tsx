@@ -47,26 +47,34 @@ function unavailable(): never {
 }
 
 /** プリレンダリング用のサービス（描画に必要な初期状態のみ提供） */
-export function createStaticMapServices(buildNumber: string): MapPageServices {
+export function createStaticMapServices(): MapPageServices {
     return {
         createMap: unavailable,
         drawerViewModel: createDrawerViewModel(),
+        drawerActions: {
+            zoomToRoute: unavailable,
+            zoomToRouteSection: unavailable,
+            openRoute: unavailable,
+            selectNearbyRoute: unavailable,
+            showCruise: unavailable,
+            showCruiseList: unavailable,
+            showCruisePort: unavailable,
+            close: unavailable,
+        },
         openCoordinate: unavailable,
         mapViewModel: createMapViewModel(),
-        getLayersConfig: unavailable,
         createRouteFilterViewModel: unavailable,
         restoreShare: async () => {},
         copyShareUrl: async () => {},
         analytics: { trackEvent: () => {} },
         consent: { hasConsent: () => false, accept: () => {} },
         loading: createLoadingIndicator(),
-        buildNumber,
     };
 }
 
-export function renderMapPage(buildNumber: string): string {
+export function renderMapPage(): string {
     return renderToString(
-        <MapServicesProvider services={createStaticMapServices(buildNumber)}>
+        <MapServicesProvider services={createStaticMapServices()}>
             <MapPage />
         </MapServicesProvider>,
     );
@@ -104,7 +112,7 @@ export function renderPages(buildNumber: string, routeTables: RouteTableState[] 
     }
     routeList.bodyEnd = withCookieBanner(routeList.bodyEnd);
     return {
-        'index.html': { app: renderMapPage(buildNumber) },
+        'index.html': { app: renderMapPage() },
         'routeList.html': routeList,
         'privacy.html': { app: renderToString(<PrivacyPolicyPage />), bodyEnd: withCookieBanner() },
         'about.html': { app: renderToString(<AboutPage />), bodyEnd: withCookieBanner() },

@@ -5,14 +5,14 @@
  */
 import { getRouteInfoFromNote } from '../../domain/route';
 import { buildRouteDetailPath } from '../../domain/routePage';
-import { routeBarStyle } from '../common/routeLineLayers';
+import { routeBarStyle } from '../common/routeBarStyle';
 import { buildPortPagePath, regionLabel } from '../../domain/portPage';
 import type { PortListGroup, PortPageView, PortPlace } from '../../domain/portPage';
 import { PAGE_TITLE_CLASS, SECTION_HEADING_CLASS } from '../common/headingStyles';
 import { SiteFooter } from '../common/SiteFooter';
 import { Breadcrumbs } from '../common/Breadcrumbs';
 import { SiteHeader } from '../common/SiteHeader';
-import { HERE_COLOR, PORT_FILL_COLOR, PORT_STROKE_COLOR } from '../common/portPointColors';
+import { HERE_COLOR, PORT_FILL_COLOR, PORT_STROKE_COLOR } from '../../config/mapColors';
 
 const NOTICE = '航路の線や港の位置は探索を支援するための情報で、実際の運航経路や乗り場を厳密に示すものではありません。'
     + '最新の運航状況・料金・予約・時刻表は運航事業者の公式サイトで確認してください。';

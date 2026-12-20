@@ -5,8 +5,7 @@
 import type { ReactNode } from 'react';
 import type { PortDrawerPlace, PortDrawerRoute } from '../../application/portDrawerInfo';
 import type { ShipImage } from '../../application/ports';
-import { executeDrawerAction } from '../../application/viewModels/drawerViewModel';
-import type { DrawerBody as DrawerBodyModel } from '../../application/viewModels/drawerViewModel';
+import type { DrawerActions, DrawerBody as DrawerBodyModel } from '../../application/viewModels/drawerViewModel';
 import { getRouteInfoFromNote } from '../../domain/route';
 import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, splitDurationInfo } from '../../domain/routePage';
 import { summarizeCarriage } from '../../domain/seaRoute';
@@ -113,11 +112,12 @@ function ShipImageView({ image }: { image: ShipImage }) {
     );
 }
 
-export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipImage = null }: {
+export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipImage = null, actions }: {
     properties: RouteProperties;
     details?: RouteDetails;
     sourceId?: string;
     shipImage?: ShipImage | null;
+    actions: Pick<DrawerActions, 'zoomToRoute' | 'zoomToRouteSection'>;
 }) {
     const routeId = String(properties.routeId || '');
     const lineId = String(properties.lineId || '');
@@ -160,7 +160,7 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
                     data-drawer-action="zoom-route"
                     data-route-id={routeId}
                     data-source-id={source}
-                    onClick={() => executeDrawerAction('zoom-route', { routeId, sourceId: source })}
+                    onClick={() => actions.zoomToRoute(routeId, source)}
                 >{routeName}</button>
             </DrawerSection>
             <DrawerSection iconClass="fas fa-map-pin" title="選択部分" titleColorClass="text-green-600" iconColorClass="text-green-500">
@@ -171,7 +171,7 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
                     data-route-id={routeId}
                     data-line-id={lineId}
                     data-source-id={source}
-                    onClick={() => executeDrawerAction('zoom-route-section', { routeId, lineId, sourceId: source })}
+                    onClick={() => actions.zoomToRouteSection(routeId, lineId, source)}
                 >{sectionName}</button>
             </DrawerSection>
             <DrawerSection iconClass="fas fa-rotate" title="運行頻度" titleColorClass="text-red-600" iconColorClass="text-red-500">
@@ -208,7 +208,7 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
     );
 }
 
-export function PortDrawerBody({ properties, googleMapsUrl, routes = [], destinations = [], portPagePath = null, placeName, guide }: {
+export function PortDrawerBody({ properties, googleMapsUrl, routes = [], destinations = [], portPagePath = null, placeName, guide, actions }: {
     properties: PortProperties;
     googleMapsUrl: string;
     routes?: PortDrawerRoute[];
@@ -216,6 +216,7 @@ export function PortDrawerBody({ properties, googleMapsUrl, routes = [], destina
     portPagePath?: string | null;
     placeName?: string;
     guide?: string;
+    actions: Pick<DrawerActions, 'openRoute'>;
 }) {
     return (
         <>
@@ -233,7 +234,7 @@ export function PortDrawerBody({ properties, googleMapsUrl, routes = [], destina
                                 data-drawer-action="open-route"
                                 data-route-id={routeId}
                                 data-source-id={sourceId}
-                                onClick={() => executeDrawerAction('open-route', { routeId, sourceId })}
+                                onClick={() => actions.openRoute(routeId, sourceId)}
                             >{routeName}</button>
                         ))}
                     </div>
@@ -267,18 +268,22 @@ export function PortDrawerBody({ properties, googleMapsUrl, routes = [], destina
 const WATER_LABELS: Record<string, string> = { sea: '海', lake: '湖', river: '川' };
 
 /** 周遊船のドロワーから乗り場（港のドロワー）へ移るリンク */
-function CruisePortSection({ portName }: { portName: string | null }) {
+function CruisePortSection({ portName, actions }: { portName: string | null; actions: Pick<DrawerActions, 'showCruisePort'> }) {
     return (
         <DrawerSection iconClass="fas fa-anchor" title="乗り場" titleColorClass="text-green-600" iconColorClass="text-green-500">
             {portName ? (
-                <button type="button" className={ROUTE_ACTION_CLASS} data-drawer-action="show-cruise-port" onClick={() => executeDrawerAction('show-cruise-port', {})}>{portName}</button>
+                <button type="button" className={ROUTE_ACTION_CLASS} data-drawer-action="show-cruise-port" onClick={() => actions.showCruisePort()}>{portName}</button>
             ) : null}
         </DrawerSection>
     );
 }
 
 /** 同じ乗り場の観光周遊船の一覧（2 件以上のとき） */
-export function CruiseListDrawerBody({ cruises, portName }: { cruises: CruiseProperties[]; portName: string | null }) {
+export function CruiseListDrawerBody({ cruises, portName, actions }: {
+    cruises: CruiseProperties[];
+    portName: string | null;
+    actions: Pick<DrawerActions, 'showCruise' | 'showCruisePort'>;
+}) {
     // 同じ名前の周遊船（川平湾グラスボートなど）は事業者名を添えて区別する
     const hasSameName = (name: string) => cruises.filter((cruise) => cruise.cruiseName === name).length > 1;
     return (
@@ -292,22 +297,23 @@ export function CruiseListDrawerBody({ cruises, portName }: { cruises: CruisePro
                             className={`${ROUTE_ACTION_CLASS} block w-full`}
                             data-drawer-action="show-cruise"
                             data-cruise-id={cruiseId}
-                            onClick={() => executeDrawerAction('show-cruise', { cruiseId })}
+                            onClick={() => actions.showCruise(cruiseId)}
                         >{hasSameName(cruiseName) ? `${cruiseName}（${businessName}）` : cruiseName}</button>
                     ))}
                 </div>
             </DrawerSection>
-            <CruisePortSection portName={portName} />
+            <CruisePortSection portName={portName} actions={actions} />
         </>
     );
 }
 
 /** 観光周遊船（コースは複数ありうる） */
-export function CruiseDrawerBody({ properties, details = {}, cruiseCount = 1, portName = null }: {
+export function CruiseDrawerBody({ properties, details = {}, cruiseCount = 1, portName = null, actions }: {
     properties: CruiseProperties;
     details?: CruiseDetails;
     cruiseCount?: number;
     portName?: string | null;
+    actions: Pick<DrawerActions, 'showCruiseList' | 'showCruisePort'>;
 }) {
     const courses = details.courses ?? [];
     // コースが 1 つで名前が周遊船と同じなら、タイトルと重なるのでコース名は出さない
@@ -315,7 +321,7 @@ export function CruiseDrawerBody({ properties, details = {}, cruiseCount = 1, po
     return (
         <>
             {cruiseCount > 1 && (
-                <button type="button" className={`${LINK_CLASS} mb-2 block`} data-drawer-action="show-cruise-list" onClick={() => executeDrawerAction('show-cruise-list', {})}>‹ この乗り場の周遊船（{cruiseCount}件）</button>
+                <button type="button" className={`${LINK_CLASS} mb-2 block`} data-drawer-action="show-cruise-list" onClick={() => actions.showCruiseList()}>‹ この乗り場の周遊船（{cruiseCount}件）</button>
             )}
             {details.water && (
                 <div className="mb-3">
@@ -350,7 +356,7 @@ export function CruiseDrawerBody({ properties, details = {}, cruiseCount = 1, po
             <DrawerSection iconClass="fas fa-link" title="リンク" titleColorClass="text-indigo-600" iconColorClass="text-indigo-500">
                 {details.url ? <a href={details.url} target="_blank" rel="noopener noreferrer" className={LINK_CLASS}>公式サイト - {getLinkHostname(details.url)}</a> : null}
             </DrawerSection>
-            <CruisePortSection portName={portName} />
+            <CruisePortSection portName={portName} actions={actions} />
         </>
     );
 }
@@ -374,9 +380,9 @@ export function CoordinateDrawerBody({ lat, lng, address = '取得中...' }: { l
     );
 }
 
-export function DrawerBodyView({ body }: { body: DrawerBodyModel }) {
+export function DrawerBodyView({ body, actions }: { body: DrawerBodyModel; actions: DrawerActions }) {
     if (body.kind === 'route') {
-        return <SeaRouteDrawerBody properties={body.properties} details={body.details} sourceId={body.sourceId} shipImage={body.shipImage} />;
+        return <SeaRouteDrawerBody properties={body.properties} details={body.details} sourceId={body.sourceId} shipImage={body.shipImage} actions={actions} />;
     }
     if (body.kind === 'port') {
         return (
@@ -388,14 +394,15 @@ export function DrawerBodyView({ body }: { body: DrawerBodyModel }) {
                 portPagePath={body.portPagePath}
                 placeName={body.placeName}
                 guide={body.guide}
+                actions={actions}
             />
         );
     }
     if (body.kind === 'cruise') {
-        return <CruiseDrawerBody properties={body.properties} details={body.details} cruiseCount={body.cruiseCount} portName={body.portName} />;
+        return <CruiseDrawerBody properties={body.properties} details={body.details} cruiseCount={body.cruiseCount} portName={body.portName} actions={actions} />;
     }
     if (body.kind === 'cruiseList') {
-        return <CruiseListDrawerBody cruises={body.cruises} portName={body.portName} />;
+        return <CruiseListDrawerBody cruises={body.cruises} portName={body.portName} actions={actions} />;
     }
     return <CoordinateDrawerBody lat={body.lat} lng={body.lng} address={body.address} />;
 }

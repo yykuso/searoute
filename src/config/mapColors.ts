@@ -3,3 +3,5 @@ export const PORT_FILL_COLOR = '#ffffff';
 export const PORT_STROKE_COLOR = '#475569';
 /** 港ページの地名の乗り場（紺で塗った丸） */
 export const HERE_COLOR = '#1f4e79';
+/** 色が登録されていない航路の線（地図の線と一覧の帯で共通） */
+export const ROUTE_LINE_COLOR = '#1f4e79';

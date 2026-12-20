@@ -3,15 +3,8 @@
  * 丸は必ず全部出す。名前は重ならない位置へずらし、入りきらなければ隠す（拡大すると出る）
  */
 import type { FilterSpecification, LayerSpecification, Map as MapLibreMap, PaddingOptions } from 'maplibre-gl';
-import { HERE_COLOR, PORT_FILL_COLOR, PORT_STROKE_COLOR } from './portPointColors';
-
-export interface PortPoint {
-    name: string;
-    lon: number;
-    lat: number;
-    /** 港ページの地名の乗り場（紺で目立たせる） */
-    here?: boolean;
-}
+import type { EmbeddedMapPort } from '../../application/ports';
+import { HERE_COLOR, PORT_FILL_COLOR, PORT_STROKE_COLOR } from '../../config/mapColors';
 
 /** 地図の幅がこれより狭いと、著作権表示が 2 行になる */
 const NARROW_MAP_WIDTH = 480;
@@ -35,15 +28,15 @@ const COLLISION_IMAGE = 'page-port-space';
 const SAME_NAME_DISTANCE_KM = 5;
 const KM_PER_DEGREE = 111;
 
-function distanceKm(a: PortPoint, b: PortPoint): number {
+function distanceKm(a: EmbeddedMapPort, b: EmbeddedMapPort): number {
     const x = (a.lon - b.lon) * Math.cos((a.lat * Math.PI) / 180);
     return Math.hypot(x, a.lat - b.lat) * KM_PER_DEGREE;
 }
 
 /** 各港に出す名前。近くに同じ名前の港が並ぶときは 1 つだけ残し、ほかは空にする（地名の乗り場を優先） */
-export function portPointLabels(ports: PortPoint[]): string[] {
+export function portPointLabels(ports: EmbeddedMapPort[]): string[] {
     const labels = ports.map(() => '');
-    const labelled: PortPoint[] = [];
+    const labelled: EmbeddedMapPort[] = [];
     const order = ports.map((_, index) => index).sort((a, b) => Number(ports[b].here ?? false) - Number(ports[a].here ?? false));
     for (const index of order) {
         const port = ports[index];
@@ -102,7 +95,7 @@ function buildPortPointLayers(): LayerSpecification[] {
 }
 
 /** 地図の load 後に、港の丸と名前を一番上に追加する */
-export function addPortPoints(map: MapLibreMap, ports: PortPoint[]): void {
+export function addPortPoints(map: MapLibreMap, ports: EmbeddedMapPort[]): void {
     const labels = portPointLabels(ports);
     map.addSource(SOURCE_ID, {
         type: 'geojson',

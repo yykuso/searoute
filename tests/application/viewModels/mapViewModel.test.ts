@@ -92,4 +92,35 @@ describe('mapViewModel', () => {
         expect(viewModel.getState().enabledLayers).toContain('tile_openseamap');
         expect(addOverLayer.mock.calls.length - removeOverLayer.mock.calls.length).toBe(1);
     });
+
+    it('追加が終わる前でも、選んだ時点で状態に反映する', () => {
+        const viewModel = createMapViewModel({ addOverLayer: () => new Promise(() => {}) });
+        const listener = vi.fn();
+        viewModel.subscribe(listener);
+        void viewModel.setLayerEnabled('tile_openseamap', true);
+        expect(listener.mock.lastCall?.[0].enabledLayers).toContain('tile_openseamap');
+    });
+
+    it('地図に追加済みのレイヤーは追加し直さない', async () => {
+        const addOverLayer = vi.fn(async () => {});
+        const viewModel = createMapViewModel({ addOverLayer, isLayerActive: () => true });
+        await viewModel.setLayerEnabled('geojson_sea_route', true);
+        expect(addOverLayer).not.toHaveBeenCalled();
+    });
+
+    it('showInitialLayers は保存されたレイヤーだけを追加し、知らないものは捨てる。地図が未選択なら先頭を選ぶ', async () => {
+        const addOverLayer = vi.fn(async () => {});
+        const updateBaseMap = vi.fn();
+        const viewModel = createMapViewModel({
+            getCookieImpl: (name) => (name === 'currentLayer' ? 'geojson_sea_route,geojson_old,tile_openseamap' : null),
+            addOverLayer,
+            updateBaseMap,
+        });
+
+        await viewModel.showInitialLayers();
+
+        expect(addOverLayer.mock.calls).toEqual([['tile_openseamap'], ['geojson_sea_route']]);
+        expect(updateBaseMap).toHaveBeenCalledWith(mapStyle.OSM_CUSTOM_MAP);
+        expect(viewModel.getState()).toMatchObject({ baseMap: mapStyle.OSM_CUSTOM_MAP, enabledLayers: ['tile_openseamap', 'geojson_sea_route'] });
+    });
 });

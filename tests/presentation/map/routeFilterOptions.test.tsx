@@ -12,6 +12,7 @@ function setup(cookies: Record<string, string> = {}) {
     const settings = { get: vi.fn((name: string) => cookies[name] ?? null), set: vi.fn() };
     const applyToMap = vi.fn();
     const viewModel = createMapRouteFilterViewModel({ settings, applyToMap });
+    viewModel.initialize();
     render(<RouteFilterOptions viewModel={viewModel} />, { container });
     const input = (key: string) => container.querySelector(`[data-route-filter-key="${key}"]`) as HTMLInputElement;
     return { container, settings, applyToMap, input };

@@ -3,7 +3,7 @@
  * - 国内・国際・韓国国内の3テーブルを ViewModel の状態から描画
  * - キーワード検索で一致しない行を隠し、一致箇所をハイライト
  */
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { RouteListState, RouteListViewModel, RouteTableState } from '../../application/viewModels/routeListViewModel';
 import { createRouteSearchPattern, matchesRouteSearchText } from '../../domain/route';
@@ -177,11 +177,6 @@ export function RouteListPage({ viewModel }: {
     const [searchText, setSearchText] = useState('');
     const composingRef = useRef(false);
     const inputRef = useRef<HTMLInputElement>(null);
-
-    // 検索語が空の状態が通知されたら検索ボックスも空にする（旧 resetRoutesInDocument と同じ）
-    useEffect(() => {
-        if (!state.query) setSearchText('');
-    }, [state]);
 
     const findTable = (tableClassName: string) => state.tables.find((table) => table.selector === `.${tableClassName} tbody`);
     const visibleCount = state.query ? countVisibleRows(state) : 0;
