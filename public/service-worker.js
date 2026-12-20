@@ -1,9 +1,5 @@
 const CACHE_NAME = 'searoute-v2.1';
 const urlsToCache = [
-  './img/favicon.ico',
-  './img/apple-touch-icon.png',
-  './img/icon-192.png',
-  './img/icon-512.png',
   './style/empty.json'
 ];
 

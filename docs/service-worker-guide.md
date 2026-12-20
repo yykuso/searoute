@@ -12,7 +12,7 @@ searoute は PWA（Progressive Web App）として動作し、Service Worker を
 扱うのは同一オリジンの GET のうち、次のものだけ（`getCacheKey`）。それ以外の同一オリジン（`sitemap.xml` など）と別オリジン（地図タイル・航路データ・Nominatim など）は `respondWith` せず、ブラウザの通常の通信に任せる。
 - 静的ファイル：`/assets/`・`/img/`・`/style/`・`/css/`・`/data/` 配下、`/manifest.json`、`/apple-touch-icon.png`（`STATIC_PATH_PATTERN`）
 - ページ（`request.mode === 'navigate'`）：クエリを除いた URL をキーにする（`/?share=route&...` の共有リンクごとに別々に保存しない）。直近に開いた **10 件**（`MAX_CACHED_PAGES`）だけ残し、古いものから消す。開き直したページは入れ直して最新扱いにする
-- install 時の先読み：favicon, apple-touch-icon, icons（`./img/` 配下）と `./style/empty.json`。HTML は先読みしない
+- install 時の先読み：`./style/empty.json` だけ。アイコン類は画面の表示に使わない（約 200KB）ので先読みしない。HTML も先読みしない
 - Vite のビルド成果物（`/assets/<name>-<hash>.js|css`）は、初回アクセス時に保存される。オフライン時はこのキャッシュから画面を表示する
 
 ### キャッシュ戦略：Network-First with Cache Fallback

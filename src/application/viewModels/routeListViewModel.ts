@@ -49,15 +49,9 @@ export function createRouteListViewModel({
     const listeners = new Set<Listener>();
     const state = createInitialState(initialTables);
 
+    // tables は読み込み時に丸ごと差し替え、中身は書き換えない。検索で変わらないことを画面側が参照の一致で判断する
     function getState(): RouteListState {
-        return {
-            ...state,
-            tables: state.tables.map((table) => ({
-                ...table,
-                rows: [...table.rows],
-                visibleColumns: [...table.visibleColumns],
-            })),
-        };
+        return { ...state };
     }
 
     function notify(): void {
