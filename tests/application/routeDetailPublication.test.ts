@@ -64,10 +64,16 @@ describe('buildRouteDetailHead', () => {
         expect(head).toContain('<link rel="canonical" href="https://searoute.info/route/10101/">');
         expect(head).toContain('<meta property="og:url" content="https://searoute.info/route/10101/">');
         expect(head).toContain('<meta property="og:type" content="article">');
-        expect(head).toContain('<meta property="og:image" content="https://searoute.info/img/banner.png">');
+        expect(head).toContain('<meta property="og:image" content="https://searoute.info/img/share-card.png">');
         expect(head).toContain('<meta name="twitter:card" content="summary_large_image">');
-        expect(head).toContain('<meta name="twitter:image" content="https://searoute.info/img/twbanner.png">');
+        expect(head).toContain('<meta name="twitter:image" content="https://searoute.info/img/share-card.png">');
         expect(head).toContain('<title>ハートランドフェリー 稚内～利礼島（鴛泊）～礼文（香深） | おでかけ航路マップ</title>');
+    });
+
+    it('検索結果用の正方形の画像を WebPage に付ける', () => {
+        const page = jsonLds(head).find((data) => data['@type'] === 'WebPage');
+        expect(page?.url).toBe('https://searoute.info/route/10101/');
+        expect(page?.primaryImageOfPage.url).toBe('https://searoute.info/img/share-square.png');
     });
 
     it('BoatTrip と BreadcrumbList', () => {
@@ -105,7 +111,7 @@ describe('buildRouteDetailHead', () => {
         expect(h).toContain('<meta property="og:title" content="&lt;b&gt;&quot;x&quot;&amp; | おでかけ航路マップ">');
         expect(h).not.toContain('<b>');
         const scripts = scriptBodies(h);
-        expect(scripts).toHaveLength(2);
+        expect(scripts).toHaveLength(3);
         for (const s of scripts) expect(s).not.toContain('<');
         expect(jsonLds(h)[0].name).toBe('<b>"x"&');
     });

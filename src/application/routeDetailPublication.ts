@@ -3,10 +3,9 @@
  */
 import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, getVehicleLabels } from '../domain/routePage';
 import type { RoutePageRecord, RoutePort } from '../domain/routePage';
+import { SHARE_CARD_IMAGE_URL, buildWebPageImageData } from './shareImages';
 
 const SITE_TITLE = 'おでかけ航路マップ';
-const OG_IMAGE_URL = 'https://searoute.info/img/banner.png';
-const TWITTER_IMAGE_URL = 'https://searoute.info/img/twbanner.png';
 
 function escapeHtml(value: string): string {
     return value
@@ -116,12 +115,15 @@ export function buildRouteDetailHead(record: RoutePageRecord, siteUrl: string): 
         `<meta property="og:title" content="${title}">`,
         `<meta property="og:description" content="${description}">`,
         '<meta property="og:type" content="article">',
-        `<meta property="og:image" content="${OG_IMAGE_URL}">`,
+        `<meta property="og:image" content="${SHARE_CARD_IMAGE_URL}">`,
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="630">',
         '<meta name="twitter:card" content="summary_large_image">',
         `<meta name="twitter:title" content="${title}">`,
         `<meta name="twitter:description" content="${description}">`,
-        `<meta name="twitter:image" content="${TWITTER_IMAGE_URL}">`,
+        `<meta name="twitter:image" content="${SHARE_CARD_IMAGE_URL}">`,
         buildBoatTripJsonLd(record, pageUrl),
         buildBreadcrumbJsonLd(record, siteUrl, pageUrl),
+        jsonLdScript(buildWebPageImageData(pageUrl)),
     ].join('\n');
 }
