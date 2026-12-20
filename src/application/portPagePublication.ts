@@ -3,10 +3,9 @@
  */
 import { buildPortPagePath, regionLabel } from '../domain/portPage';
 import type { PortPageView } from '../domain/portPage';
+import { SHARE_CARD_IMAGE_URL, buildWebPageImageData } from './shareImages';
 
 const SITE_TITLE = 'おでかけ航路マップ';
-const OG_IMAGE_URL = 'https://searoute.info/img/banner.png';
-const TWITTER_IMAGE_URL = 'https://searoute.info/img/twbanner.png';
 export const PORT_LIST_PATH = '/port/';
 /** 説明文に並べる行き先の上限（長くなりすぎないように） */
 const MAX_DESTINATIONS_IN_DESCRIPTION = 8;
@@ -45,11 +44,14 @@ function metaTags({ title, description, url, type }: { title: string; descriptio
         `<meta property="og:title" content="${safeTitle}">`,
         `<meta property="og:description" content="${safeDescription}">`,
         `<meta property="og:type" content="${type}">`,
-        `<meta property="og:image" content="${OG_IMAGE_URL}">`,
+        `<meta property="og:image" content="${SHARE_CARD_IMAGE_URL}">`,
+        '<meta property="og:image:width" content="1200">',
+        '<meta property="og:image:height" content="630">',
         '<meta name="twitter:card" content="summary_large_image">',
         `<meta name="twitter:title" content="${safeTitle}">`,
         `<meta name="twitter:description" content="${safeDescription}">`,
-        `<meta name="twitter:image" content="${TWITTER_IMAGE_URL}">`,
+        `<meta name="twitter:image" content="${SHARE_CARD_IMAGE_URL}">`,
+        jsonLdScript(buildWebPageImageData(url)),
     ];
 }
 
