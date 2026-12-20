@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { createLayersConfig } from '../../../src/config/layerConfig';
+import { LAYERS_CONFIG } from '../../../src/config/layerConfig';
 import { getLayerTile, sortLayerIds } from '../../../src/presentation/map/layerTiles';
 
 describe('layerTiles', () => {
     it('設定にあるすべてのレイヤーに表示名がある', () => {
-        const layers = createLayersConfig({}, [], () => false);
+        const layers = LAYERS_CONFIG;
         const ids = Object.values(layers).flatMap((group) => Object.keys(group));
         expect(ids.filter((id) => !getLayerTile(id).label)).toEqual([]);
     });

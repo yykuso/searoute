@@ -193,13 +193,6 @@ let currentMap: number | null = null;
 let currentLayer: string[] = [];
 const pendingLayerAdds = new Map<string, Promise<void>>();
 
-/**
- * defaultLayerにIDの値が存在するかをチェックする関数
- */
-export function isIdInLayer(layer: string[] | null | undefined, id: string): boolean {
-    return Boolean(layer && layer.includes(id));
-}
-
 // 現在有効なオーバーレイに含まれているかを判定する
 export function isLayerActive(layerId: string): boolean {
     return currentLayer.includes(layerId);

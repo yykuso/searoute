@@ -56,6 +56,30 @@ export interface DrawerState {
     content: DrawerContent | null;
 }
 
+export interface ShowDrawerOptions {
+    /** 開いたままなら今の高さを保って中身だけ入れ替える（ドロワーの中で移動し、地図が動かないとき） */
+    keepHeight?: boolean;
+}
+
+/** 開閉の動き（アニメーション・高さ）を担う画面側の実装 */
+export interface DrawerPresenter {
+    show(options: ShowDrawerOptions): void;
+    hide(): void;
+}
+
+/** ドロワーの中のボタンから呼ぶ操作 */
+export interface DrawerActions {
+    zoomToRoute(routeId: string, sourceId: string): void;
+    zoomToRouteSection(routeId: string, lineId: string, sourceId: string): void;
+    /** 航路のレイヤーを表示して、その航路を開く */
+    openRoute(routeId: string, sourceId: string): void;
+    selectNearbyRoute(routeId: string, sourceId: string): void;
+    showCruise(cruiseId: string): void;
+    showCruiseList(): void;
+    showCruisePort(): void;
+    close(): void;
+}
+
 type Listener = (state: DrawerState) => void;
 
 function createInitialState(): DrawerState {
@@ -74,6 +98,7 @@ function createInitialState(): DrawerState {
 export function createDrawerViewModel() {
     const listeners = new Set<Listener>();
     const state = createInitialState();
+    let presenter: DrawerPresenter | null = null;
 
     function getState(): DrawerState {
         return {
@@ -148,6 +173,26 @@ export function createDrawerViewModel() {
         return getState();
     }
 
+    /** 開閉の動きを担う実装をつなぐ。戻り値で外す */
+    function attachPresenter(nextPresenter: DrawerPresenter): () => void {
+        presenter = nextPresenter;
+        return () => {
+            if (presenter === nextPresenter) presenter = null;
+        };
+    }
+
+    /** 中身を入れてドロワーを開く */
+    function show(content: DrawerContent, options: ShowDrawerOptions = {}): void {
+        setContent(content);
+        presenter?.show(options);
+        open();
+    }
+
+    function hide(): void {
+        presenter?.hide();
+        close();
+    }
+
     function subscribe(listener: Listener): () => boolean {
         listeners.add(listener);
         listener(getState());
@@ -161,94 +206,11 @@ export function createDrawerViewModel() {
         updateBody,
         open,
         close,
+        attachPresenter,
+        show,
+        hide,
         subscribe,
     };
 }
 
 export type DrawerViewModel = ReturnType<typeof createDrawerViewModel>;
-
-export const drawerViewModel = createDrawerViewModel();
-
-// --- drawerPresenter ---
-// 命令的な描画が必要な場合のフック（React 化後は drawerViewModel の購読で描画できる）
-
-export interface ShowDrawerOptions {
-    /** 開いたままなら今の高さを保って中身だけ入れ替える（ドロワーの中で移動し、地図が動かないとき） */
-    keepHeight?: boolean;
-}
-
-export interface DrawerPresenter {
-    show: (content: DrawerBody, title?: string, subtitle?: string, options?: ShowDrawerOptions) => boolean;
-    hide: () => boolean;
-    openCoordinate: (lat: number, lng: number) => boolean;
-    /** 表示中本文の部分更新（船画像・住所） */
-    update: (body: DrawerBody) => boolean;
-}
-
-const defaultPresenter: DrawerPresenter = {
-    show: () => false,
-    hide: () => false,
-    openCoordinate: () => false,
-    update: () => false,
-};
-
-let presenter: DrawerPresenter = { ...defaultPresenter };
-
-export function configureDrawerPresenter(overrides: Partial<DrawerPresenter> = {}): void {
-    presenter = { ...defaultPresenter, ...overrides };
-}
-
-export function showDrawer(content: DrawerBody, title?: string, subtitle?: string, options: ShowDrawerOptions = {}): boolean {
-    drawerViewModel.setContent({ body: content, title: title as string, subtitle });
-    const result = presenter.show(content, title, subtitle, options);
-    drawerViewModel.open();
-    return result;
-}
-
-export function updateDrawerBody(target: DrawerBody, patch: Partial<DrawerBody>): boolean {
-    if (!drawerViewModel.updateBody(target, patch)) {
-        return false;
-    }
-    return presenter.update(drawerViewModel.getState().content!.body);
-}
-
-export function hideDrawer(): boolean {
-    const result = presenter.hide();
-    drawerViewModel.close();
-    return result;
-}
-
-export function openCoordinateDrawer(lat: number, lng: number): boolean {
-    const result = presenter.openCoordinate(lat, lng);
-    drawerViewModel.open({ type: 'coord' });
-    return result;
-}
-
-// --- drawerActionRegistry ---
-
-export type DrawerActionPayload = Record<string, string | undefined>;
-type DrawerActionHandler = (payload: DrawerActionPayload) => void;
-
-const handlers = new Map<string, DrawerActionHandler>();
-const closeHandlers = new Set<() => void>();
-
-export function registerDrawerAction(action: string, handler: DrawerActionHandler): () => boolean {
-    handlers.set(action, handler);
-    return () => handlers.delete(action);
-}
-
-export function executeDrawerAction(action: string, payload: DrawerActionPayload = {}): boolean {
-    const handler = handlers.get(action);
-    if (!handler) return false;
-    handler(payload);
-    return true;
-}
-
-export function registerDrawerCloseHandler(handler: () => void): () => boolean {
-    closeHandlers.add(handler);
-    return () => closeHandlers.delete(handler);
-}
-
-export function executeDrawerCloseHandlers(): void {
-    closeHandlers.forEach(handler => handler());
-}

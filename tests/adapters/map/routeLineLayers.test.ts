@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildRouteLineLayers, ROUTE_NOTE_DASH, routeBarStyle } from '../../../src/presentation/common/routeLineLayers';
+import { buildRouteLineLayers, ROUTE_NOTE_DASH } from '../../../src/adapters/map/routeLineLayers';
 
 describe('buildRouteLineLayers', () => {
     const layers = buildRouteLineLayers({
@@ -28,13 +28,5 @@ describe('buildRouteLineLayers', () => {
             expect(layer.paint?.['line-width']).toBe(4);
             expect(layer.paint?.['line-color']).toEqual(['coalesce', ['get', 'color'], '#1f4e79']);
         }
-    });
-});
-
-describe('routeBarStyle', () => {
-    it('色は 16 進のときだけ使い、note で線種を変える', () => {
-        expect(routeBarStyle({ color: '#ff0000' })).toEqual({ borderLeftColor: '#ff0000', borderLeftStyle: 'solid' });
-        expect(routeBarStyle({ color: 'red;background:url(x)', note: 'season' })).toEqual({ borderLeftColor: '#1f4e79', borderLeftStyle: 'dashed' });
-        expect(routeBarStyle({ note: 'suspend' })).toEqual({ borderLeftColor: '#1f4e79', borderLeftStyle: 'dotted' });
     });
 });

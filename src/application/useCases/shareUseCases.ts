@@ -6,7 +6,7 @@
  */
 import { buildShareUrl, getShareTargetLayerId, parseShareContext } from '../../domain/shareContext';
 import type { ShareContext, ShareType } from '../../domain/shareContext';
-import type { ClipboardPort, LayerPort, NavigationPort } from '../ports';
+import type { ClipboardPort, NavigationPort } from '../ports';
 import type { DrawerViewModel } from '../viewModels/drawerViewModel';
 
 export { getShareTargetLayerId };
@@ -82,35 +82,14 @@ export async function copyShareUrl({
     }
 }
 
-/**
- * 共有 URL の対象レイヤーを事前に有効化する
- * onLayerEnabled でレイヤーコントロールのチェック状態を同期する
- */
+/** 共有 URL の対象レイヤーを事前に有効化する */
 export async function ensureSharedLayerEnabled({
     navigation,
-    layers,
-    onLayerEnabled,
+    enableLayer,
 }: {
     navigation: Pick<NavigationPort, 'getSearch'>;
-    layers: Pick<LayerPort, 'addOverLayer' | 'isLayerActive'>;
-    onLayerEnabled: (layerId: string) => void;
+    enableLayer: (layerId: string) => Promise<unknown>;
 }): Promise<void> {
-    const shareContext = getShareQueryContext(navigation);
-    if (!shareContext) {
-        return;
-    }
-
-    const targetLayerId = getShareTargetLayerId(shareContext);
-
-    if (!targetLayerId) {
-        return;
-    }
-
-    if (layers.isLayerActive(targetLayerId)) {
-        onLayerEnabled(targetLayerId);
-        return;
-    }
-
-    await layers.addOverLayer(targetLayerId);
-    onLayerEnabled(targetLayerId);
+    const targetLayerId = getShareTargetLayerId(getShareQueryContext(navigation));
+    if (targetLayerId) await enableLayer(targetLayerId);
 }

@@ -4,8 +4,6 @@
  * - モバイル: 下部シート。グリップ/本文のドラッグで 最小（タイトルのみ）/30%/80% にスナップ
  * DOM のクラス・インラインスタイルを直接操作する（React は殻のみ描画し、これらの属性は管理しない）
  */
-import { executeDrawerCloseHandlers } from '../../application/viewModels/drawerViewModel';
-
 export const SIDEBAR_SNAP = {
     minHeight: 72,      // タイトルのみ（px）
     midRatio: 0.3,      // 30%スナップ
@@ -42,12 +40,10 @@ export function createDetailDrawerController(
         windowRef = window,
         documentRef = document,
         getComputedStyleImpl = (element: Element) => getComputedStyle(element),
-        onClose = executeDrawerCloseHandlers,
     }: {
         windowRef?: WindowLike;
         documentRef?: Document;
         getComputedStyleImpl?: (element: Element) => Pick<CSSStyleDeclaration, 'getPropertyValue'>;
-        onClose?: () => void;
     } = {},
 ): DetailDrawerController {
     let hideTimer: ReturnType<typeof setTimeout> | null = null;
@@ -163,7 +159,6 @@ export function createDetailDrawerController(
                 hideTimer = null;
             }, 300);
         }
-        onClose();
     }
 
     function minimize(): void {

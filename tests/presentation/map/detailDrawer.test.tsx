@@ -1,13 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import {
-    createDrawerViewModel,
-    registerDrawerAction,
-    registerDrawerCloseHandler,
-    showDrawer,
-} from '../../../src/application/viewModels/drawerViewModel';
-import { drawerViewModel } from '../../../src/application/viewModels/drawerViewModel';
+import { createDrawerViewModel } from '../../../src/application/viewModels/drawerViewModel';
 import { DetailDrawer } from '../../../src/presentation/map/DetailDrawer';
 import { createDetailDrawerController } from '../../../src/presentation/map/detailDrawerController';
 import { PortDrawerBody, SeaRouteDrawerBody } from '../../../src/presentation/map/DrawerBody';
@@ -16,6 +10,19 @@ afterEach(() => {
     cleanup();
     vi.useRealTimers();
 });
+
+function createActions() {
+    return {
+        zoomToRoute: vi.fn(),
+        zoomToRouteSection: vi.fn(),
+        openRoute: vi.fn(),
+        selectNearbyRoute: vi.fn(),
+        showCruise: vi.fn(),
+        showCruiseList: vi.fn(),
+        showCruisePort: vi.fn(),
+        close: vi.fn(),
+    };
+}
 
 function createWindowStub(innerWidth = 1024, innerHeight = 800) {
     const frames: Array<() => void> = [];
@@ -62,9 +69,8 @@ describe('detailDrawerController', () => {
         const elements = createElements();
         elements.drawer.classList.add('hidden');
         const windowRef = createWindowStub(1024);
-        const onClose = vi.fn();
         const rect = vi.spyOn(elements.drawer, 'getBoundingClientRect');
-        const controller = createDetailDrawerController(elements, { windowRef: windowRef as unknown as Window, onClose });
+        const controller = createDetailDrawerController(elements, { windowRef: windowRef as unknown as Window });
 
         controller.show();
         expect(elements.drawer.classList.contains('hidden')).toBe(false);
@@ -74,7 +80,6 @@ describe('detailDrawerController', () => {
         expect(elements.drawer.classList.contains('md:-translate-x-full')).toBe(false);
 
         controller.hide();
-        expect(onClose).toHaveBeenCalledOnce();
         controller.show();
         windowRef.frames.shift()?.();
         vi.advanceTimersByTime(300);
@@ -251,19 +256,21 @@ describe('detailDrawerController', () => {
 describe('DetailDrawer', () => {
     it('地図の準備前は非表示にし、準備後に表示可能にする', () => {
         const viewModel = createDrawerViewModel();
-        const { rerender } = render(<DetailDrawer viewModel={viewModel} ready={false} copyShareUrl={vi.fn()} />);
+        const { rerender } = render(<DetailDrawer viewModel={viewModel} actions={createActions()} ready={false} copyShareUrl={vi.fn()} />);
         expect(document.getElementById('detail-drawer')?.style.display).toBe('none');
-        rerender(<DetailDrawer viewModel={viewModel} ready copyShareUrl={vi.fn()} />);
+        rerender(<DetailDrawer viewModel={viewModel} actions={createActions()} ready copyShareUrl={vi.fn()} />);
         expect(document.getElementById('detail-drawer')?.style.display).toBe('');
         expect(document.getElementById('detail-drawer-title')?.textContent).toBe('詳細情報');
     });
 
     it('showDrawer で本文・タイトル・サブタイトルを描画し、閉じるボタンで閉じる処理を実行する', () => {
+        const viewModel = createDrawerViewModel();
         const controller = { show: vi.fn(), hide: vi.fn(), minimize: vi.fn(), dispose: vi.fn() };
-        render(<DetailDrawer viewModel={drawerViewModel} ready copyShareUrl={vi.fn()} createController={() => controller} />);
+        const actions = createActions();
+        render(<DetailDrawer viewModel={viewModel} actions={actions} ready copyShareUrl={vi.fn()} createController={() => controller} />);
 
         act(() => {
-            showDrawer({ kind: 'coord', lat: '35.00000', lng: '136.00000', address: '取得中...' }, '35.00000, 136.00000', '座標情報');
+            viewModel.show({ body: { kind: 'coord', lat: '35.00000', lng: '136.00000', address: '取得中...' }, title: '35.00000, 136.00000', subtitle: '座標情報' });
         });
         expect(controller.show).toHaveBeenCalledOnce();
         expect(screen.getByText('座標情報').className).toContain('text-slate-500');
@@ -271,14 +278,15 @@ describe('DetailDrawer', () => {
         expect(screen.getByRole('link', { name: 'ここをGoogleマップで開く' }).getAttribute('href')).toBe('https://maps.google.com/?q=35.00000,136.00000');
 
         fireEvent.click(screen.getByRole('button', { name: '詳細情報を閉じる' }));
+        expect(actions.close).toHaveBeenCalledOnce();
+        act(() => viewModel.hide());
         expect(controller.hide).toHaveBeenCalledOnce();
-        expect(drawerViewModel.getState().drawer.isOpen).toBe(false);
     });
 
     it('近くの航路があれば「他N件」ボタンを出し、一覧から選ぶと切り替えアクションを実行する', () => {
-        const selectNearby = vi.fn();
-        const unregister = registerDrawerAction('select-nearby-route', selectNearby);
-        render(<DetailDrawer viewModel={drawerViewModel} ready copyShareUrl={vi.fn()} createController={() => ({ show: vi.fn(), hide: vi.fn(), minimize: vi.fn(), dispose: vi.fn() })} />);
+        const viewModel = createDrawerViewModel();
+        const actions = createActions();
+        render(<DetailDrawer viewModel={viewModel} actions={actions} ready copyShareUrl={vi.fn()} createController={() => ({ show: vi.fn(), hide: vi.fn(), minimize: vi.fn(), dispose: vi.fn() })} />);
         const nearbyRoutes = [
             { properties: { routeId: 1, businessName: 'A汽船', routeName: '本線', color: '#ff0000' }, sourceId: 'geojson_sea_route' },
             { properties: { routeId: 2, businessName: '東海汽船', routeName: '大島航路', color: '#0000ff' }, sourceId: 'geojson_sea_route' },
@@ -286,7 +294,7 @@ describe('DetailDrawer', () => {
         ];
 
         act(() => {
-            showDrawer({ kind: 'route', properties: nearbyRoutes[0].properties, details: {}, sourceId: 'geojson_sea_route', shipImage: null, nearbyRoutes }, 'A汽船');
+            viewModel.show({ body: { kind: 'route', properties: nearbyRoutes[0].properties, details: {}, sourceId: 'geojson_sea_route', shipImage: null, nearbyRoutes }, title: 'A汽船' });
         });
 
         const toggle = screen.getByRole('button', { name: '近くの航路（他2件）' });
@@ -297,19 +305,19 @@ describe('DetailDrawer', () => {
         expect(screen.getByText('近くの航路')).toBeTruthy();
         expect(document.querySelectorAll('[data-drawer-nodrag] li')).toHaveLength(2);
         fireEvent.click(screen.getByText('東海汽船'));
-        expect(selectNearby).toHaveBeenCalledWith({ routeId: '2', sourceId: 'geojson_sea_route' });
+        expect(actions.selectNearbyRoute).toHaveBeenCalledWith('2', 'geojson_sea_route');
         expect(screen.queryByText('近くの航路')).toBeNull();
-        unregister();
     });
 
     it('一覧の外を押すと閉じる', () => {
-        render(<DetailDrawer viewModel={drawerViewModel} ready copyShareUrl={vi.fn()} createController={() => ({ show: vi.fn(), hide: vi.fn(), minimize: vi.fn(), dispose: vi.fn() })} />);
+        const viewModel = createDrawerViewModel();
+        render(<DetailDrawer viewModel={viewModel} actions={createActions()} ready copyShareUrl={vi.fn()} createController={() => ({ show: vi.fn(), hide: vi.fn(), minimize: vi.fn(), dispose: vi.fn() })} />);
         const nearbyRoutes = [
             { properties: { routeId: 1, businessName: 'A汽船' }, sourceId: 'geojson_sea_route' },
             { properties: { routeId: 2, businessName: 'B汽船' }, sourceId: 'geojson_sea_route' },
         ];
         act(() => {
-            showDrawer({ kind: 'route', properties: nearbyRoutes[0].properties, details: {}, sourceId: 'geojson_sea_route', shipImage: null, nearbyRoutes }, 'A汽船');
+            viewModel.show({ body: { kind: 'route', properties: nearbyRoutes[0].properties, details: {}, sourceId: 'geojson_sea_route', shipImage: null, nearbyRoutes }, title: 'A汽船' });
         });
         fireEvent.click(screen.getByRole('button', { name: '近くの航路（他1件）' }));
         expect(screen.getByText('近くの航路')).toBeTruthy();
@@ -318,28 +326,27 @@ describe('DetailDrawer', () => {
     });
 
     it('近くの航路が無ければボタンを出さない', () => {
-        render(<DetailDrawer viewModel={drawerViewModel} ready copyShareUrl={vi.fn()} createController={() => ({ show: vi.fn(), hide: vi.fn(), minimize: vi.fn(), dispose: vi.fn() })} />);
+        const viewModel = createDrawerViewModel();
+        render(<DetailDrawer viewModel={viewModel} actions={createActions()} ready copyShareUrl={vi.fn()} createController={() => ({ show: vi.fn(), hide: vi.fn(), minimize: vi.fn(), dispose: vi.fn() })} />);
         act(() => {
-            showDrawer({ kind: 'route', properties: { routeId: 1, businessName: 'A汽船' }, details: {}, sourceId: 'geojson_sea_route', shipImage: null }, 'A汽船');
+            viewModel.show({ body: { kind: 'route', properties: { routeId: 1, businessName: 'A汽船' }, details: {}, sourceId: 'geojson_sea_route', shipImage: null }, title: 'A汽船' });
         });
         expect(screen.queryByRole('button', { name: /近くの航路/ })).toBeNull();
     });
 
     it('共有ボタンでURLをコピーし、アイコンを一時的にチェックへ変える', async () => {
         const copyShareUrl = vi.fn(async (onCopied: () => void) => { onCopied(); });
-        render(<DetailDrawer viewModel={createDrawerViewModel()} ready copyShareUrl={copyShareUrl} />);
+        render(<DetailDrawer viewModel={createDrawerViewModel()} actions={createActions()} ready copyShareUrl={copyShareUrl} />);
         fireEvent.click(screen.getByRole('button', { name: 'URLをコピーして共有' }));
         await vi.waitFor(() => expect(document.querySelector('#detail-drawer-share-btn i')?.className).toContain('fa-check'));
     });
 });
 
 describe('SeaRouteDrawerBody', () => {
-    it('航路ズーム操作をデータ属性付きボタンとして描画し、クリックで登録済みアクションを実行する', () => {
-        const zoomRoute = vi.fn();
-        const zoomSection = vi.fn();
-        const unregister = [registerDrawerAction('zoom-route', zoomRoute), registerDrawerAction('zoom-route-section', zoomSection)];
+    it('航路ズーム操作をデータ属性付きボタンとして描画し、クリックで操作を呼ぶ', () => {
+        const actions = createActions();
         render(
-            <SeaRouteDrawerBody
+            <SeaRouteDrawerBody actions={actions}
                 properties={{ routeId: 'route-1', lineId: 'line-2', routeName: '本線', portName1: '出発港', portName2: '到着港', car: '1', bike: '1', bicycle: '0' }}
                 details={{ url: 'https://example.com/timetable', shipName: 'A丸, B丸' }}
                 sourceId="geojson_sea_route"
@@ -358,14 +365,13 @@ describe('SeaRouteDrawerBody', () => {
 
         fireEvent.click(routeButton);
         fireEvent.click(sectionButton);
-        expect(zoomRoute).toHaveBeenCalledWith({ routeId: 'route-1', sourceId: 'geojson_sea_route' });
-        expect(zoomSection).toHaveBeenCalledWith({ routeId: 'route-1', lineId: 'line-2', sourceId: 'geojson_sea_route' });
-        unregister.forEach((dispose) => dispose());
+        expect(actions.zoomToRoute).toHaveBeenCalledWith('route-1', 'geojson_sea_route');
+        expect(actions.zoomToRouteSection).toHaveBeenCalledWith('route-1', 'line-2', 'geojson_sea_route');
     });
 
     it('乗船時間を区間ごとの行で、運航状況をバッジで表示し、情報確認日は出さない', () => {
         render(
-            <SeaRouteDrawerBody
+            <SeaRouteDrawerBody actions={createActions()}
                 properties={{ routeId: 10102, routeName: '本線' }}
                 details={{ durationInfo: '稚内～香深 約1時間55分、稚内～鴛泊 約1時間40分', note: 'season', lastChecked: '2026-11-25' }}
                 sourceId="geojson_sea_route"
@@ -379,7 +385,7 @@ describe('SeaRouteDrawerBody', () => {
 
     it('Wikipedia の記事リンクはドロワーに並べない（画像だけ出す）', () => {
         render(
-            <SeaRouteDrawerBody
+            <SeaRouteDrawerBody actions={createActions()}
                 properties={{ routeId: 10101 }}
                 details={{ wikipedia: [{ title: 'ハートランドフェリー', url: 'https://ja.wikipedia.org/wiki/A' }] }}
                 sourceId="geojson_sea_route"
@@ -390,7 +396,7 @@ describe('SeaRouteDrawerBody', () => {
     });
 
     it('詳細ページのあるレイヤーだけ、表の外・画像の上に右寄せで航路詳細ページへのリンクを出す', () => {
-        const { rerender } = render(<SeaRouteDrawerBody properties={{ routeId: 10101 }} details={{ url: 'https://example.com/timetable' }} sourceId="geojson_sea_route" />);
+        const { rerender } = render(<SeaRouteDrawerBody actions={createActions()} properties={{ routeId: 10101 }} details={{ url: 'https://example.com/timetable' }} sourceId="geojson_sea_route" />);
         const detailLink = document.querySelector('a[href="/route/10101/"]') as HTMLElement;
         const scheduleLink = screen.getByText('運行スケジュール - example.com');
         expect(detailLink.textContent).toContain('詳細ページ');
@@ -399,19 +405,19 @@ describe('SeaRouteDrawerBody', () => {
         expect(detailLink.closest('.text-right')).toBeTruthy();
         expect(document.querySelector('#drawer-ship-image')?.compareDocumentPosition(detailLink)).toBe(Node.DOCUMENT_POSITION_PRECEDING);
         expect(scheduleLink.closest('.border-b')?.querySelector('h3')?.textContent).toBe('リンク');
-        rerender(<SeaRouteDrawerBody properties={{ routeId: 900001 }} sourceId="geojson_limited_sea_route" />);
+        rerender(<SeaRouteDrawerBody actions={createActions()} properties={{ routeId: 900001 }} sourceId="geojson_limited_sea_route" />);
         expect(document.querySelector('a[href^="/route/"]')).toBeNull();
     });
 
     it('HTML風の文字列を要素化しない', () => {
-        render(<SeaRouteDrawerBody properties={{ routeName: '<img src=x onerror=alert(1)>' }} />);
+        render(<SeaRouteDrawerBody actions={createActions()} properties={{ routeName: '<img src=x onerror=alert(1)>' }} />);
         expect(document.querySelector('img')).toBeNull();
         expect(screen.getByText('<img src=x onerror=alert(1)>')).toBeTruthy();
     });
 
     it('船の画像に作者・ライセンス・画像ページへのリンクを表示する', () => {
         render(
-            <SeaRouteDrawerBody
+            <SeaRouteDrawerBody actions={createActions()}
                 properties={{ routeName: '本線' }}
                 shipImage={{
                     src: 'https://upload.wikimedia.org/a.jpg',
@@ -431,10 +437,10 @@ describe('SeaRouteDrawerBody', () => {
 
     it('作者・ライセンスが取れなかった画像は画像ページへのリンクだけを表示し、それもなければ表記しない', () => {
         const { rerender } = render(
-            <SeaRouteDrawerBody properties={{}} shipImage={{ src: 'https://upload.wikimedia.org/a.jpg', title: 'A', filePageUrl: 'https://commons.wikimedia.org/wiki/File:A.jpg' }} />,
+            <SeaRouteDrawerBody actions={createActions()} properties={{}} shipImage={{ src: 'https://upload.wikimedia.org/a.jpg', title: 'A', filePageUrl: 'https://commons.wikimedia.org/wiki/File:A.jpg' }} />,
         );
         expect(document.querySelector('.ship-image-credit')?.textContent).toBe('画像: 画像の出典');
-        rerender(<SeaRouteDrawerBody properties={{}} shipImage={{ src: 'https://upload.wikimedia.org/a.jpg', title: 'A' }} />);
+        rerender(<SeaRouteDrawerBody actions={createActions()} properties={{}} shipImage={{ src: 'https://upload.wikimedia.org/a.jpg', title: 'A' }} />);
         expect(document.querySelector('.ship-image-credit')).toBeNull();
     });
 });
@@ -442,11 +448,10 @@ describe('SeaRouteDrawerBody', () => {
 describe('PortDrawerBody', () => {
     const GOOGLE = 'https://www.google.com/maps/search/x';
 
-    it('乗り場案内・発着航路・行き先・港ページリンクを表示し、航路を押すと open-route を実行する', () => {
-        const openRoute = vi.fn();
-        const dispose = registerDrawerAction('open-route', openRoute);
+    it('乗り場案内・発着航路・行き先・港ページリンクを表示し、航路を押すと開く', () => {
+        const actions = createActions();
         render(
-            <PortDrawerBody
+            <PortDrawerBody actions={actions}
                 properties={{ portName: '稚内（フェリーターミナル）' }}
                 googleMapsUrl={GOOGLE}
                 guide="フェリーターミナル"
@@ -470,28 +475,14 @@ describe('PortDrawerBody', () => {
         expect(document.querySelector(`a[href="${GOOGLE}"]`)).toBeTruthy();
 
         fireEvent.click(screen.getByText('稚内～利尻'));
-        expect(openRoute).toHaveBeenCalledWith({ routeId: '10101', sourceId: 'geojson_sea_route' });
-        dispose();
+        expect(actions.openRoute).toHaveBeenCalledWith('10101', 'geojson_sea_route');
     });
 
     it('発着航路・行き先・港ページが無ければその欄を出さない', () => {
-        render(<PortDrawerBody properties={{}} googleMapsUrl={GOOGLE} routes={[]} destinations={[]} portPagePath={null} />);
+        render(<PortDrawerBody actions={createActions()} properties={{}} googleMapsUrl={GOOGLE} routes={[]} destinations={[]} portPagePath={null} />);
         expect(screen.queryByText('発着航路')).toBeNull();
         expect(screen.queryByText('行き先')).toBeNull();
         expect(document.querySelector('a[href^="/port/"]')).toBeNull();
         expect(document.querySelector(`a[href="${GOOGLE}"]`)).toBeTruthy();
-    });
-});
-
-describe('drawer close handlers', () => {
-    it('コントローラーの hide は登録済みの閉じる処理を実行する', () => {
-        const handler = vi.fn();
-        const unregister = registerDrawerCloseHandler(handler);
-        const elements = createElements();
-        const controller = createDetailDrawerController(elements, { windowRef: createWindowStub() as unknown as Window });
-        controller.hide();
-        expect(handler).toHaveBeenCalledOnce();
-        controller.dispose();
-        unregister();
     });
 });

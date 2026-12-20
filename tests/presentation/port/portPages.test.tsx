@@ -7,7 +7,7 @@ import { buildPortPageView, groupFeaturedPlaces, normalizePortPages } from '../.
 import type { RoutePageRecord } from '../../../src/domain/routePage';
 import { renderPortPages } from '../../../src/entrypoints/prerender';
 import { PortListPage, PortPage } from '../../../src/presentation/port/PortPages';
-import { portMapBounds, readPortMapOptions } from '../../../src/presentation/port/portMap';
+import { readPortMap } from '../../../src/presentation/port/portMap';
 
 const data = normalizePortPages({
     places: [
@@ -73,9 +73,9 @@ describe('港ページ', () => {
 
     it('地図の差し込み口に航路・乗り場・行き先の乗り場を渡す', () => {
         const element = document.getElementById('port-map') as HTMLElement;
-        const options = readPortMapOptions(element);
+        const options = readPortMap(element);
         expect(options?.routes).toEqual([{ routeId: '1', layer: 'seaRoute' }, { routeId: '2', layer: 'seaRoute' }]);
-        expect(options && portMapBounds(options)).toEqual([136.9, 34.7, 137, 34.75]);
+        expect(options?.bounds).toEqual([136.9, 34.7, 137, 34.75]);
     });
 
     it('head と説明文・サイトマップ', () => {
@@ -93,6 +93,6 @@ describe('港ページ', () => {
     it('壊れた data-map は読まない', () => {
         const element = document.createElement('div');
         element.dataset.map = '{';
-        expect(readPortMapOptions(element)).toBeNull();
+        expect(readPortMap(element)).toBeNull();
     });
 });

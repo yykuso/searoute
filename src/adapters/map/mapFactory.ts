@@ -216,8 +216,3 @@ export function createMarkerAdapter(): MarkerPort {
         },
     };
 }
-
-/** 画面座標を地図座標へ変換する（長押し位置の取得用） */
-export function unprojectPoint(x: number, y: number): { lat: number; lng: number } {
-    return map.unproject([x, y]);
-}

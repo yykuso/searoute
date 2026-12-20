@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { portMapPadding, portPointLabels, transformPortMapRequest } from '../../../src/presentation/common/portPoints';
+import { portMapPadding, portPointLabels, transformPortMapRequest } from '../../../src/adapters/map/portPoints';
 
 describe('地図の共通設定', () => {
     it('狭い地図では著作権表示が 2 行になる分、下の余白を広げる', () => {
