@@ -45,6 +45,18 @@ describe('routeListViewModel', () => {
         expect(repository.loadRouteRows).not.toHaveBeenCalled();
     });
 
+    it('検索しても tables は同じ参照のまま通知する（画面側が行を作り直さない）', () => {
+        const initialTables = [
+            { selector: '.a tbody', sourceId: 'a', rows: [{ routeId: '1' }], visibleColumns: ['routeId' as const] },
+        ];
+        const viewModel = createRouteListViewModel({ tables: [], repository: { loadRouteRows: vi.fn() }, initialTables });
+        const before = viewModel.getState().tables;
+
+        viewModel.search('1');
+
+        expect(viewModel.getState().tables).toBe(before);
+    });
+
     it('search/reset は query を更新する', () => {
         const viewModel = createRouteListViewModel({
             tables: [],

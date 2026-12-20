@@ -87,10 +87,22 @@ function loadServiceWorker({ online = true } = {}) {
         return [...caches.stores.values()].flatMap((store) => [...store.keys()]);
     }
 
-    return { dispatchFetch, cachedUrls, network };
+    async function dispatchInstall(): Promise<void> {
+        const pending: Promise<unknown>[] = [];
+        listeners.get('install')!({ waitUntil: (value: Promise<unknown>) => { pending.push(value); } });
+        await Promise.all(pending);
+    }
+
+    return { dispatchFetch, dispatchInstall, cachedUrls, network };
 }
 
 describe('service-worker.js のキャッシュ', () => {
+    it('install では画像を先読みしない', async () => {
+        const sw = loadServiceWorker();
+        await sw.dispatchInstall();
+        expect(sw.cachedUrls()).toEqual([`${ORIGIN}/style/empty.json`]);
+    });
+
     it('静的ファイル（assets・img・style・css・data・manifest）は保存する', async () => {
         const sw = loadServiceWorker();
         for (const path of ['/assets/main-AbCd1234.js', '/img/banner.png', '/style/sprite.json', '/css/common.css', '/data/portData.geojson', '/manifest.json']) {
