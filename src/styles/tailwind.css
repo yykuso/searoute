@@ -263,13 +263,8 @@ html:has(.route-list-page, .route-detail-page, .port-list-page, .port-page, .inf
  * （地図画面は public/css/common.css の z-index: 10000、ほかのページは z-50）より上に重ねる
  * パネルは右からスライドして出し、閉じるときは速く戻す
  */
-header:has(.site-menu) {
-    /* 閉じる動きが終わるまでは最前面に残す */
-    transition: z-index 0s 0.12s;
-}
 header:has(.site-menu[open]) {
     z-index: 10001;
-    transition: none;
 }
 /* 開いている間は後ろのページをスクロールさせない */
 html:has(.site-menu[open]) {
@@ -281,23 +276,12 @@ html:has(.site-menu[open]) {
 .site-menu[open] .site-menu-panel {
     animation: site-menu-slide 0.2s ease-out;
 }
-/*
- * 閉じる動き。<details> の中身は閉じた瞬間に消えるので、::details-content で動きが終わるまで残す
- * （対応していないブラウザでは、動きなしですぐ閉じる）
- */
-.site-menu::details-content {
-    transition: content-visibility 0.12s allow-discrete;
+/* 閉じる動き（0.12 秒。siteMenuBinding.ts が .is-closing を付け、動きが終わってから <details> を閉じる） */
+.site-menu[open].is-closing .site-menu-backdrop {
+    animation: site-menu-fade-out 0.12s ease-in forwards;
 }
-.site-menu:not([open]) .site-menu-backdrop,
-.site-menu:not([open]) .site-menu-panel {
-    pointer-events: none;
-    transition: opacity 0.12s ease-in, transform 0.12s ease-in;
-}
-.site-menu:not([open]) .site-menu-backdrop {
-    opacity: 0;
-}
-.site-menu:not([open]) .site-menu-panel {
-    transform: translateX(100%);
+.site-menu[open].is-closing .site-menu-panel {
+    animation: site-menu-slide-out 0.12s ease-in forwards;
 }
 /*
  * 地図画面では、メニューの上のピンチでページ全体が拡大されて地図画面が崩れるのを防ぐ（ヘッダーの touch-none と同じ理由）。
@@ -316,16 +300,16 @@ html:has(.site-menu[open]) {
     .site-menu[open] .site-menu-panel {
         animation: none;
     }
-    header:has(.site-menu),
-    .site-menu::details-content,
-    .site-menu:not([open]) .site-menu-backdrop,
-    .site-menu:not([open]) .site-menu-panel {
-        transition: none;
-    }
 }
 @keyframes site-menu-fade {
     from { opacity: 0; }
 }
 @keyframes site-menu-slide {
     from { transform: translateX(100%); }
+}
+@keyframes site-menu-fade-out {
+    to { opacity: 0; }
+}
+@keyframes site-menu-slide-out {
+    to { transform: translateX(100%); }
 }

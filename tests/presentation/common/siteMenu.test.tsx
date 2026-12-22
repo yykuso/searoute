@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from '@testing-library/react';
-import { afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SiteFooter } from '../../../src/presentation/common/SiteFooter';
 import { SiteHeader } from '../../../src/presentation/common/SiteHeader';
 import { SITE_INFO_LINKS } from '../../../src/presentation/common/siteInfo';
@@ -19,7 +19,24 @@ beforeAll(() => {
     bindSiteMenu(document, window);
 });
 
-afterEach(cleanup);
+beforeEach(() => {
+    vi.useFakeTimers();
+});
+
+afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+});
+
+/** 閉じる動き（is-closing）のあとに閉じる */
+function expectClosesWithAnimation(menu: HTMLDetailsElement): void {
+    expect(menu.open).toBe(true);
+    expect(menu.classList.contains('is-closing')).toBe(true);
+    vi.runAllTimers();
+    expect(menu.open).toBe(false);
+    expect(menu.classList.contains('is-closing')).toBe(false);
+}
 
 describe('SiteMenu', () => {
     it('ヘッダー右端のメニューに、サイトの案内ページへのリンクを並べる（ヘッダーの「ご案内」と重なるサイト情報は除く。フッターは全部）', () => {
@@ -46,7 +63,7 @@ describe('SiteMenu', () => {
         for (const target of [close, backdrop, link]) {
             const menu = openMenu();
             fireEvent.click(target);
-            expect(menu.open).toBe(false);
+            expectClosesWithAnimation(menu);
         }
     });
 
@@ -61,8 +78,17 @@ describe('SiteMenu', () => {
         render(<SiteHeader rootHref="/" current={null} />);
         const menu = openMenu();
         fireEvent.keyDown(document, { key: 'Escape' });
-        expect(menu.open).toBe(false);
         expect(document.activeElement).toBe(menu.querySelector('summary'));
+        expectClosesWithAnimation(menu);
+    });
+
+    it('動きを減らす設定の端末では、動きなしですぐ閉じる', () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+        render(<SiteHeader rootHref="/" current={null} />);
+        const menu = openMenu();
+        fireEvent.keyDown(document, { key: 'Escape' });
+        expect(menu.open).toBe(false);
+        expect(menu.classList.contains('is-closing')).toBe(false);
     });
 
     it('閉じているときの Esc キーではフォーカスを動かさない', () => {
@@ -73,7 +99,7 @@ describe('SiteMenu', () => {
         expect(document.activeElement).toBe(link);
     });
 
-    it('戻る操作でページが復元されたら（pageshow）閉じる', () => {
+    it('戻る操作でページが復元されたら（pageshow）すぐ閉じる', () => {
         render(<SiteHeader rootHref="/" current={null} />);
         const menu = openMenu();
         window.dispatchEvent(new Event('pageshow'));

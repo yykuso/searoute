@@ -380,7 +380,10 @@ body {
     left: 0;
     width: auto;
     border-radius: 0;
-    /* 画面の下から出し入れする */
+  }
+
+  /* 画面の下から出し入れする（#layers-control を付けると .is-open の指定に勝ってしまい、開いても画面の外に残る） */
+  .map-panel-box {
     opacity: 1;
     transform: translateY(100%);
   }

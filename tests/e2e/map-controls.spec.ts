@@ -12,6 +12,8 @@ test('モバイルで右上コントロールの最初のタップはパネル�
     await expect(activeFilter).toBeChecked();
     await routeToggle.tap();
     await expect(routePanel).toBeVisible();
+    // 開く動きのあと、画面の中に収まっている（画面の外に残っていても toBeVisible は通るため）
+    await expect(routePanel).toBeInViewport({ ratio: 0.99 });
     await expect(activeFilter).toBeChecked();
     await page.touchscreen.tap(200, 200);
     await expect(routePanel).toBeHidden();
@@ -21,6 +23,7 @@ test('モバイルで右上コントロールの最初のタップはパネル�
     await page.getByRole('button', { name: '地図の表示切り替え' }).tap();
     const basePanel = page.locator('#layers-control .map-panel-list');
     await expect(basePanel).toBeVisible();
+    await expect(basePanel).toBeInViewport({ ratio: 0.99 });
     await expect(checkedBaseLayer).toHaveAttribute('id', baseLayerIdBeforeTap);
     await page.touchscreen.tap(200, 200);
     await expect(basePanel).toBeHidden();
