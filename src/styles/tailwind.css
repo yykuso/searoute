@@ -261,7 +261,7 @@ html:has(.route-list-page, .route-detail-page, .port-list-page, .port-page, .inf
 /*
  * ヘッダーのメニュー（SiteMenu.tsx）。開いている間はヘッダーごと最前面に出し、地図のドロワーや Cookie バナー
  * （地図画面は public/css/common.css の z-index: 10000、ほかのページは z-50）より上に重ねる
- * パネルは右からスライドして出す（閉じるときは <details> の都合でアニメーションしない）
+ * パネルは右からスライドして出し、閉じるときは速く戻す
  */
 header:has(.site-menu[open]) {
     z-index: 10001;
@@ -275,6 +275,13 @@ html:has(.site-menu[open]) {
 }
 .site-menu[open] .site-menu-panel {
     animation: site-menu-slide 0.2s ease-out;
+}
+/* 閉じる動き（0.12 秒。siteMenuBinding.ts が .is-closing を付け、動きが終わってから <details> を閉じる） */
+.site-menu[open].is-closing .site-menu-backdrop {
+    animation: site-menu-fade-out 0.12s ease-in forwards;
+}
+.site-menu[open].is-closing .site-menu-panel {
+    animation: site-menu-slide-out 0.12s ease-in forwards;
 }
 /*
  * 地図画面では、メニューの上のピンチでページ全体が拡大されて地図画面が崩れるのを防ぐ（ヘッダーの touch-none と同じ理由）。
@@ -299,4 +306,10 @@ html:has(.site-menu[open]) {
 }
 @keyframes site-menu-slide {
     from { transform: translateX(100%); }
+}
+@keyframes site-menu-fade-out {
+    to { opacity: 0; }
+}
+@keyframes site-menu-slide-out {
+    to { transform: translateX(100%); }
 }

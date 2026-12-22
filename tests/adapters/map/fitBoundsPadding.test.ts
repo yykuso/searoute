@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getDrawerCenterOffset } from '../../../src/adapters/map/drawerSpace';
 import { calculateFitBoundsPadding } from '../../../src/adapters/map/pmtilesLayerAdapter';
 
 const DEFAULT = { top: 50, left: 50, right: 50, bottom: 50 };
@@ -14,7 +15,7 @@ describe('calculateFitBoundsPadding', () => {
     it('PC幅でドロワーが表示されている場合は left をドロワー幅+30 にする', () => {
         const drawer = { classList: { contains: () => false } };
         const documentRef = { getElementById: () => drawer };
-        const windowRef = { innerWidth: 1024 };
+        const windowRef = { innerWidth: 1024, innerHeight: 800 };
         const result = calculateFitBoundsPadding({ documentRef, windowRef, drawerWidth: 320 });
         expect(result.left).toBe(350);
         expect(result.bottom).toBe(50);
@@ -26,7 +27,7 @@ describe('calculateFitBoundsPadding', () => {
             getBoundingClientRect: () => ({ width: 384, height: 768 }),
         };
         const documentRef = { getElementById: () => drawer };
-        const windowRef = { innerWidth: 1024 };
+        const windowRef = { innerWidth: 1024, innerHeight: 800 };
 
         const result = calculateFitBoundsPadding({ documentRef, windowRef });
 
@@ -39,7 +40,7 @@ describe('calculateFitBoundsPadding', () => {
             getBoundingClientRect: () => ({ width: 384, height: 768 }),
         };
         const documentRef = { getElementById: () => drawer };
-        const windowRef = { innerWidth: 1024 };
+        const windowRef = { innerWidth: 1024, innerHeight: 800 };
 
         const result = calculateFitBoundsPadding({
             documentRef,
@@ -50,12 +51,19 @@ describe('calculateFitBoundsPadding', () => {
         expect(result.left).toBe(414);
     });
 
-    it('モバイル幅でドロワーが表示されている場合は bottom をドロワー高さ+30 にする', () => {
-        const drawer = { classList: { contains: () => false } };
+    it.each([
+        ['まだ開いていない（検索・共有リンク）', 0, true],
+        ['最小化している', 72, true],
+        ['80%から30%へ縮めている途中', 640, false],
+    ])('モバイル幅では今の高さではなく、開いたときの高さ（画面の30%）を下に空ける: %s', (_label, height, reserveDrawerSpace) => {
+        const drawer = {
+            classList: { contains: () => false },
+            getBoundingClientRect: () => ({ width: 390, height }),
+        };
         const documentRef = { getElementById: () => drawer };
-        const windowRef = { innerWidth: 375 };
-        const result = calculateFitBoundsPadding({ documentRef, windowRef, drawerHeight: 200 });
-        expect(result.bottom).toBe(230);
+        const windowRef = { innerWidth: 390, innerHeight: 800 };
+        const result = calculateFitBoundsPadding({ documentRef, windowRef, reserveDrawerSpace });
+        expect(result.bottom).toBe(270);
         expect(result.left).toBe(50);
     });
 
@@ -63,5 +71,16 @@ describe('calculateFitBoundsPadding', () => {
         const documentRef = { getElementById: () => null };
         const result = calculateFitBoundsPadding({ documentRef });
         expect(result).toEqual(DEFAULT);
+    });
+});
+
+describe('getDrawerCenterOffset', () => {
+    const documentRef = {
+        getElementById: () => ({ classList: { contains: () => false }, getBoundingClientRect: () => ({ width: 384, height: 72 }) }),
+    };
+
+    it('モバイルではドロワーの半分だけ上、PCでは右へずらす', () => {
+        expect(getDrawerCenterOffset({ documentRef, windowRef: { innerWidth: 390, innerHeight: 800 } })).toEqual([0, -120]);
+        expect(getDrawerCenterOffset({ documentRef, windowRef: { innerWidth: 1024, innerHeight: 800 } })).toEqual([192, -0]);
     });
 });

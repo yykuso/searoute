@@ -38,6 +38,8 @@
   /* アニメーション */
   --transition-default: 0.2s ease;
   --transition-slow: 0.3s ease;
+  --panel-open-duration: 0.2s;
+  --panel-close-duration: 0.12s;
 }
 
 /* 基本レイアウト
@@ -201,7 +203,19 @@ body {
   transform: none;
 }
 
-/* 開いたパネルは、もう一方のボタンと詳細ドロワー（z-index: 1000）より手前に出す */
+/* 開いたパネルは、もう一方のボタンと詳細ドロワー（z-index: 1000）より手前に出す。閉じる動きが終わるまでは手前に残す */
+#layers-control,
+#route-filter-control,
+.maplibregl-ctrl-top-right {
+  transition: z-index 0s var(--panel-close-duration);
+}
+
+#layers-control:has(.is-open),
+#route-filter-control:has(.is-open),
+.maplibregl-ctrl-top-right:has(.is-open) {
+  transition: none;
+}
+
 #layers-control:has(.is-open),
 #route-filter-control:has(.is-open) {
   z-index: 11;
@@ -244,6 +258,40 @@ body {
   border: 2px solid #ffffff;
   border-radius: 50%;
   background-color: #0284c7;
+}
+
+/*
+ * パネルの開閉の動き（開くとき 0.2 秒、閉じるときは速く）
+ * display ではなく visibility で隠し、動きが終わってから消す。閉じている途中のパネルは操作を受けない
+ */
+.map-panel {
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s var(--panel-close-duration);
+}
+
+.map-panel.is-open {
+  visibility: visible;
+  pointer-events: auto;
+  transition: none;
+}
+
+.map-panel-backdrop,
+.map-panel-box {
+  opacity: 0;
+  transition: opacity var(--panel-close-duration) ease-in, transform var(--panel-close-duration) ease-in;
+}
+
+.map-panel-box {
+  transform: translateX(8px);
+}
+
+.map-panel.is-open .map-panel-backdrop,
+.map-panel.is-open .map-panel-box {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--panel-open-duration);
+  transition-timing-function: ease-out;
 }
 
 /* PC: ボタンの左横に浮かぶ、四隅の丸い枠 */
@@ -334,6 +382,12 @@ body {
     border-radius: 0;
   }
 
+  /* 画面の下から出し入れする（#layers-control を付けると .is-open の指定に勝ってしまい、開いても画面の外に残る） */
+  .map-panel-box {
+    opacity: 1;
+    transform: translateY(100%);
+  }
+
   .map-panel-box::after {
     content: none;
   }
@@ -341,6 +395,19 @@ body {
   .map-panel-list {
     max-height: 85dvh;
     padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #layers-control,
+  #route-filter-control,
+  .maplibregl-ctrl-top-right,
+  .map-panel,
+  .map-panel-backdrop,
+  .map-panel-box,
+  .map-panel.is-open .map-panel-backdrop,
+  .map-panel.is-open .map-panel-box {
+    transition: none;
   }
 }
 
