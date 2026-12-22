@@ -16,6 +16,7 @@ import type {
     SharedRouteTarget,
 } from '../../application/ports';
 import { ROUTE_DATA_BASE_URL } from '../../config/routeData';
+import { getDrawerCenterOffset } from './drawerSpace';
 import { getRouteLayerConfig, getRouteShareOverview } from '../../config/routeLayers';
 import { getPortName, groupCruisesByPort } from '../../domain/seaRoute';
 import type { CruisePinProperties, CruiseProperties, GeoJsonFeature, PortCollection, PortProperties, RouteProperties } from '../../domain/seaRoute';
@@ -160,6 +161,7 @@ export async function focusSharedRoute({ routeId, sourceId, lat, lng, zoom }: Sh
             center: [lng as number, lat as number],
             zoom: !isNaN(zoom as number) ? zoom : Math.max(map.getZoom(), 8),
             duration: 1000,
+            offset: getDrawerCenterOffset(),
         });
 
         await waitForMapSettled();

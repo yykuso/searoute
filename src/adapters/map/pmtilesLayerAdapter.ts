@@ -7,6 +7,8 @@
  * - ズーム・ハイライト機能の実装
  * - 航路フィルターの適用
  */
+import { getDrawerSpace } from './drawerSpace';
+import type { DrawerSpaceEnvironment } from './drawerSpace';
 import type { FeatureCollection } from 'geojson';
 import type { FilterSpecification, MapMouseEvent, PointLike } from 'maplibre-gl';
 import type { RouteClickEvent, ZoomToRouteParams } from '../../application/ports';
@@ -79,37 +81,23 @@ export interface FitBoundsPadding {
     bottom: number;
 }
 
-interface DrawerElementLike {
-    classList: { contains(token: string): boolean };
-    getBoundingClientRect?: () => { width: number; height: number };
-    offsetWidth?: number;
-    offsetHeight?: number;
-}
-
+/** 航路全体を収めるときの余白。ドロワーで隠れる分を空ける */
 export function calculateFitBoundsPadding({
     documentRef = document,
     windowRef = globalThis,
     drawerWidth = 0,
-    drawerHeight = 0,
     reserveDrawerSpace = false,
-}: {
-    documentRef?: { getElementById(id: string): DrawerElementLike | null };
-    windowRef?: { innerWidth: number };
+}: DrawerSpaceEnvironment & {
     drawerWidth?: number;
-    drawerHeight?: number;
+    /** これからドロワーを開くので、まだ非表示でも空ける */
     reserveDrawerSpace?: boolean;
 } = {}): FitBoundsPadding {
     const padding = { top: 50, left: 50, right: 50, bottom: 50 };
     const drawer = documentRef.getElementById('detail-drawer');
     if (drawer && (reserveDrawerSpace || !drawer.classList.contains('hidden'))) {
-        const drawerRect = drawer.getBoundingClientRect?.();
-        const measuredWidth = drawerWidth || drawerRect?.width || drawer.offsetWidth || 0;
-        const measuredHeight = drawerHeight || drawerRect?.height || drawer.offsetHeight || 0;
-        if (windowRef.innerWidth >= 768) {
-            padding.left = measuredWidth > 0 ? measuredWidth + 30 : padding.left;
-        } else {
-            padding.bottom = measuredHeight > 0 ? measuredHeight + 30 : padding.bottom;
-        }
+        const { left, bottom } = getDrawerSpace({ documentRef, windowRef }, drawerWidth);
+        if (left > 0) padding.left = left + 30;
+        if (bottom > 0) padding.bottom = bottom + 30;
     }
     return padding;
 }
@@ -204,8 +192,8 @@ let routeFilters: RouteFilters = {
     },
 };
 
-// detail-drawer のサイズキャッシュ（ResizeObserver で更新）
-const drawerSizeCache = { width: 0, height: 0 };
+// detail-drawer の幅のキャッシュ（ResizeObserver で更新）
+const drawerSizeCache = { width: 0 };
 let drawerResizeObserver: ResizeObserver | null = null;
 
 interface ResizeEntryLike {
@@ -236,7 +224,6 @@ export function initPmtilesLayers({
             : entry.borderBoxSize as { inlineSize: number; blockSize: number } | undefined;
         const drawerRect = drawerElement.getBoundingClientRect?.();
         drawerSizeCache.width = borderBox?.inlineSize ?? drawerRect?.width ?? entry.contentRect.width;
-        drawerSizeCache.height = borderBox?.blockSize ?? drawerRect?.height ?? entry.contentRect.height;
     });
     drawerResizeObserver.observe(drawerElement);
     return true;
@@ -581,7 +568,7 @@ export async function zoomToRoute(
         animateToRouteBounds(
             map as unknown as CameraMapLike,
             bounds,
-            calculateFitBoundsPadding({ drawerWidth: drawerSizeCache.width, drawerHeight: drawerSizeCache.height }),
+            calculateFitBoundsPadding({ drawerWidth: drawerSizeCache.width }),
         );
 
         highlightRouteFeatures(matchingFeatures);

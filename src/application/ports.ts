@@ -115,6 +115,7 @@ export interface RouteMapPort {
 
 /** カメラ操作 */
 export interface MapCameraPort {
+    /** 詳細ドロワーを開く地点へ移動する（ドロワーを除いた範囲の中央に出す） */
     flyTo(options: { center: LngLat; zoom: number; duration?: number }): void;
 }
 

@@ -4,15 +4,16 @@
  * - モバイル: 下部シート。グリップ/本文のドラッグで 最小（タイトルのみ）/30%/80% にスナップ
  * DOM のクラス・インラインスタイルを直接操作する（React は殻のみ描画し、これらの属性は管理しない）
  */
+import { DRAWER_DESKTOP_MIN_WIDTH, DRAWER_MID_RATIO } from '../../config/drawerLayout';
+
 export const SIDEBAR_SNAP = {
     minHeight: 72,      // タイトルのみ（px）
-    midRatio: 0.3,      // 30%スナップ
+    midRatio: DRAWER_MID_RATIO, // 30%スナップ
     maxRatio: 0.8,      // 80%スナップ
     midThreshold: 0.18, // 30%スナップにする閾値
     maxThreshold: 0.55, // 80%スナップにする閾値
 };
 
-const DESKTOP_MIN_WIDTH = 768;
 /** この距離（px）より指が動いたらドロワーのドラッグを始める */
 const DRAG_START_DISTANCE = 6;
 const MID_HEIGHT = `calc(${SIDEBAR_SNAP.midRatio * 100}dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))`;
@@ -31,6 +32,8 @@ export interface DetailDrawerController {
     show(options?: { keepHeight?: boolean }): void;
     hide(): void;
     minimize(): void;
+    /** モバイルで 80% に広げてあれば 30% へ戻す */
+    shrinkToMid(): void;
     dispose(): void;
 }
 
@@ -51,7 +54,7 @@ export function createDetailDrawerController(
     // （初回表示前の resize・タップで画面外のドロワーの寸法が変わり、共有URL復元時の fitBounds の余白が揺れるのを防ぐ）
     let shown = false;
 
-    const isDesktop = () => windowRef.innerWidth >= DESKTOP_MIN_WIDTH;
+    const isDesktop = () => windowRef.innerWidth >= DRAWER_DESKTOP_MIN_WIDTH;
     const isHidden = () => !shown || drawer.classList.contains('hidden');
     const getSafeBottom = () => parseInt(getComputedStyleImpl(documentRef.documentElement).getPropertyValue('--safe-area-inset-bottom')) || 0;
     const isAtMax = () => Math.abs(drawer.offsetHeight - SIDEBAR_SNAP.maxRatio * windowRef.innerHeight) < 16;
@@ -187,6 +190,25 @@ export function createDetailDrawerController(
         setHeight(Math.min(maxHeight, Math.max(SIDEBAR_SNAP.minHeight, startHeight + dy)));
     }
 
+    /** 30%スナップ */
+    function snapToMid(): void {
+        drawer.style.transition = 'max-height 0.3s, height 0.3s';
+        drawer.classList.add('max-h-[30vh]');
+        drawer.classList.remove('max-h-1/2');
+        drawer.style.maxHeight = MID_HEIGHT;
+        drawer.style.height = MID_HEIGHT;
+        drawer.style.overflowY = 'hidden';
+        if (content) {
+            content.style.overflowY = 'hidden';
+            content.style.maxHeight = '100%';
+        }
+    }
+
+    function shrinkToMid(): void {
+        if (isDesktop() || isHidden()) return;
+        if (drawer.offsetHeight > windowRef.innerHeight * SIDEBAR_SNAP.maxThreshold) snapToMid();
+    }
+
     /** ドラッグ終了時のスナップ位置判定 */
     function snap(): void {
         drawer.style.transition = 'max-height 0.3s, height 0.3s';
@@ -205,16 +227,7 @@ export function createDetailDrawerController(
                 content.style.maxHeight = '100%';
             }
         } else if (h > vh * SIDEBAR_SNAP.midRatio) {
-            // 30%スナップ
-            drawer.classList.add('max-h-[30vh]');
-            drawer.classList.remove('max-h-1/2');
-            drawer.style.maxHeight = MID_HEIGHT;
-            drawer.style.height = MID_HEIGHT;
-            drawer.style.overflowY = 'hidden';
-            if (content) {
-                content.style.overflowY = 'hidden';
-                content.style.maxHeight = '100%';
-            }
+            snapToMid();
         } else {
             // 最小化
             drawer.classList.remove('max-h-[30vh]', 'max-h-1/2');
@@ -391,5 +404,5 @@ export function createDetailDrawerController(
         }
     }
 
-    return { show, hide, minimize, dispose };
+    return { show, hide, minimize, shrinkToMid, dispose };
 }
