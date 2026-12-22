@@ -30,7 +30,7 @@ jobs:
   # E2E（Playwright）。ビルド成果物を vite preview で配信して確かめる（playwright.config.ts の webServer）
   e2e:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -39,7 +39,14 @@ jobs:
           cache: npm
       - run: npm ci
       # --with-deps で日本語を表示できるフォント（fonts-wqy-zenhei など）も入る。ヘッダーの幅の確認に要る
-      - run: npx playwright install --with-deps chromium
+      # ふだんは 20 秒ほどで終わるが、ダウンロードが止まることがあるので、2 分で打ち切ってやり直す（3 回まで）
+      - name: Install Chromium
+        run: |
+          for attempt in 1 2 3; do
+            if timeout --kill-after=10 120 npx playwright install --with-deps chromium; then exit 0; fi
+            echo "::warning::Chromium のインストールに失敗しました（${attempt} 回目）"
+          done
+          exit 1
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v7
         if: failure()
