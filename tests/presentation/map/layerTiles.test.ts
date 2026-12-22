@@ -9,6 +9,10 @@ describe('layerTiles', () => {
         expect(ids.filter((id) => !getLayerTile(id).label)).toEqual([]);
     });
 
+    it('運航中の航路がない期間限定航路は選択肢に出さない', () => {
+        expect(Object.keys(LAYERS_CONFIG.geojson)).not.toContain('geojson_limited_sea_route');
+    });
+
     it('国内航路を先頭に並べ、未定義のレイヤーは末尾に置く', () => {
         expect(sortLayerIds(['geojson_new', 'geojson_cruise', 'geojson_port', 'geojson_sea_route']))
             .toEqual(['geojson_sea_route', 'geojson_port', 'geojson_cruise', 'geojson_new']);

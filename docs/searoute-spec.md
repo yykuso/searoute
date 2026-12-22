@@ -291,7 +291,7 @@
 - geojson_sea_route
 - geojson_international_sea_route
 - geojson_KR_sea_route
-- geojson_limited_sea_route
+- geojson_limited_sea_route（期間限定航路。運航中の航路がないため選択肢に出していない）
 
 期待動作。
 
@@ -842,7 +842,7 @@ Cookie で以下を保持する。
 
 1. ベースマップを 2 種類以上切り替え、データレイヤーが維持される
 2. 港湾レイヤーを ON/OFF できる
-3. 国内航路、国際航路、韓国国内航路、期間限定航路を個別に ON/OFF できる
+3. 国内航路、国際航路、韓国国内航路を個別に ON/OFF できる
 4. 休止中航路トグルで suspend 表示が切り替わる
 5. 航路クリックで詳細ドロワーが開く
 6. 港クリックで詳細ドロワーが開く
