@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -378,6 +379,25 @@ function inlineIconStyles(): Plugin {
     };
 }
 
+const COMMON_CSS_HREF = '/css/common.css';
+const COMMON_CSS_PATH = resolve(root, 'public/css/common.css');
+
+/**
+ * public/css/common.css の読み込みに内容のハッシュ（?v=）を付ける
+ * 同じ URL のままだとブラウザが古い CSS を最大 12 時間使い続け、新しい JS と混ざって画面が崩れるため
+ */
+function versionCommonStylesheet(): Plugin {
+    return {
+        name: 'searoute-version-common-css',
+        apply: 'build',
+        async transformIndexHtml(html) {
+            if (!html.includes(`href="${COMMON_CSS_HREF}"`)) return html;
+            const hash = createHash('sha256').update(await readFile(COMMON_CSS_PATH)).digest('hex').slice(0, 8);
+            return html.replaceAll(`href="${COMMON_CSS_HREF}"`, `href="${COMMON_CSS_HREF}?v=${hash}"`);
+        },
+    };
+}
+
 const COOKIE_BANNER_HEAD_PLACEHOLDER = /<!-- searoute:cookie-banner-head[\s\S]*?-->/;
 // 地図画面（index.html のインライン CSS・スクリプト）と同じ判定。同意済み・JavaScript 無効時はバナーを出さない
 const COOKIE_BANNER_HEAD = [
@@ -400,7 +420,7 @@ function inlineCookieBannerHead(): Plugin {
 }
 
 export default defineConfig({
-    plugins: [react(), tailwindcss(), inlineIconStyles(), inlineCookieBannerHead(), asyncStylesheets(), flattenPagesOutput(), prerenderPages(), devRouteDataProxy(), devPrerenderedPages()],
+    plugins: [react(), tailwindcss(), inlineIconStyles(), versionCommonStylesheet(), inlineCookieBannerHead(), asyncStylesheets(), flattenPagesOutput(), prerenderPages(), devRouteDataProxy(), devPrerenderedPages()],
     // 公開ディレクトリ（data/ style/ img/ manifest.json 等）は同じURLのまま dist 直下へコピーされる
     publicDir: 'public',
     build: {
