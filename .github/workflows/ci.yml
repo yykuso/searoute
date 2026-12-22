@@ -45,6 +45,10 @@ jobs:
           for attempt in 1 2 3; do
             if timeout --kill-after=10 120 npx playwright install --with-deps chromium; then exit 0; fi
             echo "::warning::Chromium のインストールに失敗しました（${attempt} 回目）"
+            # sudo で動く apt-get は timeout では止まらず、残っていると次の回がロックを取れない
+            sudo pkill -x apt-get || true
+            for wait in 1 2 3 4 5; do pgrep -x apt-get > /dev/null || break; sleep 1; done
+            sudo dpkg --configure -a || true
           done
           exit 1
       - run: npm run test:e2e
