@@ -37,8 +37,8 @@ export function ControlPanel({ container, label, icon, marked = false, children 
                 {icon}
             </button>
             <div
+                // 表示・非表示と開閉の動きは public/css/common.css の .map-panel
                 className={open ? 'map-panel is-open' : 'map-panel'}
-                style={{ display: open ? 'block' : 'none' }}
                 ref={panelRef}
                 onKeyDown={(event) => {
                     if (event.key !== 'Escape') return;

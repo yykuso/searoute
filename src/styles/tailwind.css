@@ -261,10 +261,15 @@ html:has(.route-list-page, .route-detail-page, .port-list-page, .port-page, .inf
 /*
  * ヘッダーのメニュー（SiteMenu.tsx）。開いている間はヘッダーごと最前面に出し、地図のドロワーや Cookie バナー
  * （地図画面は public/css/common.css の z-index: 10000、ほかのページは z-50）より上に重ねる
- * パネルは右からスライドして出す（閉じるときは <details> の都合でアニメーションしない）
+ * パネルは右からスライドして出し、閉じるときは速く戻す
  */
+header:has(.site-menu) {
+    /* 閉じる動きが終わるまでは最前面に残す */
+    transition: z-index 0s 0.12s;
+}
 header:has(.site-menu[open]) {
     z-index: 10001;
+    transition: none;
 }
 /* 開いている間は後ろのページをスクロールさせない */
 html:has(.site-menu[open]) {
@@ -275,6 +280,24 @@ html:has(.site-menu[open]) {
 }
 .site-menu[open] .site-menu-panel {
     animation: site-menu-slide 0.2s ease-out;
+}
+/*
+ * 閉じる動き。<details> の中身は閉じた瞬間に消えるので、::details-content で動きが終わるまで残す
+ * （対応していないブラウザでは、動きなしですぐ閉じる）
+ */
+.site-menu::details-content {
+    transition: content-visibility 0.12s allow-discrete;
+}
+.site-menu:not([open]) .site-menu-backdrop,
+.site-menu:not([open]) .site-menu-panel {
+    pointer-events: none;
+    transition: opacity 0.12s ease-in, transform 0.12s ease-in;
+}
+.site-menu:not([open]) .site-menu-backdrop {
+    opacity: 0;
+}
+.site-menu:not([open]) .site-menu-panel {
+    transform: translateX(100%);
 }
 /*
  * 地図画面では、メニューの上のピンチでページ全体が拡大されて地図画面が崩れるのを防ぐ（ヘッダーの touch-none と同じ理由）。
@@ -292,6 +315,12 @@ html:has(.site-menu[open]) {
     .site-menu[open] .site-menu-backdrop,
     .site-menu[open] .site-menu-panel {
         animation: none;
+    }
+    header:has(.site-menu),
+    .site-menu::details-content,
+    .site-menu:not([open]) .site-menu-backdrop,
+    .site-menu:not([open]) .site-menu-panel {
+        transition: none;
     }
 }
 @keyframes site-menu-fade {
