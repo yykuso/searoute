@@ -1,0 +1,61 @@
+/**
+ * 地図右上のボタンと、押すと開くパネル（航路・地図で共通）
+ * - PC: ボタンの横に浮かぶ枠。スマホ: 画面下の四角い枠（上の角が丸い詳細ドロワーと見分けられる形にする）
+ * - 詳細ドロワーより手前に出す。スマホではボタンに触れた時点でドロワーが最小化する（detailDrawerController）
+ */
+import { useRef } from 'react';
+import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { usePanelToggle } from './touchPanelToggle';
+import { Icon } from '../common/Icon';
+
+export interface ControlPanelProps {
+    container: HTMLElement;
+    label: string;
+    icon: ReactNode;
+    /** ボタンの右上に印を付ける（絞り込み中など） */
+    marked?: boolean;
+    children: ReactNode;
+}
+
+export function ControlPanel({ container, label, icon, marked = false, children }: ControlPanelProps) {
+    const toggleRef = useRef<HTMLButtonElement | null>(null);
+    const panelRef = useRef<HTMLDivElement | null>(null);
+    const [open, setOpen] = usePanelToggle(container, toggleRef, panelRef);
+
+    return createPortal(
+        <>
+            <button
+                type="button"
+                className={marked ? 'map-panel-toggle is-marked' : 'map-panel-toggle'}
+                aria-label={label}
+                aria-expanded={open}
+                ref={toggleRef}
+                // マウスはホバー、タッチは touchstart で開くので、ここではキーボード操作（detail が 0）だけを扱う
+                onClick={(event) => { if (event.detail === 0) setOpen(!open); }}
+            >
+                {icon}
+            </button>
+            <div
+                className={open ? 'map-panel is-open' : 'map-panel'}
+                style={{ display: open ? 'block' : 'none' }}
+                ref={panelRef}
+                onKeyDown={(event) => {
+                    if (event.key !== 'Escape') return;
+                    setOpen(false);
+                    toggleRef.current?.focus();
+                }}
+            >
+                {/* 閉じるのは click（touchstart で消すと、続く click が下の地図に届いて航路が開いてしまう） */}
+                <div className="map-panel-backdrop" onClick={() => setOpen(false)}></div>
+                <div className="map-panel-box">
+                    <div className="map-panel-list">{children}</div>
+                    <button type="button" className="map-panel-close" aria-label="閉じる" onClick={() => setOpen(false)}>
+                        <Icon className="fa-solid fa-xmark" />
+                    </button>
+                </div>
+            </div>
+        </>,
+        container,
+    );
+}

@@ -5,32 +5,25 @@ test('モバイルで右上コントロールの最初のタップはパネル�
     const page = await context.newPage();
     await page.goto('/index.html');
 
-    const filterToggle = page.getByRole('button', { name: '航路フィルタ' });
-    await expect(filterToggle).toBeVisible({ timeout: 30_000 });
+    const routeToggle = page.getByRole('button', { name: '航路の表示切り替え' });
+    await expect(routeToggle).toBeVisible({ timeout: 30_000 });
     const activeFilter = page.locator('#route-filter-control [data-route-filter-key="active"]');
+    const routePanel = page.locator('#route-filter-control .map-panel-list');
     await expect(activeFilter).toBeChecked();
-    await filterToggle.tap();
-    const filterList = page.locator('.maplibregl-ctrl-filter-list');
-    await expect(filterList).toBeVisible();
+    await routeToggle.tap();
+    await expect(routePanel).toBeVisible();
     await expect(activeFilter).toBeChecked();
-    await page.touchscreen.tap(200, 500);
-    await expect(filterList).toBeHidden();
+    await page.touchscreen.tap(200, 200);
+    await expect(routePanel).toBeHidden();
 
-    const layersToggle = page.locator('.maplibregl-ctrl-layers-toggle');
     const checkedBaseLayer = page.locator('#layers-control input[type="radio"]:checked');
     const baseLayerIdBeforeTap = await checkedBaseLayer.getAttribute('id');
-    await layersToggle.tap();
-    const layersList = page.locator('.maplibregl-ctrl-layers-list');
-    await expect(layersList).toBeVisible();
+    await page.getByRole('button', { name: '地図の表示切り替え' }).tap();
+    const basePanel = page.locator('#layers-control .map-panel-list');
+    await expect(basePanel).toBeVisible();
     await expect(checkedBaseLayer).toHaveAttribute('id', baseLayerIdBeforeTap);
-    await page.touchscreen.tap(200, 500);
-    await expect(layersList).toBeHidden();
-
-    await filterToggle.tap();
-    await expect(filterList).toBeVisible();
-    await expect(activeFilter).toBeChecked();
-    await page.touchscreen.tap(200, 500);
-    await expect(filterList).toBeHidden();
+    await page.touchscreen.tap(200, 200);
+    await expect(basePanel).toBeHidden();
 
     await context.close();
 });
@@ -48,11 +41,11 @@ test('マップUIのピンチ拡大と意図しないドラッグを抑止する
 
     await expect(page.locator('#layers-control')).toHaveCSS('touch-action', 'pan-y');
     await expect(page.locator('.maplibregl-ctrl button').first()).toHaveCSS('touch-action', 'none');
-    await expect(page.locator('.maplibregl-ctrl-layers-toggle')).toHaveCSS('touch-action', 'none');
+    await expect(page.locator('.map-panel-toggle').first()).toHaveCSS('touch-action', 'none');
     await expect(page.locator('.maplibregl-ctrl-geocoder--collapsed')).toHaveCSS('touch-action', 'none');
     await expect(page.locator('.maplibregl-ctrl-attrib')).toHaveCSS('touch-action', 'none');
 
-    const menuPanels = page.locator('.maplibregl-ctrl-layers-list, .maplibregl-ctrl-filter-list');
+    const menuPanels = page.locator('.map-panel-list');
     await expect(menuPanels).toHaveCount(2);
     const menuPanelStyles = await menuPanels.evaluateAll((elements) => elements.map((element) => ({
         overflowY: getComputedStyle(element).overflowY,
@@ -71,58 +64,66 @@ test('マップUIのピンチ拡大と意図しないドラッグを抑止する
     await expect(searchSuggestions).toHaveCSS('touch-action', 'pan-y');
 });
 
-test('航路フィルタは選択中の項目だけを太字にする', async ({ page }) => {
+test('選択中の項目だけを太字にする', async ({ page }) => {
     await page.goto('/index.html');
 
-    const filterControl = page.locator('#route-filter-control');
-    await expect(filterControl).toBeVisible({ timeout: 30_000 });
-    await filterControl.hover();
+    const routeControl = page.locator('#route-filter-control');
+    const baseControl = page.locator('#layers-control');
+    await expect(routeControl).toBeVisible({ timeout: 30_000 });
+    const tileLabel = (id: string) => page.locator(`.layer-tile:has([id="${id}"]) .layer-tile-label`);
 
-    const checkbox = filterControl.locator('[data-route-filter-key="active"]');
-    const label = checkbox.locator('xpath=following-sibling::span[contains(@class, "route-filter-item-label")]');
-    await checkbox.check();
-    await expect(label).toHaveCSS('font-weight', '600');
-    await checkbox.uncheck();
-    await expect(label).toHaveCSS('font-weight', '500');
+    await routeControl.hover();
+    const cruise = page.locator('[id="geojson_cruise"]');
+    await cruise.check();
+    await expect(tileLabel('geojson_cruise')).toHaveCSS('font-weight', '700');
+    await cruise.uncheck();
+    await expect(tileLabel('geojson_cruise')).toHaveCSS('font-weight', '500');
+
+    const active = routeControl.locator('[data-route-filter-key="active"]');
+    const activeLabel = routeControl.locator('.route-filter-chip:has([data-route-filter-key="active"]) span');
+    await expect(activeLabel).toHaveCSS('font-weight', '700');
+    await active.uncheck();
+    await expect(activeLabel).toHaveCSS('font-weight', '500');
+
+    await routeControl.getByRole('button', { name: '閉じる' }).click();
+    await expect(routeControl.locator('.map-panel-list')).toBeHidden();
+
+    await baseControl.hover();
+    await page.locator('[id="OSM Bright"]').check();
+    await expect(tileLabel('OSM Bright')).toHaveCSS('font-weight', '700');
+    await page.locator('[id="地理院 淡色"]').check();
+    await expect(page.locator('[id="OSM Bright"]')).not.toBeChecked();
+    await expect(tileLabel('OSM Bright')).toHaveCSS('font-weight', '500');
 });
 
-test('レイヤー項目をオフにすると通常の文字ウェイトへ戻る', async ({ page }) => {
-    await page.goto('/index.html');
+test('スマホでパネルを開くとドロワーはタイトルだけに縮み、閉じても縮んだまま残る', async ({ browser }) => {
+    const context = await browser.newContext({ ...devices['Pixel 7'] });
+    await context.addCookies([{ name: 'cookieConsent', value: 'closed', url: 'http://127.0.0.1:4173' }]);
+    const page = await context.newPage();
+    await page.goto('/index.html?share=coord&lat=34.4&lng=134.0');
 
-    const layersControl = page.locator('#layers-control');
-    await expect(layersControl).toBeVisible({ timeout: 30_000 });
-    await layersControl.hover();
+    const drawerHeight = async () => (await page.locator('#detail-drawer').boundingBox())?.height ?? 0;
+    await expect(page.locator('#detail-drawer-title')).not.toBeEmpty({ timeout: 30_000 });
+    await expect.poll(drawerHeight).toBeGreaterThan(200);
 
-    const checkbox = layersControl.locator('input[type="checkbox"]').first();
-    const layerItem = checkbox.locator('..');
-    const label = layerItem.locator('label');
-    await expect(checkbox).toBeVisible();
+    await page.getByRole('button', { name: '航路の表示切り替え' }).tap();
+    await expect.poll(drawerHeight).toBeLessThan(80);
+    await page.locator('.layer-tile:has([id="geojson_cruise"])').tap();
+    await expect(page.locator('[id="geojson_cruise"]')).toBeChecked();
+    await page.locator('#route-filter-control').getByRole('button', { name: '閉じる' }).tap();
 
-    await checkbox.check();
-    await expect(label).toHaveCSS('font-weight', '600');
+    await expect(page.locator('#route-filter-control .map-panel-list')).toBeHidden();
+    await expect(page.locator('#detail-drawer')).toBeVisible();
+    expect(await drawerHeight()).toBeLessThan(80);
 
-    await checkbox.uncheck();
-    await layerItem.hover();
-    await expect(label).toHaveCSS('font-weight', '500');
-
-    const radios = layersControl.locator('input[type="radio"]');
-    const previousRadio = radios.first();
-    const nextRadio = radios.nth(1);
-    const previousLabel = previousRadio.locator('..').locator('label');
-
-    await previousRadio.check();
-    await expect(previousLabel).toHaveCSS('font-weight', '600');
-
-    await nextRadio.check();
-    await expect(previousRadio).not.toBeChecked();
-    await expect(previousLabel).toHaveCSS('font-weight', '500');
+    await context.close();
 });
 
 test('航路フィルターを変更して表示とCookieへ反映する', async ({ page }) => {
     await page.goto('/index.html');
 
     const filterControl = page.locator('#route-filter-control');
-    const filterToggle = filterControl.getByRole('button', { name: '航路フィルタ' });
+    const filterToggle = filterControl.getByRole('button', { name: '航路の表示切り替え' });
     await expect(filterToggle).toBeVisible({ timeout: 30_000 });
 
     await filterControl.hover();
@@ -137,7 +138,7 @@ test('航路フィルターを変更して表示とCookieへ反映する', async
 
     await suspendedFilter.check();
 
-    await expect(filterToggle).toHaveClass(/route-filter-active/);
+    await expect(filterToggle).toHaveClass(/is-marked/);
 
     const savedFilters = await page.evaluate(() => {
         const cookie = document.cookie
@@ -150,4 +151,8 @@ test('航路フィルターを変更して表示とCookieへ反映する', async
         status: { active: true, season: true, suspend: true },
         carriage: { car: false, bike: false, bicycle: false },
     });
+
+    await filterControl.getByRole('button', { name: '絞り込みを解除' }).click();
+    await expect(suspendedFilter).not.toBeChecked();
+    await expect(filterToggle).not.toHaveClass(/is-marked/);
 });

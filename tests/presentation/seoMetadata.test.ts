@@ -79,13 +79,22 @@ describe('routeList.html の検索向けメタデータ', () => {
 });
 
 describe('og:image と 404 ページ', () => {
-    it.each(['index.html', 'routeList.html'])('%s の og:image は絶対URLの banner.png', (fileName) => {
+    it.each(['index.html', 'routeList.html'])('%s の og:image は絶対URLの share-card.png', (fileName) => {
         const html = readFileSync(`${projectRoot}pages/${fileName}`, 'utf8');
         const { document } = new JSDOM(html).window;
 
         expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
-            'https://searoute.info/img/banner.png',
+            'https://searoute.info/img/share-card.png',
         );
+    });
+
+    it.each(['index.html', 'routeList.html'])('%s の検索結果用の画像は正方形の share-square.png', (fileName) => {
+        const html = readFileSync(`${projectRoot}pages/${fileName}`, 'utf8');
+        const { document } = new JSDOM(html).window;
+        const images = [...document.querySelectorAll('script[type="application/ld+json"]')]
+            .flatMap((script) => JSON.parse(script.textContent ?? '').primaryImageOfPage ?? []);
+
+        expect(images).toEqual([{ '@type': 'ImageObject', url: 'https://searoute.info/img/share-square.png', width: 1200, height: 1200 }]);
     });
 
     it('routeList.html の twitter:image は /searoute/ を含まない', () => {
@@ -93,7 +102,7 @@ describe('og:image と 404 ページ', () => {
         const { document } = new JSDOM(html).window;
 
         expect(document.querySelector('meta[name="twitter:image"]')?.getAttribute('content')).toBe(
-            'https://searoute.info/img/twbanner.png',
+            'https://searoute.info/img/share-card.png',
         );
     });
 

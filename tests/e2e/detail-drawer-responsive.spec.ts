@@ -40,6 +40,27 @@ test('表示中の詳細ドロワーが画面幅に合わせて全体を切り�
     await expect.poll(() => drawer.evaluate((element) => element.getBoundingClientRect().right)).toBeLessThanOrEqual(0);
 });
 
+test('本文をスクロールしてもタイトルと色の線は動かない', async ({ page, context }) => {
+    // 低い画面では Cookie バナーが本文に重なるため、同意済みにしておく
+    await context.addCookies([{ name: 'cookieConsent', value: 'closed', url: 'http://127.0.0.1:4173' }]);
+    await page.setViewportSize({ width: 1024, height: 180 });
+    await page.route('https://pmtiles.searoute.info/lightweight/portData.geojson', (route) => route.fulfill({ json: PORT_DATA }));
+    await page.goto(PORT_SHARE_URL);
+    await expect(page.locator('#detail-drawer-title')).toContainText('神戸', { timeout: 30_000 });
+    await expect.poll(() => page.locator('#detail-drawer').evaluate((element) => element.getBoundingClientRect().left)).toBe(0);
+
+    const top = (selector: string) => page.locator(selector).evaluate((element) => element.getBoundingClientRect().top);
+    const titleTop = await top('#detail-drawer-title');
+    const lineTop = await top('[data-drawer-accent]');
+    const content = page.locator('#detail-drawer-content');
+    await content.hover();
+    await page.mouse.wheel(0, 500);
+
+    await expect.poll(() => content.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
+    expect(await top('#detail-drawer-title')).toBe(titleTop);
+    expect(await top('[data-drawer-accent]')).toBe(lineTop);
+});
+
 test('座標の共有URLから座標ドロワー・住所・ピンを復元する', async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 720 });
     await page.route('https://nominatim.openstreetmap.org/**', (route) => route.fulfill({ json: { display_name: 'テスト住所' } }));

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 vi.mock('../../../src/adapters/map/geoJsonLayerAdapter', () => ({
     addGeoJsonLayer: vi.fn().mockResolvedValue(true),
-    addMarker: vi.fn(),
+    addPointMarkers: vi.fn(),
     removeClickEvent: vi.fn(),
 }));
 vi.mock('../../../src/adapters/persistence/cookieControl', () => ({ setCookie: vi.fn() }));
@@ -15,7 +15,6 @@ import {
     addOverLayer,
     getCurrentMapStyleUrl,
     getMapStyle,
-    isIdInLayer,
     isLayerActive,
     removeOverLayer,
     updateBaseMap,
@@ -44,12 +43,6 @@ describe('layerManager', () => {
         addGeoJsonLayer.mockResolvedValue(true);
         fakeMap = createFakeMap();
         setMap(fakeMap);
-    });
-
-    it('isIdInLayer は配列にIDが含まれるかを判定する', () => {
-        expect(isIdInLayer(['a', 'b'], 'a')).toBe(true);
-        expect(isIdInLayer(['a', 'b'], 'c')).toBe(false);
-        expect(isIdInLayer(null, 'a')).toBeFalsy();
     });
 
     it('addOverLayer はタイルレイヤーを追加し状態とCookieを更新する', async () => {

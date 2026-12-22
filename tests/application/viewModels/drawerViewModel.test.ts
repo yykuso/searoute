@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { createDrawerViewModel } from '../../../src/application/viewModels/drawerViewModel';
 
 describe('drawerViewModel', () => {
@@ -32,5 +32,25 @@ describe('drawerViewModel', () => {
 
         viewModel.close();
         expect(viewModel.getState().drawer).toEqual({ type: 'port', isOpen: false });
+    });
+
+    it('show/hide は中身と開閉状態を更新し、つないだ画面側の動きを呼ぶ', () => {
+        const viewModel = createDrawerViewModel();
+        const presenter = { show: vi.fn(), hide: vi.fn() };
+        const detach = viewModel.attachPresenter(presenter);
+        const content = { body: { kind: 'coord' as const, lat: '35', lng: '136', address: '' }, title: '35, 136' };
+
+        viewModel.show(content, { keepHeight: true });
+        expect(presenter.show).toHaveBeenCalledWith({ keepHeight: true });
+        expect(viewModel.getState()).toMatchObject({ content, drawer: { isOpen: true } });
+
+        viewModel.hide();
+        expect(presenter.hide).toHaveBeenCalledOnce();
+        expect(viewModel.getState().drawer.isOpen).toBe(false);
+
+        detach();
+        viewModel.show(content);
+        expect(presenter.show).toHaveBeenCalledOnce();
+        expect(viewModel.getState().drawer.isOpen).toBe(true);
     });
 });

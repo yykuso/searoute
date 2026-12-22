@@ -6,6 +6,7 @@
  */
 import {
     buildPortGoogleMapsUrl,
+    cruiseDetailsFromProperties,
     formatCoordinate,
     getPortName,
     splitBusinessName,
@@ -13,6 +14,7 @@ import {
 import type { PortCollection, PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
 import type {
     AnalyticsPort,
+    CruiseClickEvent,
     GeocodingService,
     ImageSearchPort,
     MapCameraPort,
@@ -25,13 +27,7 @@ import type {
     RouteDetailsRepository,
     RouteMapPort,
 } from '../ports';
-import {
-    drawerViewModel as defaultDrawerViewModel,
-    hideDrawer,
-    showDrawer,
-    updateDrawerBody,
-} from '../viewModels/drawerViewModel';
-import type { DrawerBody, DrawerViewModel } from '../viewModels/drawerViewModel';
+import type { DrawerBody, DrawerViewModel, ShowDrawerOptions } from '../viewModels/drawerViewModel';
 import { buildPortDrawerInfo } from '../portDrawerInfo';
 import { restoreDrawerFromUrl } from './shareUseCases';
 
@@ -45,7 +41,7 @@ export interface DrawerUseCaseDeps {
     marker: MarkerPort;
     ports: PortRepository;
     navigation: NavigationPort;
-    drawerViewModel?: Pick<DrawerViewModel, 'setContext'>;
+    drawerViewModel: Pick<DrawerViewModel, 'setContext' | 'show' | 'hide' | 'updateBody'>;
 }
 
 /** 名前が一致する乗り場のうち、指定座標に最も近いもの（同名の乗り場が各地にあるため） */
@@ -74,13 +70,20 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         marker,
         ports,
         navigation,
-        drawerViewModel = defaultDrawerViewModel,
+        drawerViewModel,
     } = deps;
 
+    // 読み込み中に別のものが選ばれたら、古い結果は表示しない（選ぶたびに番号を進め、読み込み後に見比べる）
+    let latestSelection = 0;
+    function beginSelection(): () => boolean {
+        const selection = ++latestSelection;
+        return () => selection === latestSelection;
+    }
+
     /** 航路・港湾ドロワー表示時は長押しピンを消す */
-    function showDrawerWithPinClear(body: DrawerBody, title: string, subtitle?: string): void {
+    function showDrawerWithPinClear(body: DrawerBody, title: string, subtitle?: string, options?: ShowDrawerOptions): void {
         marker.clearPin();
-        showDrawer(body, title, subtitle);
+        drawerViewModel.show({ body, title, subtitle }, options);
     }
 
     /** 航路に登録された Wikipedia 記事の画像を表示中の航路ドロワーへ反映する */
@@ -88,14 +91,14 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         try {
             const image = await imageSearch.findRouteImage(details.wikipedia);
             if (image) {
-                updateDrawerBody(body, { shipImage: image });
+                drawerViewModel.updateBody(body, { shipImage: image });
             }
         } catch {
             // 失敗時は何も表示しない
         }
     }
 
-    function showRoute(properties: RouteProperties, details: RouteDetails, sourceId: string, nearbyRoutes?: NearbyRoute[]): void {
+    function showRoute(properties: RouteProperties, details: RouteDetails, sourceId: string, nearbyRoutes?: NearbyRoute[], options?: ShowDrawerOptions): void {
         const businessNameParts = splitBusinessName(properties.businessName);
         const body: DrawerBody = {
             kind: 'route',
@@ -105,7 +108,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
             shipImage: null,
             ...(nearbyRoutes && nearbyRoutes.length > 1 ? { nearbyRoutes } : {}),
         };
-        showDrawerWithPinClear(body, businessNameParts.primary, businessNameParts.secondary);
+        showDrawerWithPinClear(body, businessNameParts.primary, businessNameParts.secondary, options);
         void loadShipImage(body, details);
     }
 
@@ -122,7 +125,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
      * 港ドロワーを表示する。発着航路などは portData から portId で引く
      * （MapLibre のクリック時 properties は入れ子が文字列化されるため使わない）
      */
-    function showPort(properties: PortProperties, portName: string, portData: PortCollection | null): void {
+    function showPort(properties: PortProperties, portName: string, portData: PortCollection | null, options?: ShowDrawerOptions): void {
         const portId = typeof properties.portId === 'string' ? properties.portId : undefined;
         const body: DrawerBody = {
             kind: 'port',
@@ -130,7 +133,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
             googleMapsUrl: buildPortGoogleMapsUrl(portName),
             ...buildPortDrawerInfo(portId, portData),
         };
-        showDrawerWithPinClear(body, portName, '港湾情報');
+        showDrawerWithPinClear(body, portName, '港湾情報', options);
     }
 
     // 直近の地図タップ（「近くの航路」一覧で切り替えるときに位置・候補を引き継ぐ）
@@ -149,16 +152,16 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         const target = event?.nearbyRoutes?.find(route =>
             route.sourceId === sourceId && String(route.properties.routeId) === String(routeId));
         if (!event || !target) return false;
-        await openClickedRoute({ ...event, properties: target.properties, sourceId: target.sourceId });
+        await openClickedRoute({ ...event, properties: target.properties, sourceId: target.sourceId }, { keepHeight: true });
         analytics.trackEvent('nearby_route_select', 'map', target.properties.businessName);
         return true;
     }
 
-    async function openClickedRoute(event: RouteClickEvent): Promise<void> {
+    async function openClickedRoute(event: RouteClickEvent, options?: ShowDrawerOptions): Promise<void> {
         const { properties, sourceId } = event;
+        const isLatest = beginSelection();
         const details = await routeDetails.loadRouteDetails(properties.routeId, sourceId);
-        // 読み込み中に別の場所がタップされたら、古い結果は表示しない
-        if (lastRouteClick && lastRouteClick.lngLat !== event.lngLat) return;
+        if (!isLatest()) return;
 
         drawerViewModel.setContext({
             type: 'route',
@@ -168,21 +171,84 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
             lng: event.lngLat?.lng,
             zoom: event.zoom,
         });
-        showRoute(properties, details, sourceId, event.nearbyRoutes);
+        showRoute(properties, details, sourceId, event.nearbyRoutes, options);
     }
 
     /** 地図上の港湾クリック */
     async function selectPort(event: PortClickEvent): Promise<void> {
         const portName = getPortName(event.properties);
         const [lng, lat] = event.coordinates;
+        const isLatest = beginSelection();
         const portData = await loadPortData();
+        if (!isLatest()) return;
         drawerViewModel.setContext({ type: 'port', lat, lng, name: portName });
         showPort(event.properties, portName, portData);
+    }
+
+    // 直近に押した観光周遊船のピン（一覧と詳細の行き来・乗り場の表示で使う）
+    let lastCruiseClick: { event: CruiseClickEvent; port: PortProperties | null; portData: PortCollection | null } | null = null;
+
+    /** 地図上の観光周遊船クリック。その乗り場の周遊船が 1 件なら詳細、2 件以上なら一覧を開く */
+    async function selectCruise(event: CruiseClickEvent): Promise<void> {
+        const isLatest = beginSelection();
+        const portData = await loadPortData();
+        if (!isLatest()) return;
+        const port = portData?.features.find((feature) => feature.properties.portId === event.portId)?.properties ?? null;
+        lastCruiseClick = { event, port, portData };
+        // 共有 URL は乗り場を指す（周遊船そのものの共有は未対応）
+        const [lng, lat] = event.coordinates;
+        drawerViewModel.setContext(port ? { type: 'port', lat, lng, name: getPortName(port) } : { type: 'coord', lat, lng });
+        if (event.cruises.length === 1) {
+            openCruise(event.cruises[0].cruiseId);
+        } else {
+            openCruiseList();
+            analytics.trackEvent('cruise_list_click', 'map', port ? getPortName(port) : event.portId);
+        }
+    }
+
+    /** 同じ乗り場の周遊船の一覧 */
+    function openCruiseList(options?: ShowDrawerOptions): void {
+        if (!lastCruiseClick) return;
+        const { event, port } = lastCruiseClick;
+        const portName = port ? getPortName(port) : null;
+        showDrawerWithPinClear(
+            { kind: 'cruiseList', cruises: event.cruises, portName },
+            portName ?? '観光周遊船',
+            `観光周遊船 ${event.cruises.length}件`,
+            options,
+        );
+    }
+
+    /** 周遊船の詳細（詳細は点に持たせてあるので、タップ時に読みに行かない） */
+    function openCruise(cruiseId: string, options?: ShowDrawerOptions): void {
+        const properties = lastCruiseClick?.event.cruises.find((cruise) => cruise.cruiseId === cruiseId);
+        if (!lastCruiseClick || !properties) return;
+        const { event, port } = lastCruiseClick;
+        showDrawerWithPinClear({
+            kind: 'cruise',
+            properties,
+            details: cruiseDetailsFromProperties(properties),
+            cruiseCount: event.cruises.length,
+            portName: port ? getPortName(port) : null,
+        }, properties.cruiseName, properties.businessName, options);
+        analytics.trackEvent('cruise_click', 'map', properties.cruiseName);
+    }
+
+    // 以下はドロワーの中での移動。同じ乗り場のままで地図が動かないので、ドロワーの高さを保つ
+    const showCruiseList = (): void => openCruiseList({ keepHeight: true });
+    const showCruise = (cruiseId: string): void => openCruise(cruiseId, { keepHeight: true });
+
+    /** 周遊船のドロワーから乗り場の情報を開く */
+    function showCruisePort(): void {
+        if (!lastCruiseClick?.port) return;
+        const { port, portData } = lastCruiseClick;
+        showPort(port, getPortName(port), portData, { keepHeight: true });
     }
 
     /** 右クリック・長押し地点の座標ドロワー */
     function openCoordinate(latValue: number | string, lngValue: number | string): void {
         const { lat, lng } = formatCoordinate(latValue, lngValue);
+        beginSelection();
 
         marker.clearPin();
         marker.showPin([parseFloat(lng), parseFloat(lat)]);
@@ -190,25 +256,28 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         drawerViewModel.setContext({ type: 'coord', lat: parseFloat(lat), lng: parseFloat(lng) });
 
         const body: DrawerBody = { kind: 'coord', lat, lng, address: '取得中...' };
-        showDrawer(body, `${lat}, ${lng}`, '座標情報');
+        drawerViewModel.show({ body, title: `${lat}, ${lng}`, subtitle: '座標情報' });
 
         void geocoding.reverseGeocode(lat, lng).then((address) => {
-            updateDrawerBody(body, { address });
+            drawerViewModel.updateBody(body, { address });
         });
     }
 
-    /** 何もない場所のクリック */
-    function handleBackgroundClick(): void {
-        hideDrawer();
+    /** ドロワーを閉じ、地図の強調とピンを消す（閉じるボタン・何もない場所のクリック） */
+    function close(): void {
+        beginSelection();
+        drawerViewModel.hide();
         routeMap.removeRouteHighlight();
+        marker.clearPin();
     }
 
     /**
      * 航路へ移動・強調して詳細ドロワーを開く（共有URLの復元と検索欄の航路候補で使う）
-     * 航路が見つからなければ false
+     * 航路が見つからなければ false（途中で別のものが選ばれたら、開かずに true）
      */
     async function openRoute(routeId: string, sourceId: string, lat?: number, lng?: number, zoom?: number): Promise<boolean> {
-        const normalizedRouteId = isNaN(routeId as unknown as number) ? routeId : Number(routeId);
+        const normalizedRouteId = isNaN(Number(routeId)) ? routeId : Number(routeId);
+        const isLatest = beginSelection();
         const matchingFeatures = await routeMap.focusSharedRoute({
             routeId: normalizedRouteId,
             sourceId,
@@ -221,6 +290,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         if (!feature) return false;
 
         const details = await routeDetails.loadRouteDetails(normalizedRouteId, sourceId);
+        if (!isLatest()) return true;
         drawerViewModel.setContext({
             type: 'route',
             routeId,
@@ -239,7 +309,9 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
             route: openRoute,
             port: async (lat: number, lng: number, name: string) => {
                 camera.flyTo({ center: [lng, lat], zoom: 12, duration: 1000 });
+                const isLatest = beginSelection();
                 const portData = await loadPortData();
+                if (!isLatest()) return true;
                 const feature = findNearestPortByName(portData, name, lat, lng);
                 const properties: PortProperties = feature?.properties ?? { Name: name };
                 drawerViewModel.setContext({ type: 'port', lat, lng, name });
@@ -258,8 +330,12 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         selectRoute,
         selectNearbyRoute,
         selectPort,
+        selectCruise,
+        showCruise,
+        showCruiseList,
+        showCruisePort,
         openCoordinate,
-        handleBackgroundClick,
+        close,
         openRoute,
         restoreFromUrl,
     };

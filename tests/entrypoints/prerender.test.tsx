@@ -179,7 +179,7 @@ describe('ご利用方法ページ', () => {
         const document = prerendered('guide.html');
         expect([...document.querySelectorAll('h1')].map((heading) => heading.textContent)).toEqual(['ご利用方法']);
         expect([...document.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual([
-            '航路の情報を見る', '航路を共有する', '表示する航路を絞り込む', '背景の地図と表示する情報を切り替える', '地点の住所・座標を調べる', 'アプリとして使う（ホーム画面に追加）',
+            '航路の情報を見る', '航路を共有する', '表示する航路を選ぶ', '背景の地図を切り替える', '地点の住所・座標を調べる', 'アプリとして使う（ホーム画面に追加）',
         ]);
         expect([...document.querySelectorAll('h3')].map((heading) => heading.textContent)).toEqual([
             'iPhone・iPad（Safari）', 'Android（Chrome）', 'パソコン（Chrome・Edge）', 'Mac（Safari）',

@@ -3,8 +3,7 @@
  * 大きな地図と同じく、季節運航は点線、運休中は間隔の広い点線にする
  */
 import type { FilterSpecification, LineLayerSpecification } from 'maplibre-gl';
-
-export const ROUTE_LINE_COLOR = '#1f4e79';
+import { ROUTE_LINE_COLOR } from '../../config/mapColors';
 
 /** note ごとの破線の間隔（線幅に対する比。大きな地図 pmtilesLayerAdapter と同じ） */
 export const ROUTE_NOTE_DASH = {
@@ -46,11 +45,4 @@ export function buildRouteLineLayers(options: RouteLineLayerOptions): LineLayerS
             paint: { 'line-color': color, 'line-width': width, 'line-dasharray': [...ROUTE_NOTE_DASH[note]] },
         })),
     ];
-}
-
-/** 一覧の左の帯（地図の線と同じ色。季節運航は破線、運休中は点線） */
-export function routeBarStyle(record: { color?: string; note?: string }): { borderLeftColor: string; borderLeftStyle: 'solid' | 'dashed' | 'dotted' } {
-    const color = record.color && /^#[0-9a-fA-F]{3,8}$/.test(record.color) ? record.color : ROUTE_LINE_COLOR;
-    const style = record.note === 'season' ? 'dashed' : record.note === 'suspend' ? 'dotted' : 'solid';
-    return { borderLeftColor: color, borderLeftStyle: style };
 }

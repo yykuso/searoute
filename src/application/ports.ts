@@ -6,6 +6,7 @@ import type { RouteRow } from '../domain/route';
 import type { RouteFilters } from '../domain/routeFilter';
 import type { WikipediaLink } from '../domain/routePage';
 import type {
+    CruiseProperties,
     GeoJsonFeature,
     PortCollection,
     PortProperties,
@@ -162,8 +163,41 @@ export interface RouteClickEvent {
     nearbyRoutes?: NearbyRoute[];
 }
 
+/** 地図クリックで観光周遊船のピン（乗り場ごと）が選択されたときのイベント */
+export interface CruiseClickEvent {
+    portId: string;
+    /** その乗り場の周遊船（1 件以上） */
+    cruises: CruiseProperties[];
+    coordinates: LngLat;
+}
+
 /** 地図クリックで港湾が選択されたときのイベント */
 export interface PortClickEvent {
     properties: PortProperties;
     coordinates: LngLat;
+}
+
+/** 西・南・東・北 */
+export type MapBounds = [number, number, number, number];
+
+export interface EmbeddedMapPort {
+    name: string;
+    lon: number;
+    lat: number;
+    /** 港ページの地名の乗り場（紺で目立たせる） */
+    here?: boolean;
+}
+
+/** 航路詳細ページ・港ページに埋め込む地図の中身 */
+export interface EmbeddedMapOptions {
+    /** 最初に表示する範囲 */
+    bounds: MapBounds;
+    /** 範囲が 1 点だけのときのズーム */
+    singlePointZoom: number;
+    /** 範囲に合わせるときに寄りすぎないようにする上限 */
+    maxFitZoom?: number;
+    /** 描く航路（layer は pmtiles のレイヤー名） */
+    routes: Array<{ routeId: string; layer: string }>;
+    lineWidth: number;
+    ports: EmbeddedMapPort[];
 }

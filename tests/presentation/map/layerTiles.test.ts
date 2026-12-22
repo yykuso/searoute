@@ -1,0 +1,17 @@
+import { describe, expect, it } from 'vitest';
+import { LAYERS_CONFIG } from '../../../src/config/layerConfig';
+import { getLayerTile, sortLayerIds } from '../../../src/presentation/map/layerTiles';
+
+describe('layerTiles', () => {
+    it('設定にあるすべてのレイヤーに表示名がある', () => {
+        const layers = LAYERS_CONFIG;
+        const ids = Object.values(layers).flatMap((group) => Object.keys(group));
+        expect(ids.filter((id) => !getLayerTile(id).label)).toEqual([]);
+    });
+
+    it('国内航路を先頭に並べ、未定義のレイヤーは末尾に置く', () => {
+        expect(sortLayerIds(['geojson_new', 'geojson_cruise', 'geojson_port', 'geojson_sea_route']))
+            .toEqual(['geojson_sea_route', 'geojson_port', 'geojson_cruise', 'geojson_new']);
+        expect(getLayerTile('geojson_new').label).toBeUndefined();
+    });
+});

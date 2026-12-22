@@ -4,14 +4,13 @@
  * 初期化順序（旧 initializeMap / mapPage と同じ）:
  * 1. 詳細ドロワー・コンテキストメニュー・長押しを地図の load より前に登録（iOS の初回タップ対策）
  * 2. 地図生成（MapLibre は遅延読み込み）
- * 3. load 後に #detail-drawer を表示可能にし、レイヤー → 航路フィルターの順でコントロールを追加
+ * 3. load 後に #detail-drawer とレイヤー・航路フィルターのコントロールを出し、保存された絞り込みとレイヤーを地図へ反映
  * 4. 共有URLの対象レイヤーを有効化してドロワーを復元
  *
  * ナビゲーション（マップ・航路一覧・サイト情報）は他のページと同じ共通ヘッダー（SiteHeader）。サイト情報は /about ページ
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RouteFilterViewModel } from '../../application/viewModels/routeFilterViewModel';
-import type { LayersConfig } from '../../config/layerConfig';
 import { CookieBanner } from '../common/CookieBanner';
 import { LoadingIndicator } from '../common/loadingIndicator';
 import { SiteHeader } from '../common/SiteHeader';
@@ -19,24 +18,20 @@ import { ToastHost } from '../common/toast';
 import { ContextMenu } from './ContextMenu';
 import type { ContextMenuRequest } from './ContextMenu';
 import { DetailDrawer } from './DetailDrawer';
-import { createLayerSelectionStore, LayerControl } from './LayerControl';
+import { LayerControl } from './LayerControl';
 import { useMapServices } from './mapPageServices';
 import type { MapHandle } from './mapPageServices';
 import { bindMapPointerInteractions } from './mapPointerInteractions';
-import { RouteFilterControl } from './RouteFilterControl';
 
 interface LoadedControls {
-    layersContainer: HTMLElement;
-    filterContainer: HTMLElement;
-    layers: LayersConfig;
-    baseMap: number;
+    routeContainer: HTMLElement;
+    baseContainer: HTMLElement;
     routeFilterViewModel: RouteFilterViewModel;
 }
 
 export function MapPage() {
     const services = useMapServices();
     const mapRef = useRef<HTMLDivElement | null>(null);
-    const layerSelection = useMemo(() => createLayerSelectionStore(), []);
     const [loadedControls, setLoadedControls] = useState<LoadedControls | null>(null);
     const [contextMenu, setContextMenu] = useState<ContextMenuRequest | null>(null);
     const closeContextMenu = useCallback(() => setContextMenu(null), []);
@@ -62,23 +57,22 @@ export function MapPage() {
             });
 
             map.onceLoad(() => {
-                const { baseMap, enabledLayers } = services.mapViewModel.getState();
+                const routeFilterViewModel = services.createRouteFilterViewModel();
                 setLoadedControls({
-                    layersContainer: map.addControlContainer('layers-control'),
-                    filterContainer: map.addControlContainer('route-filter-control'),
-                    layers: services.getLayersConfig(enabledLayers),
-                    baseMap,
-                    routeFilterViewModel: services.createRouteFilterViewModel(),
+                    // 上から順に並ぶ。よく使う「航路」を上に置く
+                    routeContainer: map.addControlContainer('route-filter-control'),
+                    baseContainer: map.addControlContainer('layers-control'),
+                    routeFilterViewModel,
                 });
-                void services.restoreShare((layerId) => layerSelection.markEnabled(layerId));
+                routeFilterViewModel.initialize();
+                void services.mapViewModel.showInitialLayers();
+                void services.restoreShare();
             });
 
             services.mapViewModel.initialize();
         };
 
-        services.createMap(mapElement, {
-            onLayerEnabled: (layerId) => layerSelection.markEnabled(layerId),
-        }).then((map) => {
+        services.createMap(mapElement).then((map) => {
             if (!disposed) initializeMap(map);
         }, (error: unknown) => {
             // MapLibre 6.7 以降は WebGL2 が使えないと生成時に例外を投げる（旧版は error イベント）。他の UI は動かし続ける
@@ -89,7 +83,7 @@ export function MapPage() {
             disposed = true;
             unbindPointer?.();
         };
-    }, [services, layerSelection]);
+    }, [services]);
 
     return (
         <>
@@ -98,24 +92,20 @@ export function MapPage() {
             <div id="map" ref={mapRef}></div>
             <div className="safe-bottom-blocker"></div>
 
-            <DetailDrawer viewModel={services.drawerViewModel} ready={loadedControls !== null} copyShareUrl={services.copyShareUrl} />
+            <DetailDrawer viewModel={services.drawerViewModel} actions={services.drawerActions} ready={loadedControls !== null} copyShareUrl={services.copyShareUrl} />
 
             <ContextMenu request={contextMenu} onClose={closeContextMenu} />
 
             <CookieBanner consent={services.consent} />
 
             {loadedControls ? (
-                <>
-                    <LayerControl
-                        container={loadedControls.layersContainer}
-                        layers={loadedControls.layers}
-                        defaultBaseLayer={loadedControls.baseMap}
-                        mapViewModel={services.mapViewModel}
-                        analytics={services.analytics}
-                        externalSelection={layerSelection}
-                    />
-                    <RouteFilterControl container={loadedControls.filterContainer} viewModel={loadedControls.routeFilterViewModel} />
-                </>
+                <LayerControl
+                    routeContainer={loadedControls.routeContainer}
+                    baseContainer={loadedControls.baseContainer}
+                    mapViewModel={services.mapViewModel}
+                    analytics={services.analytics}
+                    routeFilterViewModel={loadedControls.routeFilterViewModel}
+                />
             ) : null}
             <ToastHost />
         </>

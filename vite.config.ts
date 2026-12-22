@@ -12,9 +12,6 @@ const root = fileURLToPath(new URL('.', import.meta.url));
 
 // Cloudflare Pages のコミットSHA（先頭7桁）。ローカルでは 'local'
 const BUILD_NUMBER = (process.env.CF_PAGES_COMMIT_SHA || process.env.VITE_BUILD_NUMBER || 'local').slice(0, 7);
-const DEFINE = {
-    'import.meta.env.VITE_BUILD_NUMBER': JSON.stringify(BUILD_NUMBER),
-};
 const APP_ROOT = '<div id="app"></div>';
 /** 各ページの雛形 HTML を置くフォルダー（ルートを散らかさないため）。ビルド成果物は dist 直下へ書き出す（flattenPagesOutput） */
 const PAGES_DIR = 'pages';
@@ -62,7 +59,6 @@ function prerenderPages(): Plugin {
                 // （_jsxDEV is not a function・504 Outdated Optimize Dep）。SSR で読むだけなので別の置き場所にし、事前バンドルもしない
                 cacheDir: resolve(root, 'node_modules/.vite-prerender'),
                 optimizeDeps: { noDiscovery: true, include: [] },
-                define: DEFINE,
                 plugins: [react()],
             });
             try {
@@ -407,7 +403,6 @@ export default defineConfig({
     plugins: [react(), tailwindcss(), inlineIconStyles(), inlineCookieBannerHead(), asyncStylesheets(), flattenPagesOutput(), prerenderPages(), devRouteDataProxy(), devPrerenderedPages()],
     // 公開ディレクトリ（data/ style/ img/ manifest.json 等）は同じURLのまま dist 直下へコピーされる
     publicDir: 'public',
-    define: DEFINE,
     build: {
         outDir: 'dist',
         emptyOutDir: true,

@@ -3,9 +3,9 @@
  * - 国内・国際・韓国国内の3テーブルを ViewModel の状態から描画
  * - キーワード検索で一致しない行を隠し、一致箇所をハイライト
  */
-import { Fragment, useEffect, useRef, useState } from 'react';
+import { Fragment, memo, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import type { RouteListState, RouteListViewModel, RouteTableState } from '../../application/viewModels/routeListViewModel';
+import type { RouteListViewModel, RouteTableState } from '../../application/viewModels/routeListViewModel';
 import { createRouteSearchPattern, matchesRouteSearchText } from '../../domain/route';
 import { buildRouteDetailPath } from '../../domain/routePage';
 import type { RouteColumn, RouteRow } from '../../domain/route';
@@ -71,15 +71,31 @@ function toCells(row: RouteRow, visibleColumns: RouteColumn[]): CellModel[] {
     });
 }
 
-function RouteTableRow({ row, visibleColumns, query }: {
+interface RowModel {
     row: RouteRow;
-    visibleColumns: RouteColumn[];
-    query: string;
-}) {
-    const cells = toCells(row, visibleColumns);
-    const matchedCells = query ? cells.map((cell) => matchesRouteSearchText(cell.text, query)) : [];
-    const hidden = Boolean(query) && !matchedCells.some(Boolean);
+    cells: CellModel[];
+}
 
+interface TableModel {
+    selector: string;
+    visibleColumns: RouteColumn[];
+    rows: RowModel[];
+}
+
+function toTableModel({ selector, visibleColumns, rows }: RouteTableState): TableModel {
+    return { selector, visibleColumns, rows: rows.map((row) => ({ row, cells: toCells(row, visibleColumns) })) };
+}
+
+function matchesRow({ cells }: RowModel, query: string): boolean {
+    return cells.some((cell) => matchesRouteSearchText(cell.text, query));
+}
+
+/** 1行。検索語は一致した行にだけ渡す（一致しない行は 1 文字ごとに描き直さない） */
+const RouteTableRow = memo(function RouteTableRow({ model: { row, cells }, hidden, highlightQuery }: {
+    model: RowModel;
+    hidden: boolean;
+    highlightQuery: string;
+}) {
     let className: string | undefined;
     if (row.note === 'season') {
         className = 'season-row';
@@ -89,8 +105,10 @@ function RouteTableRow({ row, visibleColumns, query }: {
 
     return (
         <tr className={className} style={hidden ? { display: 'none' } : undefined}>
-            {cells.map((cell, index) => {
-                const content = matchedCells[index] ? highlightText(cell.text, query) : cell.text;
+            {cells.map((cell) => {
+                const content = highlightQuery && matchesRouteSearchText(cell.text, highlightQuery)
+                    ? highlightText(cell.text, highlightQuery)
+                    : cell.text;
                 // data-label はスマホのカード表示で項目名に、data-empty は「-」のセルを隠すのに使う（src/styles/tailwind.css）
                 const cellProps = {
                     'data-label': COLUMN_LABELS[cell.column],
@@ -110,13 +128,14 @@ function RouteTableRow({ row, visibleColumns, query }: {
             })}
         </tr>
     );
-}
+});
 
-function RouteTable({ tableClassName, infoClassName, table, query }: {
+function RouteTable({ tableClassName, infoClassName, table, query, matchedRows }: {
     tableClassName: string;
     infoClassName: string;
-    table: RouteTableState | undefined;
+    table: TableModel | undefined;
     query: string;
+    matchedRows: ReadonlySet<RowModel>;
 }) {
     return (
         <table className={tableClassName}>
@@ -131,25 +150,20 @@ function RouteTable({ tableClassName, infoClassName, table, query }: {
                 </tr>
             </thead>
             <tbody>
-                {table?.rows.map((row, index) => (
-                    <RouteTableRow
-                        key={`${row.routeId}-${index}`}
-                        row={row}
-                        visibleColumns={table.visibleColumns}
-                        query={query}
-                    />
-                ))}
+                {table?.rows.map((model, index) => {
+                    const matched = matchedRows.has(model);
+                    return (
+                        <RouteTableRow
+                            key={`${model.row.routeId}-${index}`}
+                            model={model}
+                            hidden={Boolean(query) && !matched}
+                            highlightQuery={matched ? query : ''}
+                        />
+                    );
+                })}
             </tbody>
         </table>
     );
-}
-
-/** 表示中の行数。検索語が空なら全行数、あれば一致行数 */
-export function countVisibleRows(state: RouteListState): number {
-    return state.tables.reduce((total, table) => total + table.rows.filter((row) => (
-        !state.query
-        || toCells(row, table.visibleColumns).some((cell) => matchesRouteSearchText(cell.text, state.query))
-    )).length, 0);
 }
 
 const TABLES = [
@@ -178,13 +192,13 @@ export function RouteListPage({ viewModel }: {
     const composingRef = useRef(false);
     const inputRef = useRef<HTMLInputElement>(null);
 
-    // 検索語が空の状態が通知されたら検索ボックスも空にする（旧 resetRoutesInDocument と同じ）
-    useEffect(() => {
-        if (!state.query) setSearchText('');
-    }, [state]);
+    const tables = useMemo(() => state.tables.map(toTableModel), [state.tables]);
+    const matchedRows = useMemo(() => new Set(
+        state.query ? tables.flatMap((table) => table.rows.filter((model) => matchesRow(model, state.query))) : [],
+    ), [tables, state.query]);
 
-    const findTable = (tableClassName: string) => state.tables.find((table) => table.selector === `.${tableClassName} tbody`);
-    const visibleCount = state.query ? countVisibleRows(state) : 0;
+    const findTable = (tableClassName: string) => tables.find((table) => table.selector === `.${tableClassName} tbody`);
+    const visibleCount = matchedRows.size;
     // ジャンプ用チップ：データのある表だけ。件数は検索に関係なく全行数
     const jumpTargets = TABLES.flatMap(({ shortLabel, anchorId, tableClassName }) => {
         const count = findTable(tableClassName)?.rows.length ?? 0;
@@ -268,6 +282,7 @@ export function RouteListPage({ viewModel }: {
                             infoClassName={infoClassName}
                             table={findTable(tableClassName)}
                             query={state.query}
+                            matchedRows={matchedRows}
                         />
                     </Fragment>
                 ))}

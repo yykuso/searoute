@@ -4,8 +4,6 @@
  * - モバイル: 下部シート。グリップ/本文のドラッグで 最小（タイトルのみ）/30%/80% にスナップ
  * DOM のクラス・インラインスタイルを直接操作する（React は殻のみ描画し、これらの属性は管理しない）
  */
-import { executeDrawerCloseHandlers } from '../../application/viewModels/drawerViewModel';
-
 export const SIDEBAR_SNAP = {
     minHeight: 72,      // タイトルのみ（px）
     midRatio: 0.3,      // 30%スナップ
@@ -29,7 +27,8 @@ export interface DetailDrawerElements {
 }
 
 export interface DetailDrawerController {
-    show(): void;
+    /** 開く。keepHeight なら、開いているモバイルのドロワーの高さを変えない */
+    show(options?: { keepHeight?: boolean }): void;
     hide(): void;
     minimize(): void;
     dispose(): void;
@@ -41,12 +40,10 @@ export function createDetailDrawerController(
         windowRef = window,
         documentRef = document,
         getComputedStyleImpl = (element: Element) => getComputedStyle(element),
-        onClose = executeDrawerCloseHandlers,
     }: {
         windowRef?: WindowLike;
         documentRef?: Document;
         getComputedStyleImpl?: (element: Element) => Pick<CSSStyleDeclaration, 'getPropertyValue'>;
-        onClose?: () => void;
     } = {},
 ): DetailDrawerController {
     let hideTimer: ReturnType<typeof setTimeout> | null = null;
@@ -105,7 +102,8 @@ export function createDetailDrawerController(
         }
     }
 
-    function show(): void {
+    function show({ keepHeight = false }: { keepHeight?: boolean } = {}): void {
+        const wasShown = shown;
         shown = true;
         if (hideTimer !== null) {
             clearTimeout(hideTimer);
@@ -113,6 +111,8 @@ export function createDetailDrawerController(
         }
 
         if (content) content.scrollTop = 0;
+        // PC は開いたままなら大きさも位置も変わらないので、スライドインをやり直さない
+        if (wasShown && (keepHeight || isDesktop())) return;
 
         if (isDesktop()) {
             drawer.classList.remove('hidden');
@@ -159,7 +159,6 @@ export function createDetailDrawerController(
                 hideTimer = null;
             }, 300);
         }
-        onClose();
     }
 
     function minimize(): void {
@@ -203,7 +202,7 @@ export function createDetailDrawerController(
             drawer.style.overflowY = 'hidden';
             if (content) {
                 content.style.overflowY = 'auto';
-                content.style.maxHeight = 'calc(100% - 56px - env(safe-area-inset-top) - env(safe-area-inset-bottom))';
+                content.style.maxHeight = '100%';
             }
         } else if (h > vh * SIDEBAR_SNAP.midRatio) {
             // 30%スナップ
@@ -230,6 +229,7 @@ export function createDetailDrawerController(
     }
 
     // --- 外側操作でモバイルは最小化 ---
+    // 右上のボタンは touchstart の伝播を止めるので、キャプチャ段階で受ける（パネルを開くと地図が見えるよう縮む）
     function handleOutsidePointer(event: Event): void {
         if (!isHidden() && !drawer.contains(event.target as Node | null)) {
             if (!isDesktop()) minimize();
@@ -360,8 +360,8 @@ export function createDetailDrawerController(
         removeGripDocumentListeners();
     }
 
-    windowRef.addEventListener('mousedown', handleOutsidePointer);
-    windowRef.addEventListener('touchstart', handleOutsidePointer, { passive: true });
+    windowRef.addEventListener('mousedown', handleOutsidePointer, true);
+    windowRef.addEventListener('touchstart', handleOutsidePointer, { passive: true, capture: true });
     windowRef.addEventListener('resize', handleWindowResize);
 
     drawer.addEventListener('touchstart', handleDrawerTouchStart, { passive: false });
@@ -374,8 +374,8 @@ export function createDetailDrawerController(
     }
 
     function dispose(): void {
-        windowRef.removeEventListener('mousedown', handleOutsidePointer);
-        windowRef.removeEventListener('touchstart', handleOutsidePointer);
+        windowRef.removeEventListener('mousedown', handleOutsidePointer, true);
+        windowRef.removeEventListener('touchstart', handleOutsidePointer, true);
         windowRef.removeEventListener('resize', handleWindowResize);
         drawer.removeEventListener('touchstart', handleDrawerTouchStart);
         drawer.removeEventListener('touchmove', handleDrawerTouchMove);

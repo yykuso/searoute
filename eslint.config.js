@@ -1,6 +1,7 @@
 // レイヤー境界（クリーンアーキテクチャの依存ルール）を機械的に検査する
 import js from '@eslint/js';
 import boundaries from 'eslint-plugin-boundaries';
+import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
 // 依存は内向きのみ: domain ← application ← (adapters, presentation) ← entrypoints
@@ -81,6 +82,28 @@ export default tseslint.config(
         files: ['src/**/*.{ts,tsx}'],
         rules: {
             '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
+        },
+    },
+    {
+        // 地図ライブラリを使うのは adapters だけ（動的 import も含む）
+        files: ['src/**/*.{ts,tsx}'],
+        ignores: ['src/adapters/**'],
+        rules: {
+            'no-restricted-syntax': ['error', {
+                selector: 'ImportExpression[source.value=/^(maplibre-gl|@maplibre|pmtiles)/]',
+                message: '地図ライブラリは adapters からだけ読み込めます',
+            }],
+        },
+    },
+    {
+        files: ['src/presentation/**/*.{ts,tsx}', 'src/entrypoints/**/*.{ts,tsx}'],
+        plugins: { 'react-hooks': reactHooks },
+        rules: {
+            ...reactHooks.configs.recommended.rules,
+            'no-restricted-imports': ['error', {
+                // CSS はエントリーで読み込むので対象外
+                patterns: [{ regex: '^(maplibre-gl|@maplibre/|pmtiles)(?!.*\\.css$)', message: '地図ライブラリは adapters からだけ読み込めます' }],
+            }],
         },
     },
     {

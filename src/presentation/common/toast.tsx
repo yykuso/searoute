@@ -69,12 +69,12 @@ function Toast({ item }: { item: ToastItem }) {
 
 const EMPTY: ToastItem[] = [];
 const getServerSnapshot = () => EMPTY;
+const subscribeNothing = () => () => {};
 
 export function ToastHost({ container }: { container?: Element }) {
     const items = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
     // プリレンダリング・ハイドレーション中は描画しない（document.body を参照しない）
-    const [mounted, setMounted] = useState(false);
-    useEffect(() => setMounted(true), []);
+    const mounted = useSyncExternalStore(subscribeNothing, () => true, () => false);
     if (!mounted) return null;
     return createPortal(items.map((item) => <Toast key={item.id} item={item} />), container ?? document.body);
 }
