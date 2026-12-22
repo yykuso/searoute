@@ -65,6 +65,8 @@ export interface ShowDrawerOptions {
 export interface DrawerPresenter {
     show(options: ShowDrawerOptions): void;
     hide(): void;
+    /** スマホで広げてあれば、地図が見えるよう開いたときの高さへ戻す */
+    shrinkToMid(): void;
 }
 
 /** ドロワーの中のボタンから呼ぶ操作 */
@@ -193,6 +195,11 @@ export function createDrawerViewModel() {
         close();
     }
 
+    /** ドロワーの中の操作で地図を動かすとき、地図が見えるようにする */
+    function revealMap(): void {
+        presenter?.shrinkToMid();
+    }
+
     function subscribe(listener: Listener): () => boolean {
         listeners.add(listener);
         listener(getState());
@@ -209,6 +216,7 @@ export function createDrawerViewModel() {
         attachPresenter,
         show,
         hide,
+        revealMap,
         subscribe,
     };
 }

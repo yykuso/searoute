@@ -136,6 +136,7 @@ flowchart TD
 | adapters/map | layerManager.ts | ベースマップ切替・オーバーレイ追加削除・表示順管理 |
 | adapters/map | embeddedRouteMap.ts / portPoints.ts / routeLineLayers.ts | 航路詳細・港ページの埋め込み地図と、その港・航路の線 |
 | adapters/map | mapViewportGuard.ts | マップリサイズ監視・moveend の表示位置永続化 |
+| adapters/map | drawerSpace.ts | 詳細ドロワーが地図を隠す広さ（移動先の余白・中心のずらし） |
 | adapters/map | mapRegistry.ts / mapCamera.ts | 生成済み地図インスタンスの保持・カメラ操作（MapLibre 本体を読み込まずに使う） |
 | adapters/http | fetchWithRetry.ts | 再試行つきの fetch |
 | adapters/data | dataLoader.ts / routeDetailsRepository.ts / routeListRepository.ts / wikipediaImageAdapter.ts | データ取得・キャッシュ・ローディング制御・画像検索 |

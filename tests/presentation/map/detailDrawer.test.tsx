@@ -135,6 +135,27 @@ describe('detailDrawerController', () => {
         controller.dispose();
     });
 
+    it('モバイルで80%に広げているときだけ、30%へ戻す（shrinkToMid）', () => {
+        const elements = createElements();
+        const windowRef = createWindowStub(390, 800);
+        const controller = createDetailDrawerController(elements, { windowRef: windowRef as unknown as Window });
+        const setHeight = (height: number) => {
+            elements.drawer.style.height = `${height}px`;
+            Object.defineProperty(elements.drawer, 'offsetHeight', { value: height, configurable: true });
+        };
+        controller.show();
+        windowRef.frames.shift()?.();
+
+        setHeight(640);
+        controller.shrinkToMid();
+        expect(elements.drawer.style.height).toContain('30dvh');
+
+        setHeight(72);
+        controller.shrinkToMid();
+        expect(elements.drawer.style.height).toBe('72px');
+        controller.dispose();
+    });
+
     it('PCで開いたまま中身を替えるときはスライドインをやり直さない', () => {
         const elements = createElements();
         const windowRef = createWindowStub(1024);

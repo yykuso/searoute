@@ -97,8 +97,14 @@ export function createMapServices(): MapPageServices {
     return {
         drawerViewModel,
         drawerActions: {
-            zoomToRoute: (routeId, sourceId) => { void routeMap.zoomToRoute({ routeId, sourceId }); },
-            zoomToRouteSection: (routeId, lineId, sourceId) => { void routeMap.zoomToRouteSection(routeId, lineId, sourceId); },
+            zoomToRoute: (routeId, sourceId) => {
+                drawerViewModel.revealMap();
+                void routeMap.zoomToRoute({ routeId, sourceId });
+            },
+            zoomToRouteSection: (routeId, lineId, sourceId) => {
+                drawerViewModel.revealMap();
+                void routeMap.zoomToRouteSection(routeId, lineId, sourceId);
+            },
             openRoute: (routeId, sourceId) => { void openRouteWithLayer(routeId, sourceId); },
             selectNearbyRoute: (routeId, sourceId) => { void drawer.selectNearbyRoute(routeId, sourceId); },
             showCruise: drawer.showCruise,
