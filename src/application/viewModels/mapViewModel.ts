@@ -4,8 +4,25 @@
  */
 import { LAYERS_CONFIG } from '../../config/layerConfig';
 import { mapStyle } from '../../config/mapStyles';
+import type { SettingValue } from '../ports';
 
 type GetSetting = (name: string) => string | null;
+type SaveSetting = (name: string, value: SettingValue, days: number) => void;
+
+/** 地図の種類・重ねて表示は、最後に開いてからこの日数で既定に戻す */
+const MAP_DISPLAY_DAYS = 7;
+/** 航路・港の保持日数。どちらも開くたびに延ばす */
+const DATA_LAYER_DAYS = 30;
+
+const BASE_MAP_KEY = 'baseMap';
+const OVERLAY_LAYERS_KEY = 'overlayLayers';
+/** 航路・港のレイヤー。以前は重ねて表示のレイヤーもここに入れていた */
+const DATA_LAYERS_KEY = 'currentLayer';
+/** 地図の種類の以前のキー（開くたびに 30 日延ばしていた） */
+const LEGACY_BASE_MAP_KEY = 'currentMap';
+
+const isOverlayLayer = (layerId: string) => layerId.startsWith('tile');
+const splitLayers = (value: string | null) => (value ? value.split(',') : []);
 
 export interface MapViewState {
     status: 'initializing' | 'ready';
@@ -17,6 +34,8 @@ export interface MapViewState {
 export interface MapViewModelOptions {
     /** Cookie 値の取得（SettingsStore.get を注入） */
     getCookieImpl?: GetSetting;
+    /** Cookie への保存（SettingsStore.set を注入） */
+    setCookieImpl?: SaveSetting;
     updateBaseMap?: (baseMap: number) => void;
     addOverLayer?: (layerId: string) => Promise<unknown>;
     removeOverLayer?: (layerId: string) => Promise<unknown>;
@@ -27,11 +46,16 @@ export interface MapViewModelOptions {
 type Listener = (state: MapViewState) => void;
 
 function createInitialState({ getCookieImpl }: { getCookieImpl: GetSetting }): MapViewState {
-    const savedMap = getCookieImpl('currentMap');
-    const savedLayers = getCookieImpl('currentLayer');
+    const savedMap = getCookieImpl(BASE_MAP_KEY) ?? getCookieImpl(LEGACY_BASE_MAP_KEY);
+    const savedDataLayers = splitLayers(getCookieImpl(DATA_LAYERS_KEY));
+    const savedOverlays = getCookieImpl(OVERLAY_LAYERS_KEY);
+    const savedLayers = [
+        ...savedDataLayers.filter((layerId) => !isOverlayLayer(layerId)),
+        ...(savedOverlays === null ? savedDataLayers.filter(isOverlayLayer) : splitLayers(savedOverlays)),
+    ];
 
     const baseMap = savedMap ? parseInt(savedMap, 10) : mapStyle.EMPTY_MAP;
-    const enabledLayers = savedLayers ? savedLayers.split(',') : ['geojson_sea_route'];
+    const enabledLayers = savedLayers.length ? savedLayers : ['geojson_sea_route'];
 
     return {
         status: 'initializing',
@@ -42,6 +66,7 @@ function createInitialState({ getCookieImpl }: { getCookieImpl: GetSetting }): M
 
 export function createMapViewModel({
     getCookieImpl = () => null,
+    setCookieImpl = () => {},
     updateBaseMap = () => {},
     addOverLayer = async () => {},
     removeOverLayer = async () => {},
@@ -62,20 +87,51 @@ export function createMapViewModel({
         listeners.forEach((listener) => listener(snapshot));
     }
 
+    function saveBaseMap(): void {
+        setCookieImpl(BASE_MAP_KEY, state.baseMap, MAP_DISPLAY_DAYS);
+    }
+
+    function saveOverlayLayers(): void {
+        setCookieImpl(OVERLAY_LAYERS_KEY, state.enabledLayers.filter(isOverlayLayer).join(','), MAP_DISPLAY_DAYS);
+    }
+
+    function saveDataLayers(): void {
+        setCookieImpl(DATA_LAYERS_KEY, state.enabledLayers.filter((layerId) => !isOverlayLayer(layerId)).join(','), DATA_LAYER_DAYS);
+    }
+
+    /** 以前の形式の Cookie を移す。古い値が残ると、期限が切れたあとに復活してしまう */
+    function migrateLegacySettings(): void {
+        if (getCookieImpl(LEGACY_BASE_MAP_KEY) !== null) {
+            if (getCookieImpl(BASE_MAP_KEY) === null) saveBaseMap();
+            setCookieImpl(LEGACY_BASE_MAP_KEY, '', -1);
+        }
+        if (splitLayers(getCookieImpl(DATA_LAYERS_KEY)).some(isOverlayLayer)) {
+            if (getCookieImpl(OVERLAY_LAYERS_KEY) === null) saveOverlayLayers();
+            saveDataLayers();
+        }
+    }
+
     function initialize(): void {
+        migrateLegacySettings();
         updateBaseMap(state.baseMap);
         state.status = 'ready';
         notify();
     }
 
+    function applyBaseMap(nextBaseMap: number): void {
+        state.baseMap = nextBaseMap;
+        updateBaseMap(nextBaseMap);
+        notify();
+    }
+
+    /** 利用者が地図の種類を切り替える */
     function changeBaseMap(nextBaseMap: number): void {
         if (state.baseMap === nextBaseMap) {
             return;
         }
 
-        state.baseMap = nextBaseMap;
-        updateBaseMap(nextBaseMap);
-        notify();
+        applyBaseMap(nextBaseMap);
+        saveBaseMap();
     }
 
     /**
@@ -83,11 +139,15 @@ export function createMapViewModel({
      * 地図の種類が未選択（空の地図）なら先頭のものを選ぶ
      */
     async function showInitialLayers(): Promise<void> {
-        if (!state.baseMap) {
-            changeBaseMap(Object.values(LAYERS_CONFIG.base)[0].id);
+        if (state.baseMap) {
+            saveBaseMap();
+        } else {
+            applyBaseMap(Object.values(LAYERS_CONFIG.base)[0].id);
         }
         const knownLayerIds = [...Object.keys(LAYERS_CONFIG.overlay), ...Object.keys(LAYERS_CONFIG.geojson)];
         state.enabledLayers = knownLayerIds.filter((layerId) => state.enabledLayers.includes(layerId));
+        saveOverlayLayers();
+        saveDataLayers();
         notify();
         await Promise.all(state.enabledLayers.map((layerId) => applyLayer(layerId, true)));
     }
@@ -101,6 +161,8 @@ export function createMapViewModel({
             state.enabledLayers = enabled
                 ? [...state.enabledLayers, layerId]
                 : state.enabledLayers.filter((id) => id !== layerId);
+            if (isOverlayLayer(layerId)) saveOverlayLayers();
+            else saveDataLayers();
             notify();
         }
         await applyLayer(layerId, enabled);

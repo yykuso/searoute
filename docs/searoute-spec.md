@@ -223,7 +223,8 @@
 
 入力。
 
-- Cookie の currentMap
+- Cookie の baseMap
+- Cookie の overlayLayers
 - Cookie の currentLayer
 - Cookie の mapCenter
 - Cookie の mapZoom
@@ -238,8 +239,8 @@
 受け入れ条件。
 
 - 画面リロード後も前回の中心座標とズームが維持される
-- 表示中レイヤーが再現される
-- ベースマップが再現される
+- 航路・港のレイヤーが再現される
+- ベースマップと重ねて表示のレイヤーは、最後に開いてから 7 日以内なら再現され、過ぎていれば既定に戻る
 
 ### 7.2 MAP-02 ベースマップ切替
 
@@ -262,7 +263,7 @@
 
 - ベースマップ変更時に既存の GeoJSON / Tile オーバーレイ状態を維持する
 - 必要に応じて raster レイヤーを削除・再追加する
-- currentMap を Cookie に保存する
+- 利用者が切り替えたときと、保存済みの地図で開いたときに baseMap を Cookie に保存する
 
 受け入れ条件。
 
@@ -291,14 +292,14 @@
 - geojson_sea_route
 - geojson_international_sea_route
 - geojson_KR_sea_route
-- geojson_limited_sea_route
+- geojson_limited_sea_route（期間限定航路。運航中の航路がないため選択肢に出していない）
 
 期待動作。
 
 - レイヤー追加時にソースとレイヤーを正しく登録する
 - レイヤー削除時に関連レイヤーとソースを削除する
 - レイヤー順序は layerPriorities に従う
-- currentLayer を Cookie に保存する
+- 重ねて表示のレイヤーは overlayLayers、航路・港のレイヤーは currentLayer として Cookie に保存する
 
 受け入れ条件。
 
@@ -735,13 +736,16 @@ Cookie で以下を保持する。
 
 | キー | 内容 | 保持期間 |
 |---|---|---|
-| currentMap | ベースマップ ID | 30 日 |
-| currentLayer | 表示中レイヤー ID のカンマ区切り | 30 日 |
+| baseMap | ベースマップ ID | 7 日（開くたびに延長） |
+| overlayLayers | 重ねて表示のレイヤー ID のカンマ区切り | 7 日（開くたびに延長） |
+| currentLayer | 航路・港のレイヤー ID のカンマ区切り | 30 日（開くたびに延長） |
 | mapCenter | 地図中心座標 | 30 日 |
 | mapZoom | 地図ズーム値 | 30 日 |
 | routeFilters | 航路フィルター状態 JSON | 365 日 |
 | showSuspendedRoutes | 休止中航路表示フラグ | 365 日 |
 | cookieConsent | Cookie バナーを閉じたこと（アクセス解析の同意） | 365 日 |
+
+以前の currentMap と、currentLayer に入っていた重ねて表示のレイヤーは、最初に開いたときに baseMap・overlayLayers へ移す。
 
 ## 9. 外部依存
 
@@ -842,7 +846,7 @@ Cookie で以下を保持する。
 
 1. ベースマップを 2 種類以上切り替え、データレイヤーが維持される
 2. 港湾レイヤーを ON/OFF できる
-3. 国内航路、国際航路、韓国国内航路、期間限定航路を個別に ON/OFF できる
+3. 国内航路、国際航路、韓国国内航路を個別に ON/OFF できる
 4. 休止中航路トグルで suspend 表示が切り替わる
 5. 航路クリックで詳細ドロワーが開く
 6. 港クリックで詳細ドロワーが開く

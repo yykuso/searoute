@@ -5,10 +5,8 @@ vi.mock('../../../src/adapters/map/geoJsonLayerAdapter', () => ({
     addPointMarkers: vi.fn(),
     removeClickEvent: vi.fn(),
 }));
-vi.mock('../../../src/adapters/persistence/cookieControl', () => ({ setCookie: vi.fn() }));
 
 import { addGeoJsonLayer, removeClickEvent } from '../../../src/adapters/map/geoJsonLayerAdapter';
-import { setCookie } from '../../../src/adapters/persistence/cookieControl';
 import { setMap } from '../../../src/adapters/map/mapRegistry';
 import { mapStyle } from '../../../src/config/mapStyles';
 import {
@@ -45,12 +43,11 @@ describe('layerManager', () => {
         setMap(fakeMap);
     });
 
-    it('addOverLayer はタイルレイヤーを追加し状態とCookieを更新する', async () => {
+    it('addOverLayer はタイルレイヤーを追加し状態を更新する', async () => {
         await addOverLayer('tile_gsi_photo');
 
         expect(fakeMap.addSource).toHaveBeenCalled();
         expect(isLayerActive('tile_gsi_photo')).toBe(true);
-        expect(setCookie).toHaveBeenCalledWith('currentLayer', expect.arrayContaining(['tile_gsi_photo']), 30);
     });
 
     it('addOverLayer はGeoJSONレイヤー追加が失敗した場合は状態を変更しない', async () => {
@@ -59,7 +56,6 @@ describe('layerManager', () => {
         await addOverLayer('geojson_test_add_failure');
 
         expect(isLayerActive('geojson_test_add_failure')).toBe(false);
-        expect(setCookie).not.toHaveBeenCalled();
     });
 
     it('同じレイヤーを二重に追加しようとした場合は何もしない', async () => {
@@ -85,30 +81,27 @@ describe('layerManager', () => {
         await Promise.all([firstAdd, secondAdd]);
 
         expect(isLayerActive('geojson_concurrent_add')).toBe(true);
-        expect(setCookie).toHaveBeenCalledTimes(1);
+        expect(fakeMap.once).toHaveBeenCalledTimes(1);
     });
 
-    it('removeOverLayer は登録済みレイヤーを削除してCookieへ保存する', async () => {
+    it('removeOverLayer は登録済みレイヤーを削除する', async () => {
         await addOverLayer('geojson_test_remove_ok');
-        setCookie.mockClear();
 
         await removeOverLayer('geojson_test_remove_ok');
 
         expect(removeClickEvent).toHaveBeenCalledWith('geojson_test_remove_ok');
         expect(isLayerActive('geojson_test_remove_ok')).toBe(false);
-        expect(setCookie).toHaveBeenCalledWith('currentLayer', expect.not.arrayContaining(['geojson_test_remove_ok']), 30);
     });
 
     it('removeOverLayer は未登録のレイヤーに対しては何もしない', async () => {
         await removeOverLayer('geojson_test_never_added');
 
-        expect(setCookie).not.toHaveBeenCalled();
+        expect(removeClickEvent).not.toHaveBeenCalled();
     });
 
-    it('updateBaseMap はスタイルを変更しCookieへ保存する', () => {
+    it('updateBaseMap はスタイルを変更する', () => {
         updateBaseMap(mapStyle.OSM_PLANET_MAP);
 
-        expect(setCookie).toHaveBeenCalledWith('currentMap', mapStyle.OSM_PLANET_MAP, 30);
         expect(getCurrentMapStyleUrl()).toBe(getMapStyle(mapStyle.OSM_PLANET_MAP));
     });
 
@@ -118,7 +111,7 @@ describe('layerManager', () => {
 
         updateBaseMap(mapStyle.OTM_MAP);
 
-        expect(setCookie).not.toHaveBeenCalled();
+        expect(fakeMap.setStyle).not.toHaveBeenCalled();
     });
 });
 
