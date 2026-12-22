@@ -124,3 +124,65 @@ describe('mapViewModel', () => {
         expect(viewModel.getState()).toMatchObject({ baseMap: mapStyle.OSM_CUSTOM_MAP, enabledLayers: ['tile_openseamap', 'geojson_sea_route'] });
     });
 });
+
+describe('mapViewModel の保存', () => {
+    const DAY = 24 * 60 * 60 * 1000;
+
+    /** 期限つきの Cookie。clock.now を進めると期限切れになる */
+    function createCookies(initial: Record<string, string> = {}) {
+        const clock = { now: 0 };
+        const store = new Map(Object.entries(initial).map(([name, value]) => [name, { value, until: 30 * DAY }]));
+        const get = (name: string) => {
+            const entry = store.get(name);
+            return entry && entry.until > clock.now ? entry.value : null;
+        };
+        const set = (name: string, value: unknown, days: number) => { store.set(name, { value: String(value), until: clock.now + days * DAY }); };
+        const open = async () => {
+            const viewModel = createMapViewModel({ getCookieImpl: get, setCookieImpl: set });
+            viewModel.initialize();
+            await viewModel.showInitialLayers();
+            return viewModel;
+        };
+        return { clock, get, open };
+    }
+
+    it('地図の種類と重ねて表示は、最後に開いてから 7 日で既定に戻す。航路・港は残す', async () => {
+        const { clock, open } = createCookies();
+        const first = await open();
+        first.changeBaseMap(mapStyle.GSI_STD_MAP);
+        await first.setLayerEnabled('tile_openseamap', true);
+        await first.setLayerEnabled('geojson_port', true);
+
+        clock.now = 6 * DAY;
+        const second = (await open()).getState();
+        expect(second.baseMap).toBe(mapStyle.GSI_STD_MAP);
+        expect([...second.enabledLayers].sort()).toEqual(['geojson_port', 'geojson_sea_route', 'tile_openseamap']);
+
+        // 6 日目に開いたので 13 日目まで延びている
+        clock.now = 12 * DAY;
+        expect((await open()).getState().baseMap).toBe(mapStyle.GSI_STD_MAP);
+
+        clock.now = 20 * DAY;
+        const third = (await open()).getState();
+        expect(third.baseMap).toBe(mapStyle.OSM_CUSTOM_MAP);
+        expect([...third.enabledLayers].sort()).toEqual(['geojson_port', 'geojson_sea_route']);
+
+        clock.now = 49 * DAY;
+        expect((await open()).getState().enabledLayers).toContain('geojson_port');
+    });
+
+    it('以前の Cookie は引き継ぎ、最初に開いてから 7 日で地図の設定だけを戻す', async () => {
+        const { clock, get, open } = createCookies({
+            currentMap: String(mapStyle.GSI_STD_MAP),
+            currentLayer: 'geojson_port,tile_openseamap',
+        });
+        const first = (await open()).getState();
+        expect(first.baseMap).toBe(mapStyle.GSI_STD_MAP);
+        expect([...first.enabledLayers].sort()).toEqual(['geojson_port', 'tile_openseamap']);
+        expect(get('currentMap')).toBeNull();
+        expect(get('currentLayer')).toBe('geojson_port');
+
+        clock.now = 8 * DAY;
+        expect((await open()).getState()).toMatchObject({ baseMap: mapStyle.OSM_CUSTOM_MAP, enabledLayers: ['geojson_port'] });
+    });
+});
