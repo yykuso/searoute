@@ -126,6 +126,13 @@ describe('service-worker.js のキャッシュ', () => {
         expect(sw.cachedUrls().filter((url) => url.endsWith('sitemap.xml') || url.includes('pmtiles'))).toEqual([]);
     });
 
+    it('版番号付きの CSS（/css/common.css?v=...）はクエリを除いた URL で 1 件として保存する', async () => {
+        const sw = loadServiceWorker();
+        await sw.dispatchFetch('/css/common.css?v=aaaaaaaa');
+        await sw.dispatchFetch('/css/common.css?v=bbbbbbbb');
+        expect(sw.cachedUrls().filter((url) => url.includes('/css/'))).toEqual([`${ORIGIN}/css/common.css`]);
+    });
+
     it('ページ（navigate）はクエリを除いた URL で 1 件として保存する', async () => {
         const sw = loadServiceWorker();
         await sw.dispatchFetch('/?share=route&routeId=1&sourceId=a', 'navigate');
