@@ -17,6 +17,8 @@ function getCacheKey(request) {
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return null;
   if (request.mode === 'navigate') return url.origin + url.pathname;
+  // /css/ はビルド時に ?v=<内容のハッシュ> を付けて読み込む（vite.config.ts）。版ごとに溜めず 1 件だけ残す
+  if (url.pathname.startsWith('/css/')) return url.origin + url.pathname;
   return STATIC_PATH_PATTERN.test(url.pathname) ? request.url : null;
 }
 
