@@ -79,6 +79,7 @@ export function createMapServices(): MapPageServices {
 
     const mapViewModel = createMapViewModel({
         getCookieImpl: (name) => settings.get(name),
+        setCookieImpl: (name, value, days) => settings.set(name, value, days),
         updateBaseMap: layerManager.updateBaseMap,
         addOverLayer: layerManager.addOverLayer,
         removeOverLayer: layerManager.removeOverLayer,

@@ -5,12 +5,10 @@
  * - 背景地図（ベースマップ）の切り替え
  * - Tile/GeoJSON オーバーレイの追加・削除
  * - レイヤー表示順序の維持
- * - 現在のレイヤー状態のCookieへの永続化
  */
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { LayerPort } from '../../application/ports';
 import { mapStyle } from '../../config/mapStyles';
-import { setCookie } from '../persistence/cookieControl';
 import { addGeoJsonLayer, addPointMarkers, removeClickEvent } from './geoJsonLayerAdapter';
 import { map } from './mapRegistry';
 
@@ -237,10 +235,6 @@ export function updateBaseMap(afterMap: number): void {
             updateLayerOrder();
         });
     }
-
-    // Cookieに保存
-    setCookie("currentMap", currentMap as number, 30);
-
 }
 
 // スタイルの変更
@@ -370,9 +364,6 @@ async function performAddOverLayer(layerId: string): Promise<void> {
         map.once('idle', () => {
             currentLayer.push(layerId);
             updateLayerOrder();
-
-            // Cookieに保存
-            setCookie("currentLayer", currentLayer, 30);
             resolve();
         });
     });
@@ -406,9 +397,6 @@ export async function removeOverLayer(layerId: string, sourceId: string = layerI
         }
         removeLayerSource(layerId, sourceId);
     }
-
-    // Cookieに保存
-    setCookie("currentLayer", currentLayer, 30);
 }
 
 export const layerManager: LayerPort = {
