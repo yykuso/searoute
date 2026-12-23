@@ -22,7 +22,8 @@ export type RouteLayerId =
     | 'geojson_KR_sea_route'
     | 'geojson_limited_sea_route';
 
-const UNIFIED_PMTILES_PATH = `${ROUTE_DATA_BASE_URL}/searoute.pmtiles`;
+/** 航路・港・観光周遊船のタイル */
+export const UNIFIED_PMTILES_PATH = `${ROUTE_DATA_BASE_URL}/searoute.pmtiles`;
 
 const DEFAULT_SHARE_OVERVIEW: ShareOverview = { center: [137.5, 36.5], zoom: 4 };
 

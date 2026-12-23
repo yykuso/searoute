@@ -123,7 +123,10 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
     const lineId = String(properties.lineId || '');
     const source = sourceId || '';
     const routeName = properties.routeName || 'N/A';
-    const sectionName = `${properties.portName1 || 'N/A'}～${properties.portName2 || 'N/A'}`;
+    // 広域のタイルは区間の港名を持たない（そのときは「選択部分」を出さない）
+    const sectionName = properties.portName1 || properties.portName2
+        ? `${properties.portName1 || 'N/A'}～${properties.portName2 || 'N/A'}`
+        : null;
     const url = details.url || properties.url || '';
 
     const freqInfo = details.freqInfo || properties.freqInfo;
@@ -164,7 +167,7 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
                 >{routeName}</button>
             </DrawerSection>
             <DrawerSection iconClass="fas fa-map-pin" title="選択部分" titleColorClass="text-green-600" iconColorClass="text-green-500">
-                <button
+                {sectionName ? <button
                     type="button"
                     className={ROUTE_ACTION_CLASS}
                     data-drawer-action="zoom-route-section"
@@ -172,7 +175,7 @@ export function SeaRouteDrawerBody({ properties, details = {}, sourceId, shipIma
                     data-line-id={lineId}
                     data-source-id={source}
                     onClick={() => actions.zoomToRouteSection(routeId, lineId, source)}
-                >{sectionName}</button>
+                >{sectionName}</button> : null}
             </DrawerSection>
             <DrawerSection iconClass="fas fa-rotate" title="運行頻度" titleColorClass="text-red-600" iconColorClass="text-red-500">
                 {freqInfo ? <div className="text-gray-800 text-xs"><BlockLines value={freqInfo} /></div> : null}

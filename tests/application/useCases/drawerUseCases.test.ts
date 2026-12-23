@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDrawerUseCases } from '../../../src/application/useCases/drawerUseCases';
+import type { CruiseDetails } from '../../../src/domain/seaRoute';
 import { createDrawerViewModel } from '../../../src/application/viewModels/drawerViewModel';
 
 function createDeps(search = '') {
@@ -26,6 +27,7 @@ function createDeps(search = '') {
             camera: { flyTo: vi.fn() },
             marker: { showPin: vi.fn(), clearPin: vi.fn() },
             ports: { getPorts: vi.fn(async () => ({ type: 'FeatureCollection' as const, features: [] })) },
+            cruiseDetails: { loadCruise: vi.fn(async (): Promise<CruiseDetails | null> => null) },
             navigation: {
                 getSearch: () => search,
                 getPathname: () => '/index.html',
@@ -268,23 +270,85 @@ describe('drawerUseCases', () => {
         expect(viewModel.getState().content?.body).not.toHaveProperty('nearbyRoutes');
     });
 
-    describe('観光周遊船', () => {
-        const cruise = (cruiseId: string) => ({ cruiseId, businessName: `船社${cruiseId}`, cruiseName: `周遊船${cruiseId}`, portId: 'JP13001' });
-        const setup = () => {
-            const { deps, viewModel, show } = createDeps();
+    describe('航路名のないタイル（広域）', () => {
+        const named = (routeId: unknown) => ({ businessName: `船社${String(routeId)}`, routeName: `航路${String(routeId)}` });
+
+        it('航路名を詳細 JSON で補う。近くの航路の一覧も同じ', async () => {
+            const { deps, viewModel } = createDeps();
+            deps.routeDetails.loadRouteDetails = vi.fn(async (routeId: unknown) => named(routeId)) as never;
+            await createDrawerUseCases(deps).selectRoute({
+                properties: { routeId: 7, businessName: 'タイルの船社' },
+                sourceId: 'geojson_sea_route',
+                zoom: 5,
+                nearbyRoutes: [
+                    { properties: { routeId: 7, businessName: 'タイルの船社' }, sourceId: 'geojson_sea_route' },
+                    { properties: { routeId: 8 }, sourceId: 'geojson_sea_route' },
+                ],
+            });
+
+            expect(viewModel.getState().content).toMatchObject({
+                title: 'タイルの船社',
+                body: {
+                    properties: { businessName: 'タイルの船社', routeName: '航路7' },
+                    nearbyRoutes: [{ properties: { routeId: 7, routeName: '航路7' } }, { properties: { routeId: 8, businessName: '船社8', routeName: '航路8' } }],
+                },
+            });
+        });
+
+        it('航路名のあるタイルなら、近くの航路の詳細は読みに行かない', async () => {
+            const { deps } = createDeps();
+            const nearbyRoutes = [7, 8].map((routeId) => ({ properties: { routeId, ...named(routeId) }, sourceId: 'geojson_sea_route' }));
+            await createDrawerUseCases(deps).selectRoute({ properties: nearbyRoutes[0].properties, sourceId: 'geojson_sea_route', zoom: 9, nearbyRoutes });
+            expect(deps.routeDetails.loadRouteDetails).toHaveBeenCalledTimes(1);
+        });
+    });
+
+    describe('港', () => {
+        const tileEvent = { properties: { portId: 'JP13001' }, coordinates: [139.8, 35.7] as [number, number] };
+
+        it('名前・位置・発着航路は、粗いタイルではなく港データから取る', async () => {
+            const { deps, viewModel } = createDeps();
             deps.ports.getPorts.mockResolvedValue({
                 type: 'FeatureCollection',
                 features: [{ type: 'Feature', properties: { portId: 'JP13001', portName: '日本橋' }, geometry: { type: 'Point', coordinates: [139.77, 35.68] } }],
             } as never);
-            return { viewModel, show, useCases: createDrawerUseCases(deps) };
+            await createDrawerUseCases(deps).selectPort(tileEvent);
+            expect(viewModel.getState().content).toMatchObject({ title: '日本橋', body: { kind: 'port' } });
+            expect(viewModel.getState().context).toEqual({ type: 'port', lat: 35.68, lng: 139.77, name: '日本橋' });
+        });
+
+        it('港データが読めなければ、タイルの名前と位置で開く。名前もなければ座標だけを共有する', async () => {
+            const { deps, viewModel } = createDeps();
+            deps.ports.getPorts.mockRejectedValue(new Error('offline'));
+            const useCases = createDrawerUseCases(deps);
+            await useCases.selectPort({ ...tileEvent, properties: { portId: 'JP13001', portName: '日本橋' } });
+            expect(viewModel.getState().context).toEqual({ type: 'port', lat: 35.7, lng: 139.8, name: '日本橋' });
+            await useCases.selectPort(tileEvent);
+            expect(viewModel.getState().content).toMatchObject({ title: '港' });
+            expect(viewModel.getState().context).toEqual({ type: 'coord', lat: 35.7, lng: 139.8 });
+        });
+    });
+
+    describe('観光周遊船', () => {
+        const click = (...cruiseIds: string[]) => ({ portId: 'JP13001', portName: '日本橋', cruiseIds, coordinates: [139.8, 35.7] as [number, number] });
+        const setup = () => {
+            const { deps, viewModel, show } = createDeps();
+            deps.cruiseDetails.loadCruise.mockImplementation(async (...args: unknown[]) => (
+                args[0] === '読めない' ? null : { businessName: `船社${String(args[0])}`, cruiseName: `周遊船${String(args[0])}`, portId: 'JP13001', season: '通年' }
+            ));
+            deps.ports.getPorts.mockResolvedValue({
+                type: 'FeatureCollection',
+                features: [{ type: 'Feature', properties: { portId: 'JP13001', portName: '日本橋' }, geometry: { type: 'Point', coordinates: [139.77, 35.68] } }],
+            } as never);
+            return { deps, viewModel, show, useCases: createDrawerUseCases(deps) };
         };
 
         it('乗り場に 1 件だけなら、その詳細を開く', async () => {
             const { useCases, viewModel } = setup();
-            await useCases.selectCruise({ portId: 'JP13001', cruises: [cruise('1')], coordinates: [139.77, 35.68] });
+            await useCases.selectCruise(click('1'));
 
             expect(viewModel.getState().content).toMatchObject({
-                title: '周遊船1', subtitle: '船社1', body: { kind: 'cruise', cruiseCount: 1, portName: '日本橋' },
+                title: '周遊船1', subtitle: '船社1', body: { kind: 'cruise', cruiseCount: 1, portName: '日本橋', details: { season: '通年' } },
             });
             // 前に開いた航路ではなく、乗り場を共有する
             expect(viewModel.getState().context).toEqual({ type: 'port', lat: 35.68, lng: 139.77, name: '日本橋' });
@@ -292,7 +356,7 @@ describe('drawerUseCases', () => {
 
         it('2 件以上なら一覧を開き、ドロワーの高さを保って詳細・一覧・乗り場の情報へ移れる', async () => {
             const { useCases, viewModel, show } = setup();
-            await useCases.selectCruise({ portId: 'JP13001', cruises: [cruise('1'), cruise('2')], coordinates: [139.77, 35.68] });
+            await useCases.selectCruise(click('1', '2'));
             expect(viewModel.getState().content).toMatchObject({ title: '日本橋', subtitle: '観光周遊船 2件', body: { kind: 'cruiseList' } });
 
             useCases.showCruise('2');
@@ -305,6 +369,26 @@ describe('drawerUseCases', () => {
             expect(viewModel.getState().content).toMatchObject({ title: '日本橋', subtitle: '港湾情報', body: { kind: 'port' } });
             // 地図から開いた最初の 1 回だけ、通常の高さで開く
             expect(show.mock.calls.map((args) => args[1])).toEqual([undefined, { keepHeight: true }, { keepHeight: true }, { keepHeight: true }]);
+        });
+
+        it('読めなかった周遊船は除き、1 件も読めなければ乗り場の情報を開く', async () => {
+            const { useCases, viewModel } = setup();
+            await useCases.selectCruise(click('1', '読めない'));
+            expect(viewModel.getState().content).toMatchObject({ title: '周遊船1', body: { kind: 'cruise', cruiseCount: 1 } });
+            await useCases.selectCruise(click('読めない'));
+            expect(viewModel.getState().content).toMatchObject({ title: '日本橋', body: { kind: 'port' } });
+        });
+
+        it('読み込み中に別の点を選んだら、後から選んだほうだけを出す', async () => {
+            const { deps, useCases, viewModel, show } = setup();
+            let finish: (details: CruiseDetails) => void = () => {};
+            deps.cruiseDetails.loadCruise.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+            const slow = useCases.selectCruise(click('1'));
+            await useCases.selectPort({ properties: { portId: 'JP13001' }, coordinates: [139.8, 35.7] });
+            finish({ cruiseName: '遅い周遊船' });
+            await slow;
+            expect(show).toHaveBeenCalledTimes(1);
+            expect(viewModel.getState().content?.body).toMatchObject({ kind: 'port' });
         });
     });
 });

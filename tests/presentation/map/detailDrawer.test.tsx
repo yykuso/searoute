@@ -390,6 +390,12 @@ describe('SeaRouteDrawerBody', () => {
         expect(actions.zoomToRouteSection).toHaveBeenCalledWith('route-1', 'line-2', 'geojson_sea_route');
     });
 
+    it('区間の港名がなければ（広域のタイル）「選択部分」を出さない', () => {
+        render(<SeaRouteDrawerBody actions={createActions()} properties={{ routeId: 10101, lineId: 1, routeName: '本線' }} sourceId="geojson_sea_route" />);
+        expect(document.querySelector('[data-drawer-action="zoom-route"]')).toBeTruthy();
+        expect(document.querySelector('[data-drawer-action="zoom-route-section"]')).toBeNull();
+    });
+
     it('乗船時間を区間ごとの行で、運航状況をバッジで表示し、情報確認日は出さない', () => {
         render(
             <SeaRouteDrawerBody actions={createActions()}

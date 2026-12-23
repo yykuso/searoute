@@ -22,6 +22,7 @@ import { configureLoadingIndicator } from '../adapters/data/dataLoader';
 import { wikipediaImageSearch } from '../adapters/data/wikipediaImageAdapter';
 import { nominatimGeocoding } from '../adapters/geocoding/nominatimGeocodingAdapter';
 import { ContainerControl } from '../adapters/map/controlContainer';
+import { createCruiseDetailsRepository } from '../adapters/data/cruiseDetailsRepository';
 import { focusSharedRoute, portRepository, setCruiseClickHandler, setPortClickHandler } from '../adapters/map/geoJsonLayerAdapter';
 import { layerManager } from '../adapters/map/layerManager';
 import { mapCamera } from '../adapters/map/mapCamera';
@@ -70,6 +71,7 @@ export function createMapServices(): MapPageServices {
         camera: mapCamera,
         marker,
         ports: portRepository,
+        cruiseDetails: createCruiseDetailsRepository(),
         navigation: browserNavigation,
     });
 
