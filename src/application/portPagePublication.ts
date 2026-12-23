@@ -3,7 +3,7 @@
  */
 import { buildPortPagePath, regionLabel } from '../domain/portPage';
 import type { PortPageView } from '../domain/portPage';
-import { SHARE_CARD_IMAGE_URL, buildWebPageImageData } from './shareImages';
+import { SHARE_CARD_IMAGE_URL, SHARE_SQUARE_IMAGE_URL, buildWebPageImageData } from './shareImages';
 
 const SITE_TITLE = 'おでかけ航路マップ';
 export const PORT_LIST_PATH = '/port/';
@@ -44,9 +44,9 @@ function metaTags({ title, description, url, type }: { title: string; descriptio
         `<meta property="og:title" content="${safeTitle}">`,
         `<meta property="og:description" content="${safeDescription}">`,
         `<meta property="og:type" content="${type}">`,
-        `<meta property="og:image" content="${SHARE_CARD_IMAGE_URL}">`,
+        `<meta property="og:image" content="${SHARE_SQUARE_IMAGE_URL}">`,
         '<meta property="og:image:width" content="1200">',
-        '<meta property="og:image:height" content="630">',
+        '<meta property="og:image:height" content="1200">',
         '<meta name="twitter:card" content="summary_large_image">',
         `<meta name="twitter:title" content="${safeTitle}">`,
         `<meta name="twitter:description" content="${safeDescription}">`,

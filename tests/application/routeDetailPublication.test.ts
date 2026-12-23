@@ -64,7 +64,7 @@ describe('buildRouteDetailHead', () => {
         expect(head).toContain('<link rel="canonical" href="https://searoute.info/route/10101/">');
         expect(head).toContain('<meta property="og:url" content="https://searoute.info/route/10101/">');
         expect(head).toContain('<meta property="og:type" content="article">');
-        expect(head).toContain('<meta property="og:image" content="https://searoute.info/img/share-card.png">');
+        expect(head).toContain('<meta property="og:image" content="https://searoute.info/img/share-square.png">');
         expect(head).toContain('<meta name="twitter:card" content="summary_large_image">');
         expect(head).toContain('<meta name="twitter:image" content="https://searoute.info/img/share-card.png">');
         expect(head).toContain('<title>ハートランドフェリー 稚内～利礼島（鴛泊）～礼文（香深） | おでかけ航路マップ</title>');
