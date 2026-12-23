@@ -131,7 +131,7 @@ flowchart TD
 | adapters/map | mapFactory.ts | MapLibre 地図生成・標準コントロール・ジオコーダー・ピン |
 | adapters/map | geocoderSuggestion.ts / geocoderScrollGuard.ts | 検索候補の表示、検索欄でのスクロール抑止 |
 | adapters/map | controlContainer.ts | React で中身を描画する MapLibre コントロールのコンテナ |
-| adapters/map | geoJsonLayerAdapter.ts | GeoJSON（港湾・観光周遊船）レイヤー・クリックイベント・共有航路のフォーカス |
+| adapters/map | geoJsonLayerAdapter.ts | 港湾・観光周遊船の点（PMTiles）レイヤー・クリックイベント・共有航路のフォーカス |
 | adapters/map | pmtilesLayerAdapter.ts | PMTiles 航路レイヤー追加・フィルター・ズーム・ハイライト |
 | adapters/map | layerManager.ts | ベースマップ切替・オーバーレイ追加削除・表示順管理 |
 | adapters/map | embeddedRouteMap.ts / portPoints.ts / routeLineLayers.ts | 航路詳細・港ページの埋め込み地図と、その港・航路の線 |
