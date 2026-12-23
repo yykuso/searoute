@@ -24,6 +24,7 @@ import { createRouteDetailsRepository } from '../data/routeDetailsRepository';
 import { map } from './mapRegistry';
 import { filterNearby, getHitRadius, rankByDistance } from './routeHitTest';
 import type { ScreenPoint } from './routeHitTest';
+import { shareTileRequests, type TileLoad } from './sharedTileLoader';
 
 type Expression = unknown[];
 
@@ -139,7 +140,7 @@ export function setupPmtilesProtocol({ windowRef = globalThis as unknown as Pmti
     if (!windowRef.pmtiles || !windowRef.maplibregl) return;
     try {
         const protocol = new windowRef.pmtiles.Protocol();
-        windowRef.maplibregl.addProtocol('pmtiles', protocol.tile);
+        windowRef.maplibregl.addProtocol('pmtiles', shareTileRequests(protocol.tile as TileLoad));
         windowRef.__searoutePmtilesReady = true;
     } catch (error) {
         console.warn('PMTiles protocol setup failed:', error);

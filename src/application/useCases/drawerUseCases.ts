@@ -6,17 +6,20 @@
  */
 import {
     buildPortGoogleMapsUrl,
-    cruiseDetailsFromProperties,
+    fillRouteNames,
     formatCoordinate,
     getPortName,
     splitBusinessName,
 } from '../../domain/seaRoute';
-import type { PortCollection, PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
+import type { CruiseDetails, CruiseProperties, PortCollection, PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
+import type { ShareContext } from '../../domain/shareContext';
 import type {
     AnalyticsPort,
     CruiseClickEvent,
+    CruiseDetailsRepository,
     GeocodingService,
     ImageSearchPort,
+    LngLat,
     MapCameraPort,
     MarkerPort,
     NavigationPort,
@@ -40,6 +43,7 @@ export interface DrawerUseCaseDeps {
     camera: MapCameraPort;
     marker: MarkerPort;
     ports: PortRepository;
+    cruiseDetails: CruiseDetailsRepository;
     navigation: NavigationPort;
     drawerViewModel: Pick<DrawerViewModel, 'setContext' | 'show' | 'hide' | 'updateBody'>;
 }
@@ -69,6 +73,7 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         camera,
         marker,
         ports,
+        cruiseDetails,
         navigation,
         drawerViewModel,
     } = deps;
@@ -98,7 +103,8 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         }
     }
 
-    function showRoute(properties: RouteProperties, details: RouteDetails, sourceId: string, nearbyRoutes?: NearbyRoute[], options?: ShowDrawerOptions): void {
+    function showRoute(tileProperties: RouteProperties, details: RouteDetails, sourceId: string, nearbyRoutes?: NearbyRoute[], options?: ShowDrawerOptions): void {
+        const properties = fillRouteNames(tileProperties, details);
         const businessNameParts = splitBusinessName(properties.businessName);
         const body: DrawerBody = {
             kind: 'route',
@@ -160,7 +166,10 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
     async function openClickedRoute(event: RouteClickEvent, options?: ShowDrawerOptions): Promise<void> {
         const { properties, sourceId } = event;
         const isLatest = beginSelection();
-        const details = await routeDetails.loadRouteDetails(properties.routeId, sourceId);
+        const [details, nearbyRoutes] = await Promise.all([
+            routeDetails.loadRouteDetails(properties.routeId, sourceId),
+            event.nearbyRoutes && fillNearbyRouteNames(event.nearbyRoutes),
+        ]);
         if (!isLatest()) return;
 
         drawerViewModel.setContext({
@@ -171,65 +180,108 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
             lng: event.lngLat?.lng,
             zoom: event.zoom,
         });
-        showRoute(properties, details, sourceId, event.nearbyRoutes, options);
+        showRoute(properties, details, sourceId, nearbyRoutes, options);
+    }
+
+    /** 「近くの航路」の一覧に出す名前を、タイルになければ詳細 JSON で補う */
+    function fillNearbyRouteNames(routes: NearbyRoute[]): Promise<NearbyRoute[]> {
+        return Promise.all(routes.map(async (route) => (
+            route.properties.routeName
+                ? route
+                : { ...route, properties: fillRouteNames(route.properties, await routeDetails.loadRouteDetails(route.properties.routeId, route.sourceId)) }
+        )));
+    }
+
+    /**
+     * 点（港・周遊船）の乗り場を港データから引く。広域のタイルは座標が粗く名前もないので、あれば港データのほうを使う
+     */
+    function findPort(portData: PortCollection | null, tile: PortProperties, tileCoordinates: LngLat): { properties: PortProperties; name: string; context: ShareContext } {
+        const feature = tile.portId ? portData?.features.find(({ properties }) => properties.portId === tile.portId) : undefined;
+        const properties = feature?.properties ?? tile;
+        const [lng, lat] = (feature?.geometry?.coordinates as LngLat | undefined) ?? tileCoordinates;
+        const hasName = Boolean(properties.Name || properties.portName);
+        return {
+            properties,
+            name: hasName ? getPortName(properties) : '港',
+            // 共有 URL は港を名前で引くので、名前がなければ座標だけを共有する
+            context: hasName ? { type: 'port', lat, lng, name: getPortName(properties) } : { type: 'coord', lat, lng },
+        };
     }
 
     /** 地図上の港湾クリック */
     async function selectPort(event: PortClickEvent): Promise<void> {
-        const portName = getPortName(event.properties);
-        const [lng, lat] = event.coordinates;
         const isLatest = beginSelection();
         const portData = await loadPortData();
         if (!isLatest()) return;
-        drawerViewModel.setContext({ type: 'port', lat, lng, name: portName });
-        showPort(event.properties, portName, portData);
+        const { properties, name, context } = findPort(portData, event.properties, event.coordinates);
+        drawerViewModel.setContext(context);
+        showPort(properties, name, portData);
     }
 
     // 直近に押した観光周遊船のピン（一覧と詳細の行き来・乗り場の表示で使う）
-    let lastCruiseClick: { event: CruiseClickEvent; port: PortProperties | null; portData: PortCollection | null } | null = null;
+    let lastCruiseClick: {
+        cruises: Array<{ properties: CruiseProperties; details: CruiseDetails }>;
+        port: PortProperties;
+        portName: string;
+        portData: PortCollection | null;
+    } | null = null;
 
     /** 地図上の観光周遊船クリック。その乗り場の周遊船が 1 件なら詳細、2 件以上なら一覧を開く */
     async function selectCruise(event: CruiseClickEvent): Promise<void> {
         const isLatest = beginSelection();
-        const portData = await loadPortData();
+        const [portData, loaded] = await Promise.all([
+            loadPortData(),
+            Promise.all(event.cruiseIds.map(async (cruiseId) => ({ cruiseId, details: await cruiseDetails.loadCruise(cruiseId) }))),
+        ]);
         if (!isLatest()) return;
-        const port = portData?.features.find((feature) => feature.properties.portId === event.portId)?.properties ?? null;
-        lastCruiseClick = { event, port, portData };
+        const { properties: port, name: portName, context } = findPort(portData, { portId: event.portId, portName: event.portName }, event.coordinates);
+        // 読めなかった周遊船は出さない
+        const cruises = loaded.flatMap(({ cruiseId, details }) => (details ? [{
+            properties: {
+                cruiseId,
+                businessName: details.businessName ?? '',
+                cruiseName: details.cruiseName ?? '',
+                portId: event.portId,
+                color: details.color,
+            },
+            details,
+        }] : []));
+        lastCruiseClick = { cruises, port, portName, portData };
         // 共有 URL は乗り場を指す（周遊船そのものの共有は未対応）
-        const [lng, lat] = event.coordinates;
-        drawerViewModel.setContext(port ? { type: 'port', lat, lng, name: getPortName(port) } : { type: 'coord', lat, lng });
-        if (event.cruises.length === 1) {
-            openCruise(event.cruises[0].cruiseId);
+        drawerViewModel.setContext(context);
+        if (cruises.length === 0) {
+            showPort(port, portName, portData);
+        } else if (cruises.length === 1) {
+            openCruise(cruises[0].properties.cruiseId);
         } else {
             openCruiseList();
-            analytics.trackEvent('cruise_list_click', 'map', port ? getPortName(port) : event.portId);
+            analytics.trackEvent('cruise_list_click', 'map', portName);
         }
     }
 
     /** 同じ乗り場の周遊船の一覧 */
     function openCruiseList(options?: ShowDrawerOptions): void {
         if (!lastCruiseClick) return;
-        const { event, port } = lastCruiseClick;
-        const portName = port ? getPortName(port) : null;
+        const { cruises, portName } = lastCruiseClick;
         showDrawerWithPinClear(
-            { kind: 'cruiseList', cruises: event.cruises, portName },
-            portName ?? '観光周遊船',
-            `観光周遊船 ${event.cruises.length}件`,
+            { kind: 'cruiseList', cruises: cruises.map(({ properties }) => properties), portName },
+            portName,
+            `観光周遊船 ${cruises.length}件`,
             options,
         );
     }
 
-    /** 周遊船の詳細（詳細は点に持たせてあるので、タップ時に読みに行かない） */
+    /** 周遊船の詳細 */
     function openCruise(cruiseId: string, options?: ShowDrawerOptions): void {
-        const properties = lastCruiseClick?.event.cruises.find((cruise) => cruise.cruiseId === cruiseId);
-        if (!lastCruiseClick || !properties) return;
-        const { event, port } = lastCruiseClick;
+        const cruise = lastCruiseClick?.cruises.find(({ properties }) => properties.cruiseId === cruiseId);
+        if (!lastCruiseClick || !cruise) return;
+        const { properties, details } = cruise;
         showDrawerWithPinClear({
             kind: 'cruise',
             properties,
-            details: cruiseDetailsFromProperties(properties),
-            cruiseCount: event.cruises.length,
-            portName: port ? getPortName(port) : null,
+            details,
+            cruiseCount: lastCruiseClick.cruises.length,
+            portName: lastCruiseClick.portName,
         }, properties.cruiseName, properties.businessName, options);
         analytics.trackEvent('cruise_click', 'map', properties.cruiseName);
     }
@@ -240,9 +292,9 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
 
     /** 周遊船のドロワーから乗り場の情報を開く */
     function showCruisePort(): void {
-        if (!lastCruiseClick?.port) return;
-        const { port, portData } = lastCruiseClick;
-        showPort(port, getPortName(port), portData, { keepHeight: true });
+        if (!lastCruiseClick) return;
+        const { port, portName, portData } = lastCruiseClick;
+        showPort(port, portName, portData, { keepHeight: true });
     }
 
     /** 右クリック・長押し地点の座標ドロワー */

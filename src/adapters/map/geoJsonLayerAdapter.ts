@@ -2,12 +2,12 @@
  * GeoJSONレイヤー管理モジュール
  *
  * 責務:
- * - 港湾データのGeoJSONレイヤーの追加・描画
+ * - 港・観光周遊船の点（PMTiles）のレイヤーの追加・描画
  * - マーカー画像の読み込みと管理
- * - GeoJSONレイヤーのクリックイベント通知（ドロワー表示は application 側）
+ * - 点のクリックイベント通知（ドロワー表示は application 側）
  * - 共有URLの航路へのカメラ移動・強調（RouteMapPort.focusSharedRoute）
  */
-import type { FeatureCollection, Point } from 'geojson';
+import type { Point } from 'geojson';
 import type { ExpressionSpecification, MapGeoJSONFeature, MapMouseEvent, SymbolLayerSpecification } from 'maplibre-gl';
 import type {
     CruiseClickEvent,
@@ -17,9 +17,9 @@ import type {
 } from '../../application/ports';
 import { ROUTE_DATA_BASE_URL } from '../../config/routeData';
 import { getDrawerCenterOffset } from './drawerSpace';
-import { getRouteLayerConfig, getRouteShareOverview } from '../../config/routeLayers';
-import { getPortName, groupCruisesByPort } from '../../domain/seaRoute';
-import type { CruisePinProperties, CruiseProperties, GeoJsonFeature, PortCollection, PortProperties, RouteProperties } from '../../domain/seaRoute';
+import { getRouteLayerConfig, getRouteShareOverview, UNIFIED_PMTILES_PATH } from '../../config/routeLayers';
+import { parseCruiseIds } from '../../domain/seaRoute';
+import type { CruisePinProperties, GeoJsonFeature, PortCollection, PortProperties, RouteProperties } from '../../domain/seaRoute';
 import { loadData } from '../data/dataLoader';
 import { map } from './mapRegistry';
 import {
@@ -39,8 +39,10 @@ export { setRouteFilters, toggleSuspendedRoutes } from './pmtilesLayerAdapter';
 
 /** 港湾データ（searoute-pmtiles の乗り場マスターから生成して配信） */
 const PORT_DATA_URL = `${ROUTE_DATA_BASE_URL}/lightweight/portData.geojson`;
-/** 観光周遊船の点（試作。本番では PMTiles の seaRoute_cruise レイヤーから描く想定） */
-const CRUISE_DATA_URL = `${ROUTE_DATA_BASE_URL}/geojson/seaRoute_cruise.geojson`;
+/** 港・観光周遊船の点のタイル */
+const POINT_TILES_URL = `pmtiles://${UNIFIED_PMTILES_PATH}`;
+/** 点を出し始めるズーム（タイルにもこのズームからしか入っていない） */
+const POINT_MIN_ZOOM = 7;
 
 type RouteFeature = GeoJsonFeature<RouteProperties>;
 
@@ -66,14 +68,12 @@ export function setPortClickHandler(handler: ((event: PortClickEvent) => void) |
 
 // 観光周遊船クリック時の通知先
 let cruiseClickHandler: (event: CruiseClickEvent) => void = () => {};
-// 乗り場ごとの周遊船（レイヤー追加時に作る）
-let cruisesByPort = new Map<string, CruiseProperties[]>();
 
 export function setCruiseClickHandler(handler: ((event: CruiseClickEvent) => void) | null): void {
     cruiseClickHandler = handler ?? (() => {});
 }
 
-/** 港湾データ（レイヤー追加時に読み込んだものを再利用） */
+/** 港湾データ（点の表示には使わない。発着航路などを出すとき、最初の 1 回だけ読む） */
 export const portRepository: PortRepository = {
     async getPorts() {
         if (!geoJsonDataCache.geojson_port) {
@@ -203,15 +203,14 @@ export async function focusSharedRoute({ routeId, sourceId, lat, lng, zoom }: Sh
  */
 export async function addGeoJsonLayer(id: string): Promise<boolean> {
     if (id === 'geojson_port') {
-        await addGeoJsonPortLayer();
+        addPortLayer();
         addPortClickEvent('geojson_port');
         return true;
     } else if (id === 'geojson_cruise') {
-        await addCruiseLayer();
+        addCruiseLayer();
         addPointClickEvent('geojson_cruise', (feature, coordinates) => {
-            const { portId } = feature.properties as CruisePinProperties;
-            const cruises = cruisesByPort.get(portId);
-            if (cruises) cruiseClickHandler({ portId, cruises, coordinates });
+            const { portId, portName, cruiseIds } = feature.properties as CruisePinProperties;
+            cruiseClickHandler({ portId, portName, cruiseIds: parseCruiseIds(cruiseIds), coordinates });
         });
         return true;
     } else if (getRouteLayerConfig(id)) {
@@ -291,73 +290,37 @@ const POINT_TEXT_PAINT: NonNullable<SymbolLayerSpecification['paint']> = {
     'text-halo-width': 2,
 };
 
-async function addGeoJsonPortLayer(): Promise<void> {
+function addPointLayer(id: string, sourceLayer: string, image: string, layout: SymbolLayerSpecification['layout'] = {}): void {
     addPointMarkers();
-
-    const portGeojson = await loadData<PortCollection>(PORT_DATA_URL);
-    geoJsonDataCache.geojson_port = portGeojson;
-
-    map.addSource('geojson_port', {
-        type: 'geojson',
-        data: portGeojson as unknown as FeatureCollection,
-    });
+    map.addSource(id, { type: 'vector', url: POINT_TILES_URL });
     map.addLayer({
-        id: 'geojson_port',
+        id,
         type: 'symbol',
-        source: 'geojson_port',
+        source: id,
+        'source-layer': sourceLayer,
+        minzoom: POINT_MIN_ZOOM,
         layout: {
-            'icon-image': 'port_marker',
+            'icon-image': image,
             'icon-size': POINT_ICON_SIZE,
-            'text-field': [
-                'step', ['zoom'],
-                '',
-                8, ['coalesce', ['get', 'Name'], ['get', 'portName'], ''],
-            ],
+            'text-field': ['step', ['zoom'], '', 8, ['coalesce', ['get', 'portName'], '']],
             ...POINT_TEXT_LAYOUT,
+            ...layout,
         },
         paint: POINT_TEXT_PAINT,
     });
 }
 
+/** 港の丸。ズーム 8 から名前 */
+function addPortLayer(): void {
+    addPointLayer('geojson_port', 'port', 'port_marker');
+}
+
 /**
- * 観光周遊船のピン（乗り場ごとに 1 つ）。ズーム 7 から丸、8 から港の名前
+ * 観光周遊船のピン（乗り場ごとに 1 つ）。ズーム 8 から港の名前
  * 乗り場と同じ座標なので、港レイヤーより上に置いて（layerPriorities）港の丸の代わりに表示する
  */
-async function addCruiseLayer(): Promise<void> {
-    addPointMarkers();
-    const [cruiseGeojson, ports] = await Promise.all([
-        loadData<FeatureCollection<Point, CruiseProperties>>(CRUISE_DATA_URL),
-        portRepository.getPorts().catch(() => null), // 取れなければ名前なしで出す
-    ]);
-    if (map.getSource('geojson_cruise')) return;
-    const portNames = new Map(ports?.features.map(({ properties }) => [properties.portId, getPortName(properties)]));
-    const grouped = groupCruisesByPort(cruiseGeojson.features, portNames);
-    cruisesByPort = grouped.cruisesByPort;
-    map.addSource('geojson_cruise', {
-        type: 'geojson',
-        data: {
-            type: 'FeatureCollection',
-            features: grouped.pins.map(({ properties, coordinates }) => ({
-                type: 'Feature',
-                properties: { ...properties },
-                geometry: { type: 'Point', coordinates },
-            })),
-        },
-    });
-    map.addLayer({
-        id: 'geojson_cruise',
-        type: 'symbol',
-        source: 'geojson_cruise',
-        minzoom: 7,
-        layout: {
-            'icon-image': 'cruise_marker',
-            'icon-size': POINT_ICON_SIZE,
-            'text-field': ['step', ['zoom'], '', 8, ['get', 'portName']],
-            ...POINT_TEXT_LAYOUT,
-            'text-optional': true,
-        },
-        paint: POINT_TEXT_PAINT,
-    });
+function addCruiseLayer(): void {
+    addPointLayer('geojson_cruise', 'seaRoute_cruise', 'cruise_marker', { 'text-optional': true });
 }
 
 /**
