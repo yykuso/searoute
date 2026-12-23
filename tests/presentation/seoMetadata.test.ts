@@ -79,12 +79,12 @@ describe('routeList.html の検索向けメタデータ', () => {
 });
 
 describe('og:image と 404 ページ', () => {
-    it.each(['index.html', 'routeList.html'])('%s の og:image は絶対URLの share-card.png', (fileName) => {
+    it.each(['index.html', 'routeList.html'])('%s の og:image は絶対URLの share-square.png', (fileName) => {
         const html = readFileSync(`${projectRoot}pages/${fileName}`, 'utf8');
         const { document } = new JSDOM(html).window;
 
         expect(document.querySelector('meta[property="og:image"]')?.getAttribute('content')).toBe(
-            'https://searoute.info/img/share-card.png',
+            'https://searoute.info/img/share-square.png',
         );
     });
 
