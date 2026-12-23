@@ -124,6 +124,10 @@
     .maplibregl-ctrl-bottom-right {
       right: env(safe-area-inset-right);
     }
+    /* 出典の文字があとから入っても枠が動かないよう、最初から画面の幅にしておく（枠は透明で、タップは下の地図に通る） */
+    .maplibregl-ctrl-bottom-right {
+      left: env(safe-area-inset-left);
+    }
     /* ジオコーダーの幅を事前確保 */
     .maplibregl-ctrl-geocoder {
       min-width: 200px;
