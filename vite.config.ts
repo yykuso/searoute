@@ -136,11 +136,14 @@ function prerenderPages(): Plugin {
 }
 
 const ENTRY_CSS_PLACEHOLDER = /<!-- searoute:entry-css[\s\S]*?-->/;
+/** 共通ヘッダーの高さのクラス。どのチャンクに Tailwind の CSS が入っているかを見分けるのに使う */
+const HEADER_CSS_MARKER = String.raw`.h-\(--rl-header-h\)`;
 const INJECTED_STYLESHEET = /[ \t]*<link rel="stylesheet" crossorigin href="(\/assets\/[^"]+\.css)">\n?/g;
 
 /**
  * Vite が注入するスタイルシートを従来どおり非同期読み込み（media=print → all。JavaScript 無効時は noscript で通常読み込み）にし、
  * index.html のプレースホルダー位置（インライン style より前）へ移して旧来のカスケード順を保つ
+ * 地図画面だけは、共通ヘッダーの CSS（Tailwind）を HTML に直接入れる。後から読むと、ヘッダーが崩れて見えてから動く（CLS）ため
  */
 function asyncStylesheets(): Plugin {
     return {
@@ -148,16 +151,28 @@ function asyncStylesheets(): Plugin {
         enforce: 'post',
         transformIndexHtml: {
             order: 'post',
-            handler(html) {
+            handler(html, { bundle, filename }) {
                 const links: string[] = [];
+                const isMapPage = resolve(filename) === resolve(PAGES_ROOT, 'index.html');
+                let headerCssInlined = false;
                 let result = html.replace(INJECTED_STYLESHEET, (_match, href: string) => {
+                    const asset = isMapPage ? bundle?.[href.slice(1)] : undefined;
+                    const css = asset?.type === 'asset' ? String(asset.source) : '';
+                    if (css.includes(HEADER_CSS_MARKER)) {
+                        headerCssInlined = true;
+                        links.push(`<style>${css}</style>`);
+                        return '';
+                    }
                     links.push(`<link rel="stylesheet" crossorigin href="${href}" media="print" onload="this.media='all'">`);
                     // JavaScript 無効だと onload が動かず media=print のままになるので、通常読み込みの代替を添える
                     links.push(`<noscript><link rel="stylesheet" crossorigin href="${href}"></noscript>`);
                     return '';
                 });
+                if (isMapPage && bundle && !headerCssInlined) {
+                    throw new Error('index.html に共通ヘッダーの CSS を入れられません（HEADER_CSS_MARKER を含む CSS が見つかりません）');
+                }
                 if (ENTRY_CSS_PLACEHOLDER.test(result)) {
-                    result = result.replace(ENTRY_CSS_PLACEHOLDER, links.join('\n  '));
+                    result = result.replace(ENTRY_CSS_PLACEHOLDER, () => links.join('\n  '));
                 } else if (links.length > 0) {
                     result = result.replace('</head>', `  ${links.join('\n  ')}\n</head>`);
                 }
