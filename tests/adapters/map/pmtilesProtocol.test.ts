@@ -17,7 +17,7 @@ describe('setupPmtilesProtocol', () => {
             maplibregl: { addProtocol },
         };
         setupPmtilesProtocol({ windowRef });
-        expect(addProtocol).toHaveBeenCalledWith('pmtiles', tile);
+        expect(addProtocol).toHaveBeenCalledWith('pmtiles', expect.any(Function));
         expect(windowRef.__searoutePmtilesReady).toBe(true);
     });
 

@@ -20,6 +20,8 @@ export interface RouteProperties {
 
 /** 航路ID単位の詳細JSON */
 export interface RouteDetails {
+    businessName?: string;
+    routeName?: string;
     url?: string;
     freqInfo?: string;
     info?: string;
@@ -34,25 +36,22 @@ export interface RouteDetails {
     [key: string]: unknown;
 }
 
-/**
- * 観光周遊船の点のプロパティ（seaRoute_cruise.geojson）
- * ドロワーに出す詳細も点に持つ（タップ時に details を読みに行かない）。入れ子は JSON 文字列
- */
+/** ドロワーに出す観光周遊船（詳細 JSON から作る） */
 export interface CruiseProperties {
     cruiseId: string;
     businessName: string;
     cruiseName: string;
     portId: string;
     color?: string;
-    water?: string;
-    url?: string;
-    season?: string;
-    shipName?: string;
-    info?: string;
-    /** CruiseCourse[] の JSON */
-    courses?: string;
-    /** { title, url }[] の JSON */
-    wikipedia?: string;
+}
+
+/** 広域のタイルは航路名を持たないので、なければ詳細 JSON の名前を使う */
+export function fillRouteNames(properties: RouteProperties, details: RouteDetails): RouteProperties {
+    return {
+        ...properties,
+        businessName: properties.businessName || details.businessName,
+        routeName: properties.routeName || details.routeName,
+    };
 }
 
 /** 観光周遊船のコース（details/seaRoute_cruise/<cruiseId>.json の courses） */
@@ -76,63 +75,21 @@ export interface CruiseDetails {
     shipName?: string;
     info?: string;
     wikipedia?: { title: string; url: string }[];
+    color?: string;
     lastChecked?: string;
 }
 
-function parseJsonArray<T>(value: unknown): T[] {
-    if (typeof value !== 'string') return [];
-    try {
-        const parsed: unknown = JSON.parse(value);
-        return Array.isArray(parsed) ? parsed as T[] : [];
-    } catch {
-        return [];
-    }
-}
-
-/** 点のプロパティからドロワー用の詳細を作る */
-export function cruiseDetailsFromProperties(properties: CruiseProperties): CruiseDetails {
-    const details: CruiseDetails = {
-        courses: parseJsonArray<CruiseCourse>(properties.courses),
-        wikipedia: parseJsonArray<{ title: string; url: string }>(properties.wikipedia),
-    };
-    if (properties.water === 'sea' || properties.water === 'lake' || properties.water === 'river') details.water = properties.water;
-    for (const key of ['url', 'season', 'shipName', 'info'] as const) {
-        const value = properties[key];
-        if (typeof value === 'string' && value) details[key] = value;
-    }
-    return details;
-}
-
-/** 乗り場ごとにまとめた観光周遊船の点（地図のピン） */
+/** 乗り場ごとにまとめた観光周遊船の点（PMTiles の seaRoute_cruise レイヤー） */
 export interface CruisePinProperties {
     portId: string;
-    /** 地図に出す名前（港の名前。分からなければ空） */
+    /** 地図に出す名前（港の名前） */
     portName: string;
+    /** その乗り場の周遊船の ID（カンマ区切り） */
+    cruiseIds: string;
 }
 
-/**
- * 観光周遊船を乗り場（portId）ごとにまとめる。同じ乗り場の周遊船は座標が同じで、点のままだと 1 件しか押せないため
- */
-export function groupCruisesByPort(features: Array<{ properties: CruiseProperties; geometry: { coordinates: number[] } }>, portNames: ReadonlyMap<string | undefined, string>): {
-    pins: Array<{ properties: CruisePinProperties; coordinates: [number, number] }>;
-    cruisesByPort: Map<string, CruiseProperties[]>;
-} {
-    const cruisesByPort = new Map<string, CruiseProperties[]>();
-    const coordinatesByPort = new Map<string, [number, number]>();
-    for (const { properties, geometry } of features) {
-        const cruises = cruisesByPort.get(properties.portId);
-        if (cruises) {
-            cruises.push(properties);
-        } else {
-            cruisesByPort.set(properties.portId, [properties]);
-            coordinatesByPort.set(properties.portId, [geometry.coordinates[0], geometry.coordinates[1]]);
-        }
-    }
-    const pins = [...cruisesByPort.keys()].map((portId) => ({
-        properties: { portId, portName: portNames.get(portId) ?? '' },
-        coordinates: coordinatesByPort.get(portId) as [number, number],
-    }));
-    return { pins, cruisesByPort };
+export function parseCruiseIds(value: unknown): string[] {
+    return typeof value === 'string' ? value.split(',').filter(Boolean) : [];
 }
 
 /** 港湾フィーチャーのプロパティ */

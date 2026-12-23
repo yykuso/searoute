@@ -200,7 +200,7 @@
 
 ### 5.3 港湾データ
 
-港湾データは searoute-pmtiles の乗り場マスター（`ports/ports.geojson`）から生成した `lightweight/portData.geojson` を航路データと同じ配信元から読み込む。主なプロパティは乗り場 ID（`portId`）と港名（`portName`）である。
+港湾・観光周遊船の点は航路と同じ `searoute.pmtiles`（`port`・`seaRoute_cruise` レイヤー、ズーム 7 から）で描く。発着航路などの港湾データは、点を選んだときに searoute-pmtiles の乗り場マスター（`ports/ports.geojson`）から生成した `lightweight/portData.geojson` を航路データと同じ配信元から読み込む。主なプロパティは乗り場 ID（`portId`）と港名（`portName`）である。
 
 ## 6. アーキテクチャ
 
