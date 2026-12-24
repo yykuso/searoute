@@ -30,7 +30,7 @@ export function TermsPage() {
             </Section>
             <Section title="著作権とデータの利用">
                 <p>
-                    当サイトの航路・港データは CC BY 4.0、ソースコードは MIT License で公開しています。利用条件や、背景地図・画像などの権利については、
+                    当サイトの航路・港データは ODbL、ソースコードは MIT License で公開しています。利用条件や、背景地図・画像などの権利については、
                     <TextLink href="/data">データ・ライセンス</TextLink>
                     をご確認ください。
                 </p>
