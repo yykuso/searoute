@@ -3,6 +3,7 @@ import { CONTACT_FORM_URL, OPERATOR_HANDLE } from '../common/siteInfo';
 import { BulletList, InfoPageLayout, Section, TextLink } from './InfoPageLayout';
 
 const CC_BY_URL = 'https://creativecommons.org/licenses/by/4.0/deed.ja';
+const OSM_COPYRIGHT_URL = 'https://www.openstreetmap.org/copyright';
 
 export function DataPage({ buildNumber }: { buildNumber: string }) {
     return (
@@ -17,7 +18,13 @@ export function DataPage({ buildNumber }: { buildNumber: string }) {
                 </BulletList>
             </Section>
             <Section title="データの作り方">
-                <p>航路の線と港の位置は、運営者が作成しています。</p>
+                <p>航路の線・港の位置・紹介文などのデータは、運営者が生成AIも使って作成しています。</p>
+                <p>
+                    生成AIによる成果物を含むため、内容に誤りがある場合があります。運航状況などの最新情報は、必ず運航会社の公式サイトでご確認ください。
+                </p>
+                <p>
+                    航路の線と港の位置の一部は、OpenStreetMap のデータをもとに作成しています（<TextLink href={OSM_COPYRIGHT_URL}>&copy; OpenStreetMap contributors</TextLink>、ODbL）。
+                </p>
                 <p>
                     航路や乗り場を探すためのおおよその位置であり、実際の運航経路や乗り場を厳密に示すものではありません。航海には使用できません。
                 </p>
@@ -35,6 +42,7 @@ export function DataPage({ buildNumber }: { buildNumber: string }) {
                     航路データ: <TextLink href="https://x.com/yy_kuso">{OPERATOR_HANDLE}</TextLink>（<TextLink href={CC_BY_URL}>CC BY 4.0</TextLink>）を加工して作成
                 </p>
                 <p>データは GitHub の <TextLink href="https://github.com/yykuso/searoute-pmtiles">searoute-pmtiles</TextLink> から入手できます。</p>
+                <p>OpenStreetMap をもとにした部分には、<TextLink href={OSM_COPYRIGHT_URL}>OpenStreetMap の利用条件（ODbL）</TextLink>も適用される場合があります。</p>
                 <p>この利用条件の対象は航路・港データだけです。背景地図・画像・アイコン・ソースコードには、それぞれ別の利用条件があります。</p>
             </Section>
             <Section title="背景地図">
