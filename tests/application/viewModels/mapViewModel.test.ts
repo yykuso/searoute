@@ -58,6 +58,13 @@ describe('mapViewModel', () => {
         expect(viewModel.getState().enabledLayers).toEqual(['tile_openseamap']);
     });
 
+    it('保存された設定がなければ国内航路と港を表示し、あれば保存された内容を優先する', () => {
+        expect(createMapViewModel().getState().enabledLayers).toEqual(['geojson_sea_route', 'geojson_port']);
+
+        const saved = createMapViewModel({ getCookieImpl: (name) => (name === 'currentLayer' ? 'geojson_sea_route' : null) });
+        expect(saved.getState().enabledLayers).toEqual(['geojson_sea_route']);
+    });
+
     it('追加の完了前にオフにしても、最終的にレイヤーが外れる', async () => {
         let finishAdd: () => void = () => {};
         const addOverLayer = vi.fn(() => new Promise<void>((resolve) => { finishAdd = resolve; }));
