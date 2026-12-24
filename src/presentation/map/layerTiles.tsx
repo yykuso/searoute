@@ -157,23 +157,6 @@ const LAYER_TILES: Record<string, LayerTile> = {
             </>
         ),
     },
-    geojson_airport: {
-        label: '空港・航空路線',
-        // 雲の上を飛ぶ旅客機と、弧の路線
-        art: (
-            <>
-                {fill('#bfe0f7')}
-                <circle cx="13" cy="13" r="6" fill="#fff4d4" />
-                <path d="M-2 47C10 20 34 8 62 12" fill="none" stroke="#7c3aed" strokeWidth="2.6" strokeDasharray="4.4 2.8" />
-                <g transform="translate(31 27) rotate(58) scale(1.75) translate(-12 -12)">
-                    <path d={PLANE} fill="#8fa9c0" transform="translate(1 1.2)" />
-                    <path d={PLANE} fill={WHITE} />
-                </g>
-                <path d="M-2 62V50A8 8 0 0 1 11 46A10 10 0 0 1 29 48A8 8 0 0 1 43 50A9 9 0 0 1 62 52V62Z" fill={WHITE} />
-                <path d="M-2 62V57A9 9 0 0 1 15 55A10 10 0 0 1 36 57A9 9 0 0 1 62 58V62Z" fill={SHADE} />
-            </>
-        ),
-    },
     geojson_port: {
         label: '港',
         // 防波堤の灯台
@@ -208,6 +191,23 @@ const LAYER_TILES: Record<string, LayerTile> = {
                 <path d="M5 36H55C54 45 49 50 43 50H18C11 50 6 45 5 36Z" fill={WHITE} />
                 <path d="M6 40.5H54C52 46 48 50 43 50H18C12 50 8 46 6 40.5Z" fill={RED} />
                 {waves}
+            </>
+        ),
+    },
+    geojson_airport: {
+        label: '空港・航空路線',
+        // 雲の上を飛ぶ旅客機と、弧の路線
+        art: (
+            <>
+                {fill('#bfe0f7')}
+                <circle cx="13" cy="13" r="6" fill="#fff4d4" />
+                <path d="M-2 47C10 20 34 8 62 12" fill="none" stroke="#7c3aed" strokeWidth="2.6" strokeDasharray="4.4 2.8" />
+                <g transform="translate(31 27) rotate(58) scale(1.75) translate(-12 -12)">
+                    <path d={PLANE} fill="#8fa9c0" transform="translate(1 1.2)" />
+                    <path d={PLANE} fill={WHITE} />
+                </g>
+                <path d="M-2 62V50A8 8 0 0 1 11 46A10 10 0 0 1 29 48A8 8 0 0 1 43 50A9 9 0 0 1 62 52V62Z" fill={WHITE} />
+                <path d="M-2 62V57A9 9 0 0 1 15 55A10 10 0 0 1 36 57A9 9 0 0 1 62 58V62Z" fill={SHADE} />
             </>
         ),
     },
