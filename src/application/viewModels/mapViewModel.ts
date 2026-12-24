@@ -14,6 +14,9 @@ const MAP_DISPLAY_DAYS = 7;
 /** 航路・港の保持日数。どちらも開くたびに延ばす */
 const DATA_LAYER_DAYS = 30;
 
+/** 保存された設定がないときに表示するレイヤー */
+const DEFAULT_LAYERS = ['geojson_sea_route', 'geojson_port'];
+
 const BASE_MAP_KEY = 'baseMap';
 const OVERLAY_LAYERS_KEY = 'overlayLayers';
 /** 航路・港のレイヤー。以前は重ねて表示のレイヤーもここに入れていた */
@@ -55,7 +58,7 @@ function createInitialState({ getCookieImpl }: { getCookieImpl: GetSetting }): M
     ];
 
     const baseMap = savedMap ? parseInt(savedMap, 10) : mapStyle.EMPTY_MAP;
-    const enabledLayers = savedLayers.length ? savedLayers : ['geojson_sea_route'];
+    const enabledLayers = savedLayers.length ? savedLayers : [...DEFAULT_LAYERS];
 
     return {
         status: 'initializing',
