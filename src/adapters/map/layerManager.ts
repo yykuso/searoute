@@ -127,13 +127,14 @@ export const layerPriorities: string[] = [
     'tile_esriimagery',
     'tile_railwaymap',
     'tile_openseamap',
-    AIR_ROUTES_LAYER_ID,
     'geojson_sea_route',
     'geojson_international_sea_route',
     'geojson_limited_sea_route',
-    AIRPORT_LAYER_ID,
     'geojson_port',
     'geojson_cruise',
+    // 飛行機は船より上に描く
+    AIR_ROUTES_LAYER_ID,
+    AIRPORT_LAYER_ID,
 ];
 
 // 背景地図スタイル定義
