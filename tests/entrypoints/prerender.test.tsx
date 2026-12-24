@@ -50,9 +50,9 @@ describe('プリレンダリング結果の骨組み（スクリプト・CSS・E
         expect(banner.getAttribute('aria-label')).toBe('Cookieの利用について');
     });
 
-    it('routeList.html: 検索欄と 3 つの表（国内・国際・韓国）を、列見出しのクラス付きで持つ', () => {
+    it('routeList.html: 検索欄と 3 つの表（国内・国際・海外の国内）を、列見出しのクラス付きで持つ', () => {
         const current = prerendered('routeList.html');
-        expect(ids(current)).toEqual(['searchbox', 'search-message', 'domestic', 'international', 'korea']);
+        expect(ids(current)).toEqual(['searchbox', 'search-message', 'domestic', 'international', 'overseas']);
         expect(current.getElementById('searchbox')?.getAttribute('placeholder')).toBe('検索キーワードを入力');
         const tableHeaders = [...current.querySelectorAll('table')].map((table) => (
             `${table.className}:${[...table.querySelectorAll('th')].map((th) => th.className).join(',')}`
@@ -60,7 +60,7 @@ describe('プリレンダリング結果の骨組み（スクリプト・CSS・E
         expect(tableHeaders).toEqual([
             'sea-route-table:route-id,business-name,route-name,info,ship-name,url',
             'international-sea-route-table:route-id,business-name,route-name,information,ship-name,url',
-            'sea-route-KR-table:route-id,business-name,route-name,information,ship-name,url',
+            'overseas-sea-route-table:route-id,business-name,route-name,information,ship-name,url',
         ]);
     });
 });
@@ -78,6 +78,27 @@ describe('航路データ付きプリレンダリング', () => {
         expect(page.app).toContain('稚内～利尻');
         expect(page.bodyEnd).toContain('id="route-list-data"');
         expect(page.head).toContain('ItemList');
+    });
+
+    it('routeList.html: 海外の国内航路を地域と国の見出しで区切り、韓国の見出しに #korea を残す', () => {
+        const page = renderPages(BUILD_NUMBER, [{
+            selector: '.overseas-sea-route-table tbody',
+            sourceId: 'geojson_overseas_sea_route',
+            rows: ['AU010101', 'KR010101', 'KR010102', 'TW010101'].map((routeId) => ({ routeId, businessName: 'X', routeName: routeId })),
+            visibleColumns: ['routeId', 'businessName', 'routeName'],
+        }])['routeList.html'];
+        const document = new JSDOM(`<!DOCTYPE html><body>${page.app}</body>`).window.document;
+        const headings = [...document.querySelectorAll('.overseas-sea-route-table tbody th')];
+        expect(headings.map((th) => [th.parentElement?.className, th.parentElement?.id, th.textContent, th.getAttribute('colspan')])).toEqual([
+            ['region-row', 'asia', 'アジア（3）', '3'],
+            ['country-row', 'korea', '韓国（2）', '3'],
+            ['country-row', 'country-tw', '台湾（1）', '3'],
+            ['region-row', 'oceania', 'オセアニア（1）', '3'],
+            ['country-row', 'country-au', 'オーストラリア（1）', '3'],
+        ]);
+        expect([...document.querySelectorAll('nav[aria-label="海外の地域"] a')].map((a) => [a.getAttribute('href'), a.textContent])).toEqual([
+            ['#asia', 'アジア 3件'], ['#oceania', 'オセアニア 1件'],
+        ]);
     });
 
     it('routeList.html の h1 と導入文に検索語と掲載航路数が入る', () => {

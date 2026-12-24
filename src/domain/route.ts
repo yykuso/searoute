@@ -1,3 +1,6 @@
+import { WORLD_REGION_LABELS, worldRegionOf } from './worldRegion';
+import type { WorldRegion } from './worldRegion';
+
 export type RouteColumn = 'routeId' | 'businessName' | 'routeName' | 'info' | 'shipName' | 'url';
 
 export interface RouteRow {
@@ -133,4 +136,32 @@ function toRouteRow(record: RouteRecord): RouteRow {
 export function buildRouteMapPath(routeId: string, sourceId: string): string {
     const params = new URLSearchParams({ share: 'route', routeId, sourceId });
     return `./?${params.toString()}`;
+}
+
+/** 一覧で先に出す国。ほかの国は、この後ろにコード順で出す */
+const LEADING_COUNTRIES = ['KR', 'TW', 'HK', 'TH', 'PH', 'ID', 'VN', 'MY', 'CN'];
+
+export interface RouteRegionGroup<T> {
+    region: WorldRegion;
+    countries: Array<{ country: string; rows: T[] }>;
+}
+
+/** 海外の国内航路を、地域 → 国（routeId の先頭 2 文字）に分ける。国の中の並びは変えない */
+export function groupRowsByRegion<T extends { routeId: string }>(rows: T[]): Array<RouteRegionGroup<T>> {
+    const rowsByCountry = new Map<string, T[]>();
+    for (const row of rows) {
+        const country = row.routeId.slice(0, 2);
+        const countryRows = rowsByCountry.get(country);
+        if (countryRows) countryRows.push(row);
+        else rowsByCountry.set(country, [row]);
+    }
+    const rank = (country: string) => {
+        const index = LEADING_COUNTRIES.indexOf(country);
+        return index < 0 ? LEADING_COUNTRIES.length : index;
+    };
+    const countries = [...rowsByCountry.keys()].sort((first, second) => rank(first) - rank(second) || (first < second ? -1 : 1));
+    return (Object.keys(WORLD_REGION_LABELS) as WorldRegion[]).flatMap((region) => {
+        const inRegion = countries.filter((country) => worldRegionOf(country) === region);
+        return inRegion.length > 0 ? [{ region, countries: inRegion.map((country) => ({ country, rows: rowsByCountry.get(country) ?? [] })) }] : [];
+    });
 }

@@ -25,6 +25,11 @@ describe('normalizeRoutePages', () => {
         expect(result[1].ports).toHaveLength(1);
     });
 
+    it('旧レイヤー名の航路を新しいレイヤーとして読む', () => {
+        const records = normalizeRoutePages({ records: [{ routeId: 'KR010101', layer: 'seaRoute_KR' }, { routeId: 'TW010101', layer: 'seaRoute_overseas' }] });
+        expect(records.map(({ layer }) => layer)).toEqual(['seaRoute_overseas', 'seaRoute_overseas']);
+    });
+
     it('routeId 重複で throw する', () => {
         expect(() => normalizeRoutePages({
             records: [
@@ -49,7 +54,7 @@ describe('ROUTE_PAGE_LAYERS', () => {
     it('レイヤー定義', () => {
         expect(ROUTE_PAGE_LAYERS.seaRoute).toEqual({ sourceId: 'geojson_sea_route', label: '国内航路', anchorId: 'domestic' });
         expect(ROUTE_PAGE_LAYERS.seaRoute_international.anchorId).toBe('international');
-        expect(ROUTE_PAGE_LAYERS.seaRoute_KR).toEqual({ sourceId: 'geojson_KR_sea_route', label: '韓国 国内航路', anchorId: 'korea' });
+        expect(ROUTE_PAGE_LAYERS.seaRoute_overseas).toEqual({ sourceId: 'geojson_overseas_sea_route', label: '海外の国内航路', anchorId: 'overseas' });
     });
 });
 

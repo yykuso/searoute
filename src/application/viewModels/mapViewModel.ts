@@ -4,6 +4,7 @@
  */
 import { LAYERS_CONFIG } from '../../config/layerConfig';
 import { mapStyle } from '../../config/mapStyles';
+import { normalizeRouteSourceId } from '../../domain/routePage';
 import type { SettingValue } from '../ports';
 
 type GetSetting = (name: string) => string | null;
@@ -25,7 +26,8 @@ const DATA_LAYERS_KEY = 'currentLayer';
 const LEGACY_BASE_MAP_KEY = 'currentMap';
 
 const isOverlayLayer = (layerId: string) => layerId.startsWith('tile');
-const splitLayers = (value: string | null) => (value ? value.split(',') : []);
+/** 保存されたレイヤー。前のレイヤー名は今の名前に直し、重なりはまとめる */
+const splitLayers = (value: string | null) => (value ? [...new Set(value.split(',').map(normalizeRouteSourceId))] : []);
 
 export interface MapViewState {
     status: 'initializing' | 'ready';

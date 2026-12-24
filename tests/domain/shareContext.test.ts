@@ -17,6 +17,11 @@ describe('shareContext', () => {
         });
     });
 
+    it('前の共有 URL の sourceId を読み替える', () => {
+        expect(parseShareContext('?share=route&routeId=KR010101&sourceId=geojson_KR_sea_route'))
+            .toMatchObject({ routeId: 'KR010101', sourceId: 'geojson_overseas_sea_route' });
+    });
+
     it('必須値が不足した共有クエリを拒否する', () => {
         expect(parseShareContext('?share=route&routeId=42')).toBeNull();
         expect(parseShareContext('?share=port&lat=35&lng=139')).toBeNull();

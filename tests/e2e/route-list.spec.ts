@@ -20,7 +20,14 @@ test.beforeEach(async ({ page }) => {
                     note: 'season',
                 },
             ]
-            : [];
+            : fileName === 'seaRoute_overseas.json'
+                ? [
+                    { routeId: 'KR010101', businessName: 'Korea Line', routeName: '釜山～済州' },
+                    { routeId: 'KR010201', businessName: 'Korea Line', routeName: '莞島～済州' },
+                    { routeId: 'TW010101', businessName: 'Taiwan Line', routeName: '布袋～馬公' },
+                    { routeId: 'NZ010101', businessName: 'NZ Line', routeName: 'ウェリントン～ピクトン' },
+                ]
+                : [];
 
         await route.fulfill({ json: { records } });
     });
@@ -82,4 +89,24 @@ test('PC幅では表として表示する', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/routeList.html');
     await expect(page.locator('.sea-route-table tbody tr').first()).toHaveCSS('display', 'table-row');
+});
+
+test('海外の国内航路は、検索で一致した航路のある地域と国の見出しだけを残す', async ({ page }) => {
+    await page.goto('/routeList.html');
+    const headings = page.locator('.overseas-sea-route-table tbody th:visible');
+    await expect(headings).toHaveText(['アジア（3）', '韓国（2）', '台湾（1）', 'オセアニア（1）', 'ニュージーランド（1）']);
+
+    await page.getByPlaceholder('検索キーワードを入力').fill('釜山');
+
+    await expect(headings).toHaveText(['アジア（3）', '韓国（2）']);
+});
+
+test('前のリンク #korea で韓国の見出しが固定の見出しに隠れずに見える', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 400 });
+    await page.goto('/routeList.html');
+    await expect(page.locator('#korea')).toBeAttached();
+    await page.evaluate(() => { location.hash = 'korea'; });
+    const heading = await page.locator('#korea').boundingBox();
+    const thead = await page.locator('.overseas-sea-route-table thead th').first().boundingBox();
+    expect(heading && thead && heading.y >= thead.y + thead.height - 1).toBe(true);
 });

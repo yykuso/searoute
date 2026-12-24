@@ -3,10 +3,10 @@
  */
 import { compareRouteIds } from './route';
 
-export type RoutePageLayer = 'seaRoute' | 'seaRoute_international' | 'seaRoute_KR';
+export type RoutePageLayer = 'seaRoute' | 'seaRoute_international' | 'seaRoute_overseas';
 
 /** config の RouteLayerId の部分集合（domain は config に依存できないため構造的に同じ値を持つ） */
-export type RoutePageSourceId = 'geojson_sea_route' | 'geojson_international_sea_route' | 'geojson_KR_sea_route';
+export type RoutePageSourceId = 'geojson_sea_route' | 'geojson_international_sea_route' | 'geojson_overseas_sea_route';
 
 export interface RoutePort {
     name: string;
@@ -49,8 +49,18 @@ export interface RoutePageRecord {
 export const ROUTE_PAGE_LAYERS: Record<RoutePageLayer, { sourceId: RoutePageSourceId; label: string; anchorId: string }> = {
     seaRoute: { sourceId: 'geojson_sea_route', label: '国内航路', anchorId: 'domestic' },
     seaRoute_international: { sourceId: 'geojson_international_sea_route', label: '国際航路', anchorId: 'international' },
-    seaRoute_KR: { sourceId: 'geojson_KR_sea_route', label: '韓国 国内航路', anchorId: 'korea' },
+    seaRoute_overseas: { sourceId: 'geojson_overseas_sea_route', label: '海外の国内航路', anchorId: 'overseas' },
 };
+
+/** 韓国だけだったころのレイヤー名を今の名前に直す（データの切り替えが終わるまで、配信される JSON に残る） */
+export function normalizeRouteLayer(layer: string): string {
+    return layer === 'seaRoute_KR' ? 'seaRoute_overseas' : layer;
+}
+
+/** 韓国だけだったころの sourceId を今の名前に直す（前の共有 URL と、保存済みの Cookie に残るので消さない） */
+export function normalizeRouteSourceId(sourceId: string): string {
+    return sourceId === 'geojson_KR_sea_route' ? 'geojson_overseas_sea_route' : sourceId;
+}
 
 function isRoutePageLayer(value: unknown): value is RoutePageLayer {
     return typeof value === 'string' && Object.prototype.hasOwnProperty.call(ROUTE_PAGE_LAYERS, value);
@@ -66,7 +76,8 @@ export function normalizeRoutePages(data: unknown): RoutePageRecord[] {
     const seen = new Set<string>();
     const records: RoutePageRecord[] = [];
     for (const raw of source.records as Array<Partial<RoutePageRecord> | null | undefined>) {
-        if (!raw || !isRoutePageLayer(raw.layer)) continue;
+        const layer = raw?.layer && normalizeRouteLayer(raw.layer);
+        if (!raw || !isRoutePageLayer(layer)) continue;
         const routeId = String(raw.routeId ?? '');
         if (!routeId) {
             throw new Error('routePages: routeId が空のレコードがあります');
@@ -75,7 +86,7 @@ export function normalizeRoutePages(data: unknown): RoutePageRecord[] {
             throw new Error(`routePages: routeId が重複しています: ${routeId}`);
         }
         seen.add(routeId);
-        records.push({ ...raw, routeId, layer: raw.layer, ports: Array.isArray(raw.ports) ? raw.ports : [] });
+        records.push({ ...raw, routeId, layer, ports: Array.isArray(raw.ports) ? raw.ports : [] });
     }
     return records.sort((first, second) => compareRouteIds(first.routeId, second.routeId));
 }

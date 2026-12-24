@@ -10,7 +10,7 @@ import { ROUTE_LIST_DATA_SOURCES } from '../config/routeLayers';
 const TABLE_SELECTORS: Record<string, string> = {
     geojson_sea_route: '.sea-route-table tbody',
     geojson_international_sea_route: '.international-sea-route-table tbody',
-    geojson_KR_sea_route: '.sea-route-KR-table tbody',
+    geojson_overseas_sea_route: '.overseas-sea-route-table tbody',
 };
 
 // テーブル設定

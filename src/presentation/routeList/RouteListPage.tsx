@@ -1,14 +1,16 @@
 /**
  * 航路一覧ページ（routeList.html）
- * - 国内・国際・韓国国内の3テーブルを ViewModel の状態から描画
+ * - 国内・国際・海外の国内の3テーブルを ViewModel の状態から描画
  * - キーワード検索で一致しない行を隠し、一致箇所をハイライト
  */
 import { Fragment, memo, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { RouteListViewModel, RouteTableState } from '../../application/viewModels/routeListViewModel';
-import { createRouteSearchPattern, matchesRouteSearchText } from '../../domain/route';
+import { regionLabel } from '../../domain/portPage';
+import { createRouteSearchPattern, groupRowsByRegion, matchesRouteSearchText } from '../../domain/route';
 import { buildRouteDetailPath } from '../../domain/routePage';
-import type { RouteColumn, RouteRow } from '../../domain/route';
+import type { RouteColumn, RouteRegionGroup, RouteRow } from '../../domain/route';
+import { WORLD_REGION_LABELS } from '../../domain/worldRegion';
 import { useViewModelState } from '../hooks/useViewModelState';
 import { HEADING_BAND_CLASS, PAGE_TITLE_CLASS } from '../common/headingStyles';
 import { SiteFooter } from '../common/SiteFooter';
@@ -36,7 +38,7 @@ function highlightText(text: string, query: string): ReactNode {
     return nodes.map((node, index) => <Fragment key={index}>{node}</Fragment>);
 }
 
-/** 列ごとの見出し（class は旧 HTML のまま。国際・韓国テーブルの情報列は "information"） */
+/** 列ごとの見出し（class は旧 HTML のまま。国際・海外テーブルの情報列は "information"） */
 const HEADER_COLUMNS: Array<{ column: RouteColumn; className: string; label: string }> = [
     { column: 'routeId', className: 'route-id', label: '航路ID' },
     { column: 'businessName', className: 'business-name', label: '事業者名' },
@@ -72,6 +74,7 @@ function toCells(row: RouteRow, visibleColumns: RouteColumn[]): CellModel[] {
 }
 
 interface RowModel {
+    routeId: string;
     row: RouteRow;
     cells: CellModel[];
 }
@@ -80,10 +83,18 @@ interface TableModel {
     selector: string;
     visibleColumns: RouteColumn[];
     rows: RowModel[];
+    /** 海外の国内航路だけ：地域 → 国の見出しで区切る */
+    regions: Array<RouteRegionGroup<RowModel>> | null;
 }
 
+const OVERSEAS_TABLE_CLASS = 'overseas-sea-route-table';
+
+/** 国の見出しの id。韓国は、韓国だけの表だったころのリンク（#korea）を残す */
+const countryAnchorId = (country: string) => (country === 'KR' ? 'korea' : `country-${country.toLowerCase()}`);
+
 function toTableModel({ selector, visibleColumns, rows }: RouteTableState): TableModel {
-    return { selector, visibleColumns, rows: rows.map((row) => ({ row, cells: toCells(row, visibleColumns) })) };
+    const models = rows.map((row) => ({ routeId: row.routeId, row, cells: toCells(row, visibleColumns) }));
+    return { selector, visibleColumns, rows: models, regions: selector === `.${OVERSEAS_TABLE_CLASS} tbody` ? groupRowsByRegion(models) : null };
 }
 
 function matchesRow({ cells }: RowModel, query: string): boolean {
@@ -130,6 +141,22 @@ const RouteTableRow = memo(function RouteTableRow({ model: { row, cells }, hidde
     );
 });
 
+/** 海外の表の区切り（地域・国の見出し） */
+function GroupHeadingRow({ kind, id, label, count, colSpan, hidden }: {
+    kind: 'region' | 'country';
+    id: string;
+    label: string;
+    count: number;
+    colSpan: number;
+    hidden: boolean;
+}) {
+    return (
+        <tr id={id} className={`${kind}-row`} style={hidden ? { display: 'none' } : undefined}>
+            <th colSpan={colSpan} scope="rowgroup">{`${label}（${count}）`}</th>
+        </tr>
+    );
+}
+
 function RouteTable({ tableClassName, infoClassName, table, query, matchedRows }: {
     tableClassName: string;
     infoClassName: string;
@@ -137,6 +164,19 @@ function RouteTable({ tableClassName, infoClassName, table, query, matchedRows }
     query: string;
     matchedRows: ReadonlySet<RowModel>;
 }) {
+    const renderRows = (rows: RowModel[]) => rows.map((model, index) => {
+        const matched = matchedRows.has(model);
+        return (
+            <RouteTableRow
+                key={`${model.row.routeId}-${index}`}
+                model={model}
+                hidden={Boolean(query) && !matched}
+                highlightQuery={matched ? query : ''}
+            />
+        );
+    });
+    const isHidden = (rows: RowModel[]) => Boolean(query) && !rows.some((model) => matchedRows.has(model));
+
     return (
         <table className={tableClassName}>
             <thead>
@@ -150,15 +190,20 @@ function RouteTable({ tableClassName, infoClassName, table, query, matchedRows }
                 </tr>
             </thead>
             <tbody>
-                {table?.rows.map((model, index) => {
-                    const matched = matchedRows.has(model);
+                {table && !table.regions && renderRows(table.rows)}
+                {table?.regions?.map(({ region, countries }) => {
+                    const regionRows = countries.flatMap(({ rows }) => rows);
+                    const colSpan = table.visibleColumns.length;
                     return (
-                        <RouteTableRow
-                            key={`${model.row.routeId}-${index}`}
-                            model={model}
-                            hidden={Boolean(query) && !matched}
-                            highlightQuery={matched ? query : ''}
-                        />
+                        <Fragment key={region}>
+                            <GroupHeadingRow kind="region" id={region} label={WORLD_REGION_LABELS[region]} count={regionRows.length} colSpan={colSpan} hidden={isHidden(regionRows)} />
+                            {countries.map(({ country, rows }) => (
+                                <Fragment key={country}>
+                                    <GroupHeadingRow kind="country" id={countryAnchorId(country)} label={regionLabel(country)} count={rows.length} colSpan={colSpan} hidden={isHidden(rows)} />
+                                    {renderRows(rows)}
+                                </Fragment>
+                            ))}
+                        </Fragment>
                     );
                 })}
             </tbody>
@@ -169,8 +214,22 @@ function RouteTable({ tableClassName, infoClassName, table, query, matchedRows }
 const TABLES = [
     { title: '国内航路', shortLabel: '国内', anchorId: 'domestic', tableClassName: 'sea-route-table', infoClassName: 'info' },
     { title: '国際航路', shortLabel: '国際', anchorId: 'international', tableClassName: 'international-sea-route-table', infoClassName: 'information' },
-    { title: '韓国 国内航路', shortLabel: '韓国', anchorId: 'korea', tableClassName: 'sea-route-KR-table', infoClassName: 'information' },
+    { title: '海外の国内航路', shortLabel: '海外', anchorId: 'overseas', tableClassName: OVERSEAS_TABLE_CLASS, infoClassName: 'information' },
 ];
+
+/** 海外の表の地域へ飛ぶチップ。地域が 1 つのときは出さない */
+function RegionJump({ regions }: { regions: Array<RouteRegionGroup<RowModel>> }) {
+    if (regions.length < 2) return null;
+    return (
+        <nav aria-label="海外の地域" className="region-jump my-2 flex flex-wrap gap-2">
+            {regions.map(({ region, countries }) => (
+                <a key={region} href={`#${region}`} className="rounded-full border border-(--rl-sea) bg-(--rl-sea-tint) px-3 py-1 text-(--rl-sea-ink) hover:bg-(--rl-sea)">
+                    {`${WORLD_REGION_LABELS[region]} ${countries.reduce((total, { rows }) => total + rows.length, 0)}件`}
+                </a>
+            ))}
+        </nav>
+    );
+}
 
 const ROUTE_LIST_INTRO = '日本全国のフェリー・旅客船・高速船の航路を、事業者名・航路名・船名で一覧にしています。'
     + '航路名を選ぶと、航路の詳細ページで地図・運航頻度・時刻表（運航事業者の公式サイト）へのリンクを確認できます。';
@@ -277,6 +336,7 @@ export function RouteListPage({ viewModel }: {
                 {TABLES.map(({ title, anchorId, tableClassName, infoClassName }) => (
                     <Fragment key={tableClassName}>
                         <h2 id={anchorId} className={`sticky top-[calc(var(--rl-header-h)+var(--rl-search-h))] z-10 flex h-(--rl-h2-h) scroll-mt-[calc(var(--rl-header-h)+var(--rl-search-h))] items-center ${HEADING_BAND_CLASS}`}>{title}</h2>
+                        {tableClassName === OVERSEAS_TABLE_CLASS && <RegionJump regions={findTable(tableClassName)?.regions ?? []} />}
                         <RouteTable
                             tableClassName={tableClassName}
                             infoClassName={infoClassName}

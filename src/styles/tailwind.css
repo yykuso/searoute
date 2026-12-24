@@ -117,6 +117,23 @@ html:has(.route-list-page, .route-detail-page, .port-list-page, .port-page, .inf
     .route-list-page tr.suspend-row > td:first-child {
         box-shadow: inset 4px 0 0 var(--rl-suspend-bar);
     }
+    /* 海外の国内航路の区切り（地域・国の見出し）。#korea などで飛んだとき、固定の見出しに隠れない位置で止める */
+    .route-list-page tbody tr.region-row,
+    .route-list-page tbody tr.country-row {
+        scroll-margin-top: calc(var(--rl-header-h) + var(--rl-search-h) + var(--rl-h2-h) + 2.25rem);
+        background-color: var(--rl-sea-tint);
+    }
+    .route-list-page tbody tr.region-row {
+        background-color: var(--rl-sea);
+    }
+    .route-list-page tr.region-row > th {
+        font-size: 1rem;
+    }
+    .route-list-page tr.region-row > th,
+    .route-list-page tr.country-row > th {
+        color: var(--rl-sea-ink);
+        font-weight: 700;
+    }
     .route-list-page td a {
         color: var(--color-blue-600);
         font-weight: 600;
@@ -182,6 +199,23 @@ html:has(.route-list-page, .route-detail-page, .port-list-page, .port-page, .inf
         .route-list-page tr.season-row > td:first-child,
         .route-list-page tr.suspend-row > td:first-child {
             box-shadow: none;
+        }
+        /* 地域・国の見出しはカードにしない */
+        .route-list-page tbody tr.region-row,
+        .route-list-page tbody tr.country-row {
+            scroll-margin-top: calc(var(--rl-header-h) + var(--rl-search-h) + var(--rl-h2-h) + 0.5rem);
+            margin-bottom: 0.5rem;
+            padding: 0;
+            border: 0;
+            border-radius: 0.375rem;
+            box-shadow: none;
+            background-color: var(--rl-sea-tint);
+        }
+        .route-list-page tbody tr.region-row {
+            background-color: var(--rl-sea);
+        }
+        .route-list-page tbody tr > th {
+            border: 0;
         }
         .route-list-page td,
         .route-list-page td + td {
