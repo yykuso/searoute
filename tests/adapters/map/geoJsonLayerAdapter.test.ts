@@ -6,7 +6,7 @@ vi.mock('../../../src/adapters/map/pmtilesLayerAdapter', () => ({
     calculateBounds: vi.fn(() => null),
     calculateFitBoundsPadding: vi.fn(),
     findRouteAtPoint: vi.fn(() => null),
-    highlightRouteFeatures: vi.fn(),
+    highlightRoute: vi.fn(),
     loadRouteDetails: vi.fn(async () => ({})),
     queryRouteFeatures: vi.fn(),
     removeRouteHighlight: vi.fn(),
@@ -18,7 +18,7 @@ import {
     animateToRouteBounds,
     calculateBounds,
     calculateFitBoundsPadding,
-    highlightRouteFeatures,
+    highlightRoute,
     loadRouteDetails,
     queryRouteFeatures,
 } from '../../../src/adapters/map/pmtilesLayerAdapter';
@@ -64,7 +64,7 @@ describe('focusSharedRoute', () => {
             { minLng: 130, minLat: 33, maxLng: 132, maxLat: 35 },
             { top: 50, left: 414, right: 50, bottom: 50 },
         );
-        expect(highlightRouteFeatures).toHaveBeenCalledWith(matchingFeatures);
+        expect(highlightRoute).toHaveBeenCalledWith('geojson_sea_route', { routeId: 42 });
         expect(result).toEqual(matchingFeatures);
     });
 
@@ -96,7 +96,7 @@ describe('focusSharedRoute', () => {
             { top: 50, left: 414, right: 50, bottom: 50 },
         );
         expect(order[0]).toBe('fly');
-        expect(highlightRouteFeatures).toHaveBeenCalledWith(matchingFeatures);
+        expect(highlightRoute).toHaveBeenCalledWith('geojson_sea_route', { routeId: 42 });
         expect(result).toEqual(matchingFeatures);
     });
 });

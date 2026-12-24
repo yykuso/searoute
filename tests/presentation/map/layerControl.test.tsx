@@ -40,7 +40,7 @@ describe('LayerControl', () => {
     it('操作を ViewModel とアクセス解析へ伝える', () => {
         const { mapViewModel, analytics, input } = setup();
         fireEvent.click(input('geojson_sea_route'));
-        expect(mapViewModel.getState().enabledLayers).toEqual([]);
+        expect(mapViewModel.getState().enabledLayers).toEqual(['geojson_port']);
         expect(analytics.trackEvent).toHaveBeenLastCalledWith('map_overlayer_change', 'map', '日本 国内航路', 0);
 
         fireEvent.click(input('OpenTopoMap'));

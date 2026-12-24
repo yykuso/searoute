@@ -29,7 +29,7 @@ import {
     calculateBounds,
     calculateFitBoundsPadding,
     findRouteAtPoint,
-    highlightRouteFeatures,
+    highlightRoute,
     loadRouteDetails,
     queryRouteFeatures,
     removeSeaRouteClickEvent,
@@ -202,7 +202,7 @@ export async function focusSharedRoute({ routeId, sourceId, lat, lng, zoom }: Sh
         }
     }
 
-    highlightRouteFeatures(matchingFeatures);
+    highlightRoute(sourceId, { routeId });
     return matchingFeatures;
 }
 

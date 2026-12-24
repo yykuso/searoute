@@ -339,6 +339,13 @@ function removeSource(sourceId: string): void {
     }
 }
 
+/** 背景地図の切り替え中（スタイルの読み込み中）は、レイヤーを追加・削除できないので待つ */
+async function waitForStyle(): Promise<void> {
+    while (!map.getStyle()) {
+        await new Promise<void>((resolve) => { map.once('style.load', () => resolve()); });
+    }
+}
+
 /**
  * OverLayer(Tile/GeoJson)を追加する関数
  */
@@ -348,6 +355,7 @@ async function performAddOverLayer(layerId: string): Promise<void> {
         return;
     }
 
+    if (!map.getStyle()) await waitForStyle();
     let layerAdded = true;
 
     if (layerId.startsWith('tile')) {
@@ -368,14 +376,9 @@ async function performAddOverLayer(layerId: string): Promise<void> {
         return;
     }
 
-    // 追加後の後処理
-    await new Promise<void>((resolve) => {
-        map.once('idle', () => {
-            currentLayer.push(layerId);
-            updateLayerOrder();
-            resolve();
-        });
-    });
+    // idle は背景地図を含むすべてのタイルを待つので、追加の完了はそれを待たない（待つと、その間は削除できない）
+    currentLayer.push(layerId);
+    map.once('idle', () => updateLayerOrder());
 }
 
 export async function addOverLayer(layerId: string): Promise<void> {
@@ -401,6 +404,7 @@ export async function removeOverLayer(layerId: string, sourceId: string = layerI
         console.log('[Warning] Layer already not exists : removeOverLayer( ' + layerId + ' )');
         return;
     } else {
+        if (!map.getStyle()) await waitForStyle();
         if (layerId.startsWith('geojson')) {
             removeClickEvent(layerId);
         }
