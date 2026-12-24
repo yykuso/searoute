@@ -9,7 +9,6 @@
  */
 import { getDrawerSpace } from './drawerSpace';
 import type { DrawerSpaceEnvironment } from './drawerSpace';
-import type { FeatureCollection } from 'geojson';
 import type { FilterSpecification, MapMouseEvent, PointLike } from 'maplibre-gl';
 import type { RouteClickEvent, ZoomToRouteParams } from '../../application/ports';
 import { getRouteLayerConfig, ROUTE_LAYER_CONFIGS } from '../../config/routeLayers';
@@ -572,18 +571,10 @@ export async function zoomToRoute(
             calculateFitBoundsPadding({ drawerWidth: drawerSizeCache.width }),
         );
 
-        highlightRouteFeatures(matchingFeatures);
-
-        if (detailsBounds && typeof map.once === 'function') {
-            map.once('idle', () => {
-                const refreshedFeatures = queryRouteFeatures(sourceId)?.features?.filter(feature =>
-                    feature.properties && String(feature.properties.routeId) === String(routeId)
-                ) || [];
-                if (refreshedFeatures.length > 0) {
-                    highlightRouteFeatures(refreshedFeatures);
-                }
-            });
-        }
+        highlightRoute(
+            sourceId,
+            searchType === 'routeName' ? { routeName } : searchType === 'routeSection' ? { routeId, lineId } : { routeId },
+        );
 
         if (typeof gtag !== 'undefined') {
             const eventLabel = routeName || `${routeId}-${lineId}`;
@@ -599,16 +590,38 @@ export function zoomToRouteSection(routeId: string | number, lineId: string | nu
     return zoomToRoute({ routeId, lineId, sourceId });
 }
 
-export function highlightRouteFeatures(features: RouteFeature[]): void {
+/** 強調する航路。routeName か routeId（lineId があればその区間だけ） */
+export interface RouteHighlightTarget {
+    routeName?: unknown;
+    routeId?: unknown;
+    lineId?: unknown;
+}
+
+export function buildRouteHighlightFilter({ routeName, routeId, lineId }: RouteHighlightTarget): Expression {
+    const matches = (key: string, value: unknown): Expression => ['==', ['to-string', ['get', key]], String(value)];
+    if (routeName) return matches('routeName', routeName);
+    return lineId ? ['all', matches('routeId', routeId), matches('lineId', lineId)] : matches('routeId', routeId);
+}
+
+/**
+ * 航路を強調表示する
+ * タイルごとに切れた線を集めて GeoJSON で描くと、隣のタイルと重なる部分が二重に塗られて濃くなる。
+ * タイルのまま描けば、MapLibre がタイルの境目で切りそろえる
+ */
+export function highlightRoute(sourceId: string, target: RouteHighlightTarget): void {
     removeRouteHighlight();
+    const cfg = getRouteLayerConfig(sourceId);
+    if (!cfg?.sourceLayer) return;
     map.addSource('route-highlight', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features } as FeatureCollection,
+        type: 'vector',
+        url: `pmtiles://${cfg.pmtilesPath}`,
     });
     map.addLayer({
         id: 'route-highlight-line',
         type: 'line',
         source: 'route-highlight',
+        'source-layer': cfg.sourceLayer,
+        filter: buildRouteHighlightFilter(target) as unknown as FilterSpecification,
         layout: { 'line-join': 'round', 'line-cap': 'round' },
         paint: {
             'line-color': ['coalesce', ['get', 'color'], '#FF6B35'],
