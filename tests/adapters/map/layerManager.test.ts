@@ -173,6 +173,31 @@ describe('layerManager', () => {
 
         expect(fakeMap.setStyle).not.toHaveBeenCalled();
     });
+
+    it('弧と空港の点は、船の航路・港・周遊船より上に置き、切ると弧も消す', async () => {
+        fakeMap = createFakeMap({ layers: [{ id: 'geojson_airport' }, { id: 'geojson_air_routes' }, { id: 'geojson_sea_route-solidline' }, { id: 'geojson_port' }, { id: 'geojson_cruise' }] });
+        setMap(fakeMap);
+        await addOverLayer('geojson_sea_route');
+        await addOverLayer('geojson_port');
+        await addOverLayer('geojson_cruise');
+        fakeMap.moveLayer.mockClear();
+        await addOverLayer('geojson_airport');
+        expect(fakeMap.moveLayer.mock.calls.map(([id]) => id)).toEqual(['geojson_sea_route-solidline', 'geojson_port', 'geojson_cruise', 'geojson_air_routes', 'geojson_airport']);
+
+        await removeOverLayer('geojson_airport');
+        expect(fakeMap.removeLayer.mock.calls.map(([id]) => id)).toEqual(expect.arrayContaining(['geojson_airport', 'geojson_air_routes']));
+        expect(fakeMap.removeSource.mock.calls.map(([id]) => id)).toEqual(expect.arrayContaining(['geojson_airport', 'geojson_air_routes']));
+        await removeOverLayer('geojson_sea_route');
+        await removeOverLayer('geojson_port');
+        await removeOverLayer('geojson_cruise');
+    });
+
+    it('空港を表示中に背景地図を替えたら、空港の印を入れ直す', async () => {
+        fakeMap.hasImage = vi.fn(() => true);
+        await addOverLayer('geojson_airport');
+
+        updateBaseMap(mapStyle.GSI_PALE_MAP);
+        expect(fakeMap.hasImage).toHaveBeenCalledWith('airport_marker');
+        await removeOverLayer('geojson_airport');
+    });
 });
-
-

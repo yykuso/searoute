@@ -20,6 +20,7 @@ function createActions() {
         showCruise: vi.fn(),
         showCruiseList: vi.fn(),
         showCruisePort: vi.fn(),
+        selectAirport: vi.fn(),
         close: vi.fn(),
     };
 }
