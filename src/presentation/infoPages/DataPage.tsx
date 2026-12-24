@@ -18,9 +18,9 @@ export function DataPage({ buildNumber }: { buildNumber: string }) {
                 </BulletList>
             </Section>
             <Section title="データの作り方">
-                <p>航路の線・港の位置・紹介文などのデータは、運営者が生成AIも使って作成しています。</p>
+                <p>航路の線・港の位置・紹介文などのデータは、運営者が作成しています。一部に生成AIを使用しています。</p>
                 <p>
-                    生成AIによる成果物を含むため、内容に誤りがある場合があります。運航状況などの最新情報は、必ず運航会社の公式サイトでご確認ください。
+                    一部に生成AIによる成果物を含むため、内容に誤りがある場合があります。運航状況などの最新情報は、必ず運航会社の公式サイトでご確認ください。
                 </p>
                 <p>
                     航路の線と港の位置の一部は、OpenStreetMap のデータをもとに作成しています（<TextLink href={OSM_COPYRIGHT_URL}>&copy; OpenStreetMap contributors</TextLink>、ODbL）。
