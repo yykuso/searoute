@@ -1,0 +1,16 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  // サイト本体（静的配信のみ。コードは動かさない）。お問い合わせは workers/contact
+  "name": "searoute-site",
+  "compatibility_date": "2026-12-24",
+  "workers_dev": true,
+  // main 以外のブランチはプレビュー URL で確認する（Cloudflare Access で保護する）
+  "preview_urls": true,
+  "previews": {},
+  "assets": {
+    // .cloudflare/build.sh の出力先
+    "directory": "../../deploy",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  }
+}
