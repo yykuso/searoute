@@ -195,7 +195,7 @@ const LAYER_TILES: Record<string, LayerTile> = {
         ),
     },
     geojson_airport: {
-        label: '空港・航空路線',
+        label: '空港',
         // 雲の上を飛ぶ旅客機と、弧の路線
         art: (
             <>
