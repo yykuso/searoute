@@ -5,3 +5,6 @@ export const PORT_STROKE_COLOR = '#475569';
 export const HERE_COLOR = '#1f4e79';
 /** 色が登録されていない航路の線（地図の線と一覧の帯で共通） */
 export const ROUTE_LINE_COLOR = '#1f4e79';
+
+/** 航空路線の線の色。詳細ドロワーの見出しが凡例を兼ねるので、地図とドロワーで同じ色を使う */
+export const AIR_ROUTE_COLORS = { domestic: '#7c3aed', international: '#ea580c' } as const;

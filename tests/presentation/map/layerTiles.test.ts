@@ -18,4 +18,8 @@ describe('layerTiles', () => {
             .toEqual(['geojson_sea_route', 'geojson_port', 'geojson_cruise', 'geojson_new']);
         expect(getLayerTile('geojson_new').label).toBeUndefined();
     });
+
+    it('航路・港の並びでは、空港を最後に置く', () => {
+        expect(sortLayerIds(Object.keys(LAYERS_CONFIG.geojson)).at(-1)).toBe('geojson_airport');
+    });
 });

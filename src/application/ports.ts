@@ -2,6 +2,7 @@
  * application 層のポート定義
  * 実装は adapters（外部システム）または presentation（UI）が提供し、entrypoints で注入する
  */
+import type { Airport, AirRoute } from '../domain/airRoute';
 import type { RouteRow } from '../domain/route';
 import type { RouteFilters } from '../domain/routeFilter';
 import type { WikipediaLink } from '../domain/routePage';
@@ -43,6 +44,15 @@ export interface RouteListRepository {
 /** 港湾データの取得 */
 export interface PortRepository {
     getPorts(): Promise<PortCollection>;
+}
+
+/** 空港・航空路線データの取得 */
+export interface AirRouteRepository {
+    /** 空港（ID で引く） */
+    getAirports(): Promise<Map<string, Airport>>;
+    getRoutes(): Promise<AirRoute[]>;
+    /** データの更新日（YYYY-MM-DD。読めなければ null） */
+    getUpdated(): Promise<string | null>;
 }
 
 export interface GeocoderFeature {
@@ -116,6 +126,13 @@ export interface RouteMapPort {
     zoomToRouteSection(routeId: string | number, lineId: string | number, sourceId: string): Promise<void>;
     removeRouteHighlight(): void;
     setRouteFilters(filters: RouteFilters): void;
+}
+
+/** 選んだ空港の路線の表示 */
+export interface AirRouteMapPort {
+    /** 選んだ空港から各行き先への弧を、国内線と国際線で色を分けて描く（前の弧は消す） */
+    showRoutes(from: LngLat, destinations: { domestic: LngLat[]; international: LngLat[] }): void;
+    clearRoutes(): void;
 }
 
 /** カメラ操作 */

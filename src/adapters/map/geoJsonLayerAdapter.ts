@@ -21,6 +21,7 @@ import { getRouteLayerConfig, getRouteShareOverview, UNIFIED_PMTILES_PATH } from
 import { parseCruiseIds } from '../../domain/seaRoute';
 import type { CruisePinProperties, GeoJsonFeature, PortCollection, PortProperties, RouteProperties } from '../../domain/seaRoute';
 import { loadData } from '../data/dataLoader';
+import { addAirportLayer, AIRPORT_LABEL_LAYER_ID, AIRPORT_LAYER_ID } from './airportLayerAdapter';
 import { map } from './mapRegistry';
 import {
     addSeaRouteLayer,
@@ -74,6 +75,13 @@ export function setCruiseClickHandler(handler: ((event: CruiseClickEvent) => voi
 }
 
 /** 港湾データ（点の表示には使わない。発着航路などを出すとき、最初の 1 回だけ読む） */
+// 空港クリック時の通知先（空港の ID を渡す）
+let airportClickHandler: (airportId: string) => void = () => {};
+
+export function setAirportClickHandler(handler: ((airportId: string) => void) | null): void {
+    airportClickHandler = handler ?? (() => {});
+}
+
 export const portRepository: PortRepository = {
     async getPorts() {
         if (!geoJsonDataCache.geojson_port) {
@@ -212,6 +220,12 @@ export async function addGeoJsonLayer(id: string): Promise<boolean> {
             const { portId, portName, cruiseIds } = feature.properties as CruisePinProperties;
             cruiseClickHandler({ portId, portName, cruiseIds: parseCruiseIds(cruiseIds), coordinates });
         });
+        return true;
+    } else if (id === AIRPORT_LAYER_ID) {
+        if (!await addAirportLayer()) return false;
+        for (const id of [AIRPORT_LAYER_ID, AIRPORT_LABEL_LAYER_ID]) {
+            addPointClickEvent(id, (feature) => airportClickHandler(String(feature.properties.id)));
+        }
         return true;
     } else if (getRouteLayerConfig(id)) {
         return addSeaRouteLayer(id);

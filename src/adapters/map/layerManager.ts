@@ -9,8 +9,9 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { LayerPort } from '../../application/ports';
 import { mapStyle } from '../../config/mapStyles';
+import { addAirportMarker, AIR_ROUTES_LAYER_ID, AIRPORT_LABEL_LAYER_ID, AIRPORT_LAYER_ID } from './airportLayerAdapter';
 import { addGeoJsonLayer, addPointMarkers, removeClickEvent } from './geoJsonLayerAdapter';
-import { map } from './mapRegistry';
+import { map, waitForStyle } from './mapRegistry';
 
 interface RasterLayerConfig {
     id: string;
@@ -131,6 +132,9 @@ export const layerPriorities: string[] = [
     'geojson_limited_sea_route',
     'geojson_port',
     'geojson_cruise',
+    // 飛行機は船より上に描く
+    AIR_ROUTES_LAYER_ID,
+    AIRPORT_LAYER_ID,
 ];
 
 // 背景地図スタイル定義
@@ -272,6 +276,9 @@ function reAddMaker(): void {
     if (currentLayer.includes('geojson_port') || currentLayer.includes('geojson_cruise')) {
         addPointMarkers();
     }
+    if (currentLayer.includes(AIRPORT_LAYER_ID)) {
+        addAirportMarker();
+    }
 }
 
 // レイヤーの表示順を更新
@@ -298,7 +305,8 @@ function updateLayerOrder(retryCount = 0, maxRetries = 30, waitUntil = 1000): vo
 
     // すべてのレイヤーが読み込まれていれば順序を更新
     layerPriorities.forEach((layerId) => {
-        if (currentLayer.includes(layerId)) {
+        // 弧は空港レイヤーの一部（表示中のレイヤーには空港だけを数える）
+        if (currentLayer.includes(layerId === AIR_ROUTES_LAYER_ID ? AIRPORT_LAYER_ID : layerId)) {
             map.getStyle().layers.forEach((layer) => {
                 if (layer.id.startsWith(layerId)) {
                     map.moveLayer(layer.id);
@@ -327,13 +335,6 @@ function removeLayer(layerId: string): void {
 function removeSource(sourceId: string): void {
 	if (map.getSource(sourceId)) {
         map.removeSource(sourceId);
-    }
-}
-
-/** 背景地図の切り替え中（スタイルの読み込み中）は、レイヤーを追加・削除できないので待つ */
-async function waitForStyle(): Promise<void> {
-    while (!map.getStyle()) {
-        await new Promise<void>((resolve) => { map.once('style.load', () => resolve()); });
     }
 }
 
@@ -400,6 +401,10 @@ export async function removeOverLayer(layerId: string, sourceId: string = layerI
             removeClickEvent(layerId);
         }
         removeLayerSource(layerId, sourceId);
+        if (layerId === AIRPORT_LAYER_ID) {
+            removeClickEvent(AIRPORT_LABEL_LAYER_ID);
+            removeLayerSource(AIR_ROUTES_LAYER_ID);
+        }
     }
 }
 

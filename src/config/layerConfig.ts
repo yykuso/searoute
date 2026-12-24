@@ -89,6 +89,9 @@ export const LAYERS_CONFIG: LayersConfig = {
         geojson_KR_sea_route: {
             name: '韓国 国内航路'
         },
+        geojson_airport: {
+            name: '空港・航空路線'
+        },
         // 期間限定航路（geojson_limited_sea_route）は運航中の航路がないため出していない。
         // 再開したら name: '期間限定航路' で戻す（描画の定義は routeLayers.ts などに残してある）
     }

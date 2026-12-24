@@ -117,7 +117,7 @@ flowchart TD
 | entrypoints | serviceWorkerRegistration.ts | Service Worker 登録・即時切替 |
 | entrypoints | prerender.tsx | ビルド時プリレンダリング（サービスを空実装にして各ページを renderToString） |
 | application | ports.ts | ポート（インターフェース）定義 |
-| application | useCases/drawerUseCases.ts | 航路・港湾・観光周遊船・座標の選択、共有 URL からの復元、背景クリック |
+| application | useCases/drawerUseCases.ts | 航路・港湾・観光周遊船・空港・座標の選択、共有 URL からの復元、背景クリック |
 | application | useCases/shareUseCases.ts | 共有 URL の復元・コピー・対象レイヤー有効化 |
 | application | useCases/mapUseCases.ts | 初期表示位置、表示位置の永続化、現在地追従ズーム |
 | application | useCases/openRouteWithLayer.ts / useCases/placeSearchUseCases.ts | レイヤーを表示してから航路を開く処理、地名・航路の検索 |
@@ -132,6 +132,9 @@ flowchart TD
 | adapters/map | geocoderSuggestion.ts / geocoderScrollGuard.ts | 検索候補の表示、検索欄でのスクロール抑止 |
 | adapters/map | controlContainer.ts | React で中身を描画する MapLibre コントロールのコンテナ |
 | adapters/map | geoJsonLayerAdapter.ts | 港湾・観光周遊船の点（PMTiles）レイヤー・クリックイベント・共有航路のフォーカス |
+| adapters/map | airportLayerAdapter.ts | 空港の点と、選んだ空港の路線の弧 |
+| adapters/data | airRouteRepository.ts | 空港・航空路線（air-routes-data の GeoJSON）の取得 |
+| domain | airRoute.ts | 空港・航空路線の型、行き先のまとめ、大圏の弧の計算 |
 | adapters/map | pmtilesLayerAdapter.ts | PMTiles 航路レイヤー追加・フィルター・ズーム・ハイライト |
 | adapters/map | layerManager.ts | ベースマップ切替・オーバーレイ追加削除・表示順管理 |
 | adapters/map | embeddedRouteMap.ts / portPoints.ts / routeLineLayers.ts | 航路詳細・港ページの埋め込み地図と、その港・航路の線 |
