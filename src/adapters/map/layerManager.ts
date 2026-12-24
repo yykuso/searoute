@@ -359,14 +359,9 @@ async function performAddOverLayer(layerId: string): Promise<void> {
         return;
     }
 
-    // 追加後の後処理
-    await new Promise<void>((resolve) => {
-        map.once('idle', () => {
-            currentLayer.push(layerId);
-            updateLayerOrder();
-            resolve();
-        });
-    });
+    // idle は背景地図を含むすべてのタイルを待つので、追加の完了はそれを待たない（待つと、その間は削除できない）
+    currentLayer.push(layerId);
+    map.once('idle', () => updateLayerOrder());
 }
 
 export async function addOverLayer(layerId: string): Promise<void> {
