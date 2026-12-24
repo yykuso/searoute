@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDrawerUseCases } from '../../../src/application/useCases/drawerUseCases';
+import type { Airport, AirRoute } from '../../../src/domain/airRoute';
 import type { CruiseDetails } from '../../../src/domain/seaRoute';
 import { createDrawerViewModel } from '../../../src/application/viewModels/drawerViewModel';
+
+const AIRPORTS: Record<'CTS' | 'HND', Airport> = {
+    CTS: { id: 'CTS', iata: 'CTS', icao: 'RJCC', name: 'New Chitose Airport', nameJa: '新千歳空港', country: 'JP', routeCount: 1, coordinates: [141.7, 42.8] },
+    HND: { id: 'HND', iata: 'HND', icao: 'RJTT', name: 'Haneda Airport', nameJa: '東京国際空港', country: 'JP', routeCount: 1, coordinates: [139.8, 35.5] },
+};
 
 function createDeps(search = '') {
     const viewModel = createDrawerViewModel();
@@ -28,6 +34,12 @@ function createDeps(search = '') {
             marker: { showPin: vi.fn(), clearPin: vi.fn() },
             ports: { getPorts: vi.fn(async () => ({ type: 'FeatureCollection' as const, features: [] })) },
             cruiseDetails: { loadCruise: vi.fn(async (): Promise<CruiseDetails | null> => null) },
+            airRoutes: {
+                getAirports: vi.fn(async () => new Map([AIRPORTS.CTS, AIRPORTS.HND].map((airport) => [airport.id, airport]))),
+                getRoutes: vi.fn(async (): Promise<AirRoute[]> => [{ from: 'HND', to: 'CTS', airlines: [], source: 'wikipedia' }]),
+                getUpdated: vi.fn(async () => '2026-12-24'),
+            },
+            airRouteMap: { showRoutes: vi.fn(), clearRoutes: vi.fn() },
             navigation: {
                 getSearch: () => search,
                 getPathname: () => '/index.html',
@@ -390,5 +402,72 @@ describe('drawerUseCases', () => {
             expect(show).toHaveBeenCalledTimes(1);
             expect(viewModel.getState().content?.body).toMatchObject({ kind: 'port' });
         });
+    });
+});
+
+describe('空港', () => {
+    it('空港を選ぶとドロワーを開き、路線を読めたら弧と行き先を出す', async () => {
+        const { deps, viewModel, show } = createDeps();
+        await createDrawerUseCases(deps).selectAirport('CTS');
+
+        expect(show).toHaveBeenCalledWith({ body: expect.objectContaining({ kind: 'airport', status: 'loading' }), title: '新千歳空港', subtitle: 'CTS / RJCC' }, undefined);
+        expect(viewModel.getState().content?.body).toMatchObject({
+            kind: 'airport', status: 'ready', updated: '2026-12-24', destinations: { domestic: [{ airport: { id: 'HND' } }], international: [] },
+        });
+        expect(viewModel.getState().context).toEqual({ type: 'coord', lat: 42.8, lng: 141.7 });
+        expect(deps.airRouteMap.showRoutes).toHaveBeenCalledWith([141.7, 42.8], [[139.8, 35.5]]);
+        expect(deps.camera.flyTo).not.toHaveBeenCalled();
+    });
+
+    it('ドロワーの行き先から選ぶと、その空港へ移動する', async () => {
+        const { deps } = createDeps();
+        await createDrawerUseCases(deps).selectDestinationAirport('HND');
+        expect(deps.camera.flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [139.8, 35.5] }));
+        expect(deps.airRouteMap.showRoutes).toHaveBeenCalledWith([139.8, 35.5], [[141.7, 42.8]]);
+    });
+
+    it('路線を読めなければ知らせ、もう一度選ぶと読み直す', async () => {
+        const { deps, viewModel } = createDeps();
+        deps.airRoutes.getRoutes.mockRejectedValueOnce(new Error('offline'));
+        const useCases = createDrawerUseCases(deps);
+        await useCases.selectAirport('CTS');
+        expect(viewModel.getState().content?.body).toMatchObject({ kind: 'airport', status: 'error' });
+        expect(deps.airRouteMap.showRoutes).not.toHaveBeenCalled();
+        await useCases.selectAirport('CTS');
+        expect(viewModel.getState().content?.body).toMatchObject({ status: 'ready' });
+    });
+
+    it('読み込み中に閉じたら、弧を描かない', async () => {
+        const { deps } = createDeps();
+        let finish: (routes: AirRoute[]) => void = () => {};
+        deps.airRoutes.getRoutes.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+        const useCases = createDrawerUseCases(deps);
+        const selecting = useCases.selectAirport('CTS');
+        await vi.waitFor(() => expect(deps.airRoutes.getRoutes).toHaveBeenCalled());
+        useCases.close();
+        finish([{ from: 'HND', to: 'CTS', airlines: [], source: 'wikipedia' }]);
+        await selecting;
+        expect(deps.airRouteMap.showRoutes).not.toHaveBeenCalled();
+        expect(deps.airRouteMap.clearRoutes).toHaveBeenCalled();
+    });
+
+    it('別のものを選んだら弧を消す', async () => {
+        const { deps } = createDeps();
+        const useCases = createDrawerUseCases(deps);
+        await useCases.selectAirport('CTS');
+        deps.airRouteMap.clearRoutes.mockClear();
+        await useCases.selectPort({ properties: { Name: '神戸' }, coordinates: [135.18, 34.68] });
+        expect(deps.airRouteMap.clearRoutes).toHaveBeenCalled();
+    });
+
+    it('レイヤーを切ったら、空港のドロワーだけを閉じる', async () => {
+        const { deps, hide } = createDeps();
+        const useCases = createDrawerUseCases(deps);
+        await useCases.selectPort({ properties: { Name: '神戸' }, coordinates: [135.18, 34.68] });
+        useCases.closeAirport();
+        expect(hide).not.toHaveBeenCalled();
+        await useCases.selectAirport('CTS');
+        useCases.closeAirport();
+        expect(hide).toHaveBeenCalledTimes(1);
     });
 });

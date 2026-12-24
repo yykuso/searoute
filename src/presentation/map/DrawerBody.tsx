@@ -6,6 +6,8 @@ import type { ReactNode } from 'react';
 import type { PortDrawerPlace, PortDrawerRoute } from '../../application/portDrawerInfo';
 import type { ShipImage } from '../../application/ports';
 import type { DrawerActions, DrawerBody as DrawerBodyModel } from '../../application/viewModels/drawerViewModel';
+import { getAirportName } from '../../domain/airRoute';
+import type { AirDestination, AirDestinations } from '../../domain/airRoute';
 import { getRouteInfoFromNote } from '../../domain/route';
 import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, splitDurationInfo } from '../../domain/routePage';
 import { summarizeCarriage } from '../../domain/seaRoute';
@@ -39,6 +41,7 @@ export function getDrawerAccentColor(body: DrawerBodyModel): string {
         case 'port': return '#505050';
         case 'cruise': return body.properties.color || '#dc2626';
         case 'cruiseList': return '#dc2626';
+        case 'airport': return '#7c3aed';
         case 'coord': return '#60a5fa';
     }
 }
@@ -364,6 +367,77 @@ export function CruiseDrawerBody({ properties, details = {}, cruiseCount = 1, po
     );
 }
 
+/** 国コードを日本語の国名にする */
+function getCountryName(code: string): string {
+    try {
+        return new Intl.DisplayNames(['ja'], { type: 'region' }).of(code) ?? code;
+    } catch {
+        return code;
+    }
+}
+
+const FLAG_CLASS = 'ml-1 inline-block rounded border px-1 text-[10px] leading-4 whitespace-nowrap';
+
+function AirDestinationList({ title, destinations, showCountry = false, actions }: {
+    title: string;
+    destinations: AirDestination[];
+    showCountry?: boolean;
+    actions: Pick<DrawerActions, 'selectAirport'>;
+}) {
+    if (destinations.length === 0) return null;
+    return (
+        <section className="mb-3">
+            <h3 className="mb-1 border-b border-slate-200 pb-1 text-xs font-semibold text-violet-700">{title}（{destinations.length}）</h3>
+            <ul>
+                {destinations.map(({ airport, airlines, unverified }) => (
+                    <li key={airport.id} className="border-b border-slate-100 py-1 text-xs text-gray-800">
+                        <button
+                            type="button"
+                            className="cursor-pointer text-left font-semibold underline transition-colors hover:text-blue-600"
+                            data-drawer-action="select-airport"
+                            data-airport-id={airport.id}
+                            onClick={() => actions.selectAirport(airport.id)}
+                        >{getAirportName(airport)}</button>
+                        {showCountry && <span className="ml-1 text-slate-500">{getCountryName(airport.country)}</span>}
+                        {unverified && <span className={`${FLAG_CLASS} border-slate-400 bg-slate-50 text-slate-600`}>未確認</span>}
+                        {airlines.length > 0 && (
+                            <span className="block text-slate-600">
+                                {airlines.map(({ name, seasonal }) => (seasonal ? `${name}（季節運航）` : name)).join('・')}
+                            </span>
+                        )}
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+}
+
+/** 空港と、そこから飛ぶ定期旅客路線の行き先 */
+export function AirportDrawerBody({ status, destinations, updated, actions }: {
+    status: 'loading' | 'ready' | 'error';
+    destinations: AirDestinations | null;
+    updated: string | null;
+    actions: Pick<DrawerActions, 'selectAirport'>;
+}) {
+    if (status === 'error') {
+        return <p className="text-xs text-gray-800" role="status">路線を読み込めませんでした。時間をおいて、もう一度空港を選んでください。</p>;
+    }
+    if (status === 'loading' || !destinations) {
+        return <p className="text-xs text-slate-500" role="status">路線を読み込んでいます…</p>;
+    }
+    const month = updated && /^(\d{4})-(\d{2})/.exec(updated);
+    return (
+        <>
+            <AirDestinationList title="国内" destinations={destinations.domestic} actions={actions} />
+            <AirDestinationList title="海外" destinations={destinations.international} showCountry actions={actions} />
+            <p className="text-[10px] leading-tight text-slate-500">
+                {month ? `${month[1]}年${Number(month[2])}月時点。` : null}
+                Wikipedia などをもとにした定期旅客便の一覧です。運休・廃止されていることがあるため、航空会社の案内をご確認ください。
+            </p>
+        </>
+    );
+}
+
 export function CoordinateDrawerBody({ lat, lng, address = '取得中...' }: { lat: string; lng: string; address?: string }) {
     return (
         <>
@@ -406,6 +480,9 @@ export function DrawerBodyView({ body, actions }: { body: DrawerBodyModel; actio
     }
     if (body.kind === 'cruiseList') {
         return <CruiseListDrawerBody cruises={body.cruises} portName={body.portName} actions={actions} />;
+    }
+    if (body.kind === 'airport') {
+        return <AirportDrawerBody status={body.status} destinations={body.destinations} updated={body.updated} actions={actions} />;
     }
     return <CoordinateDrawerBody lat={body.lat} lng={body.lng} address={body.address} />;
 }

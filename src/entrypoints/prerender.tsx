@@ -59,6 +59,7 @@ export function createStaticMapServices(): MapPageServices {
             showCruise: unavailable,
             showCruiseList: unavailable,
             showCruisePort: unavailable,
+            selectAirport: unavailable,
             close: unavailable,
         },
         openCoordinate: unavailable,

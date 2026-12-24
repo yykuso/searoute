@@ -1,3 +1,4 @@
+import type { AirDestinations, Airport } from '../../domain/airRoute';
 import type { ShareContext, ShareType } from '../../domain/shareContext';
 import type { CruiseDetails, CruiseProperties, PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
 import type { PortDrawerInfo } from '../portDrawerInfo';
@@ -31,6 +32,15 @@ export type DrawerBody =
         kind: 'cruiseList';
         cruises: CruiseProperties[];
         portName: string | null;
+    }
+    | {
+        kind: 'airport';
+        airport: Airport;
+        /** 路線の読み込み状態。読めたら destinations が入る */
+        status: 'loading' | 'ready' | 'error';
+        destinations: AirDestinations | null;
+        /** データの更新日（YYYY-MM-DD） */
+        updated: string | null;
     }
     | {
         kind: 'coord';
@@ -79,6 +89,8 @@ export interface DrawerActions {
     showCruise(cruiseId: string): void;
     showCruiseList(): void;
     showCruisePort(): void;
+    /** 行き先の空港へ移動して選び直す */
+    selectAirport(airportId: string): void;
     close(): void;
 }
 

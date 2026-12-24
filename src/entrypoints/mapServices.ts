@@ -23,7 +23,9 @@ import { wikipediaImageSearch } from '../adapters/data/wikipediaImageAdapter';
 import { nominatimGeocoding } from '../adapters/geocoding/nominatimGeocodingAdapter';
 import { ContainerControl } from '../adapters/map/controlContainer';
 import { createCruiseDetailsRepository } from '../adapters/data/cruiseDetailsRepository';
-import { focusSharedRoute, portRepository, setCruiseClickHandler, setPortClickHandler } from '../adapters/map/geoJsonLayerAdapter';
+import { airRouteRepository } from '../adapters/data/airRouteRepository';
+import { airRouteMap, AIRPORT_LAYER_ID } from '../adapters/map/airportLayerAdapter';
+import { focusSharedRoute, portRepository, setAirportClickHandler, setCruiseClickHandler, setPortClickHandler } from '../adapters/map/geoJsonLayerAdapter';
 import { layerManager } from '../adapters/map/layerManager';
 import { mapCamera } from '../adapters/map/mapCamera';
 import {
@@ -72,11 +74,14 @@ export function createMapServices(): MapPageServices {
         marker,
         ports: portRepository,
         cruiseDetails: createCruiseDetailsRepository(),
+        airRoutes: airRouteRepository,
+        airRouteMap,
         navigation: browserNavigation,
     });
 
     setRouteClickHandler(drawer.selectRoute);
     setPortClickHandler(drawer.selectPort);
+    setAirportClickHandler((airportId) => { void drawer.selectAirport(airportId); });
     setCruiseClickHandler((event) => { void drawer.selectCruise(event); });
 
     const mapViewModel = createMapViewModel({
@@ -84,7 +89,10 @@ export function createMapServices(): MapPageServices {
         setCookieImpl: (name, value, days) => settings.set(name, value, days),
         updateBaseMap: layerManager.updateBaseMap,
         addOverLayer: layerManager.addOverLayer,
-        removeOverLayer: layerManager.removeOverLayer,
+        removeOverLayer: async (layerId) => {
+            await layerManager.removeOverLayer(layerId);
+            if (layerId === AIRPORT_LAYER_ID) drawer.closeAirport();
+        },
         isLayerActive: layerManager.isLayerActive,
     });
     const enableLayer = (layerId: string) => mapViewModel.setLayerEnabled(layerId, true);
@@ -112,6 +120,7 @@ export function createMapServices(): MapPageServices {
             showCruise: drawer.showCruise,
             showCruiseList: drawer.showCruiseList,
             showCruisePort: drawer.showCruisePort,
+            selectAirport: (airportId) => { void drawer.selectDestinationAirport(airportId); },
             close: drawer.close,
         },
         mapViewModel,

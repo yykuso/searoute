@@ -12,8 +12,11 @@ import {
     splitBusinessName,
 } from '../../domain/seaRoute';
 import type { CruiseDetails, CruiseProperties, PortCollection, PortProperties, RouteDetails, RouteProperties } from '../../domain/seaRoute';
+import { buildDestinations, getAirportName } from '../../domain/airRoute';
 import type { ShareContext } from '../../domain/shareContext';
 import type {
+    AirRouteMapPort,
+    AirRouteRepository,
     AnalyticsPort,
     CruiseClickEvent,
     CruiseDetailsRepository,
@@ -44,8 +47,10 @@ export interface DrawerUseCaseDeps {
     marker: MarkerPort;
     ports: PortRepository;
     cruiseDetails: CruiseDetailsRepository;
+    airRoutes: AirRouteRepository;
+    airRouteMap: AirRouteMapPort;
     navigation: NavigationPort;
-    drawerViewModel: Pick<DrawerViewModel, 'setContext' | 'show' | 'hide' | 'updateBody'>;
+    drawerViewModel: Pick<DrawerViewModel, 'getState' | 'setContext' | 'show' | 'hide' | 'updateBody'>;
 }
 
 /** 名前が一致する乗り場のうち、指定座標に最も近いもの（同名の乗り場が各地にあるため） */
@@ -63,6 +68,9 @@ function findNearestPortByName(portData: PortCollection | null, name: string, la
     );
 }
 
+/** 行き先の空港へ移動するときのズーム（まわりの空港と弧の向きが見える広さ） */
+const AIRPORT_ZOOM = 5;
+
 export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
     const {
         routeDetails,
@@ -74,6 +82,8 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         marker,
         ports,
         cruiseDetails,
+        airRoutes,
+        airRouteMap,
         navigation,
         drawerViewModel,
     } = deps;
@@ -82,6 +92,8 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
     let latestSelection = 0;
     function beginSelection(): () => boolean {
         const selection = ++latestSelection;
+        // 弧は空港を選んでいる間だけ出す
+        airRouteMap.clearRoutes();
         return () => selection === latestSelection;
     }
 
@@ -297,6 +309,43 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         showPort(port, portName, portData, { keepHeight: true });
     }
 
+    /** 空港を選び、路線を読めたら弧と行き先を出す */
+    async function selectAirport(airportId: string, { move = false } = {}): Promise<void> {
+        const isLatest = beginSelection();
+        const airports = await airRoutes.getAirports().catch(() => null);
+        const airport = airports?.get(airportId);
+        if (!airports || !airport || !isLatest()) return;
+
+        const [lng, lat] = airport.coordinates;
+        routeMap.removeRouteHighlight();
+        // 空港そのものの共有は未対応なので、座標を共有する
+        drawerViewModel.setContext({ type: 'coord', lat, lng });
+        const body: DrawerBody = { kind: 'airport', airport, status: 'loading', destinations: null, updated: null };
+        const codes = [airport.iata, airport.icao].filter(Boolean).join(' / ');
+        showDrawerWithPinClear(body, getAirportName(airport), codes || '空港');
+        if (move) camera.flyTo({ center: airport.coordinates, zoom: AIRPORT_ZOOM, duration: 1000 });
+        analytics.trackEvent('airport_click', 'map', getAirportName(airport));
+
+        try {
+            const [routes, updated] = await Promise.all([airRoutes.getRoutes(), airRoutes.getUpdated()]);
+            if (!isLatest()) return;
+            const destinations = buildDestinations(airportId, routes, airports);
+            drawerViewModel.updateBody(body, { status: 'ready', destinations, updated });
+            airRouteMap.showRoutes(airport.coordinates, [...destinations.domestic, ...destinations.international].map((d) => d.airport.coordinates));
+        } catch {
+            if (isLatest()) drawerViewModel.updateBody(body, { status: 'error' });
+        }
+    }
+
+    /** ドロワーの行き先から、その空港へ移動して選び直す */
+    const selectDestinationAirport = (airportId: string): Promise<void> => selectAirport(airportId, { move: true });
+
+    /** 空港のドロワーを出していれば閉じる（レイヤーを切ったとき） */
+    function closeAirport(): void {
+        const { content, drawer } = drawerViewModel.getState();
+        if (drawer.isOpen && content?.body.kind === 'airport') close();
+    }
+
     /** 右クリック・長押し地点の座標ドロワー */
     function openCoordinate(latValue: number | string, lngValue: number | string): void {
         const { lat, lng } = formatCoordinate(latValue, lngValue);
@@ -386,6 +435,9 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
         showCruise,
         showCruiseList,
         showCruisePort,
+        selectAirport,
+        selectDestinationAirport,
+        closeAirport,
         openCoordinate,
         close,
         openRoute,

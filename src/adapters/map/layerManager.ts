@@ -9,6 +9,7 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { LayerPort } from '../../application/ports';
 import { mapStyle } from '../../config/mapStyles';
+import { addAirportMarker, AIR_ROUTES_LAYER_ID, AIRPORT_LAYER_ID } from './airportLayerAdapter';
 import { addGeoJsonLayer, addPointMarkers, removeClickEvent } from './geoJsonLayerAdapter';
 import { map } from './mapRegistry';
 
@@ -126,9 +127,11 @@ export const layerPriorities: string[] = [
     'tile_esriimagery',
     'tile_railwaymap',
     'tile_openseamap',
+    AIR_ROUTES_LAYER_ID,
     'geojson_sea_route',
     'geojson_international_sea_route',
     'geojson_limited_sea_route',
+    AIRPORT_LAYER_ID,
     'geojson_port',
     'geojson_cruise',
 ];
@@ -272,6 +275,9 @@ function reAddMaker(): void {
     if (currentLayer.includes('geojson_port') || currentLayer.includes('geojson_cruise')) {
         addPointMarkers();
     }
+    if (currentLayer.includes(AIRPORT_LAYER_ID)) {
+        addAirportMarker();
+    }
 }
 
 // レイヤーの表示順を更新
@@ -298,7 +304,8 @@ function updateLayerOrder(retryCount = 0, maxRetries = 30, waitUntil = 1000): vo
 
     // すべてのレイヤーが読み込まれていれば順序を更新
     layerPriorities.forEach((layerId) => {
-        if (currentLayer.includes(layerId)) {
+        // 弧は空港レイヤーの一部（表示中のレイヤーには空港だけを数える）
+        if (currentLayer.includes(layerId === AIR_ROUTES_LAYER_ID ? AIRPORT_LAYER_ID : layerId)) {
             map.getStyle().layers.forEach((layer) => {
                 if (layer.id.startsWith(layerId)) {
                     map.moveLayer(layer.id);
@@ -396,6 +403,9 @@ export async function removeOverLayer(layerId: string, sourceId: string = layerI
             removeClickEvent(layerId);
         }
         removeLayerSource(layerId, sourceId);
+        if (layerId === AIRPORT_LAYER_ID) {
+            removeLayerSource(AIR_ROUTES_LAYER_ID);
+        }
     }
 }
 
