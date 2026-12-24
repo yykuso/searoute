@@ -192,18 +192,12 @@ describe('layerManager', () => {
         await removeOverLayer('geojson_cruise');
     });
 
-    it('空港の追加が終わる前に背景地図を替えても、空港の印を入れ直す', async () => {
-        const idle: (() => void)[] = [];
-        fakeMap.once = vi.fn((_event, callback) => { idle.push(callback); });
+    it('空港を表示中に背景地図を替えたら、空港の印を入れ直す', async () => {
         fakeMap.hasImage = vi.fn(() => true);
-        const adding = addOverLayer('geojson_airport');
-        await vi.waitFor(() => expect(idle).toHaveLength(1));
+        await addOverLayer('geojson_airport');
 
         updateBaseMap(mapStyle.GSI_PALE_MAP);
         expect(fakeMap.hasImage).toHaveBeenCalledWith('airport_marker');
-
-        idle.forEach((callback) => callback());
-        await adding;
         await removeOverLayer('geojson_airport');
     });
 });

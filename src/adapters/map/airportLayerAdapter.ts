@@ -12,7 +12,7 @@ import { AIR_ROUTE_ATTRIBUTION } from '../../config/airRouteData';
 import { AIR_ROUTE_COLORS } from '../../config/mapColors';
 import { getAirportName, greatCircle } from '../../domain/airRoute';
 import { airRouteRepository } from '../data/airRouteRepository';
-import { map } from './mapRegistry';
+import { map, waitForStyle } from './mapRegistry';
 
 export const AIRPORT_LAYER_ID = 'geojson_airport';
 /** 名前の層。空港の層と一緒に並べ替え・削除されるよう、同じ ID で始める */
@@ -58,6 +58,8 @@ export async function addAirportLayer(repository: AirRouteRepository = airRouteR
     } catch {
         return false;
     }
+    // 空港を読んでいる間に、背景地図が切り替わっていることがある
+    if (!map.getStyle()) await waitForStyle();
     if (map.getSource(AIRPORT_LAYER_ID)) return true;
     addAirportMarker();
 

@@ -11,7 +11,7 @@ import type { LayerPort } from '../../application/ports';
 import { mapStyle } from '../../config/mapStyles';
 import { addAirportMarker, AIR_ROUTES_LAYER_ID, AIRPORT_LABEL_LAYER_ID, AIRPORT_LAYER_ID } from './airportLayerAdapter';
 import { addGeoJsonLayer, addPointMarkers, removeClickEvent } from './geoJsonLayerAdapter';
-import { map } from './mapRegistry';
+import { map, waitForStyle } from './mapRegistry';
 
 interface RasterLayerConfig {
     id: string;
@@ -276,8 +276,7 @@ function reAddMaker(): void {
     if (currentLayer.includes('geojson_port') || currentLayer.includes('geojson_cruise')) {
         addPointMarkers();
     }
-    // 追加が終わる前（地図の読み込み待ち）に替えることもある
-    if (currentLayer.includes(AIRPORT_LAYER_ID) || pendingLayerAdds.has(AIRPORT_LAYER_ID)) {
+    if (currentLayer.includes(AIRPORT_LAYER_ID)) {
         addAirportMarker();
     }
 }
@@ -336,13 +335,6 @@ function removeLayer(layerId: string): void {
 function removeSource(sourceId: string): void {
 	if (map.getSource(sourceId)) {
         map.removeSource(sourceId);
-    }
-}
-
-/** 背景地図の切り替え中（スタイルの読み込み中）は、レイヤーを追加・削除できないので待つ */
-async function waitForStyle(): Promise<void> {
-    while (!map.getStyle()) {
-        await new Promise<void>((resolve) => { map.once('style.load', () => resolve()); });
     }
 }
 
