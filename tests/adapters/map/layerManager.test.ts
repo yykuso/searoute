@@ -93,6 +93,34 @@ describe('layerManager', () => {
         expect(isLayerActive('geojson_test_remove_ok')).toBe(false);
     });
 
+    it('背景地図の切り替え中は、スタイルの読み込みを待ってから追加・削除する', async () => {
+        let onStyleLoad;
+        const startSwitching = () => {
+            fakeMap.getStyle.mockReturnValue(undefined);
+            fakeMap.once.mockImplementationOnce((event, callback) => { onStyleLoad = { event, callback }; });
+        };
+        const finishSwitching = () => {
+            expect(onStyleLoad.event).toBe('style.load');
+            fakeMap.getStyle.mockReturnValue({ layers: [{ id: 'geojson_test_switching' }] });
+            onStyleLoad.callback();
+        };
+
+        startSwitching();
+        const adding = addOverLayer('geojson_test_switching');
+        expect(addGeoJsonLayer).not.toHaveBeenCalled();
+        finishSwitching();
+        await adding;
+        expect(addGeoJsonLayer).toHaveBeenCalledWith('geojson_test_switching');
+
+        startSwitching();
+        const removing = removeOverLayer('geojson_test_switching');
+        expect(fakeMap.removeLayer).not.toHaveBeenCalled();
+        finishSwitching();
+        await removing;
+        expect(fakeMap.removeLayer).toHaveBeenCalledWith('geojson_test_switching');
+        expect(isLayerActive('geojson_test_switching')).toBe(false);
+    });
+
     describe('背景地図の読み込みが終わらない（idle にならない）とき', () => {
         let onIdle;
 

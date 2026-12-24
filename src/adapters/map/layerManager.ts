@@ -330,6 +330,13 @@ function removeSource(sourceId: string): void {
     }
 }
 
+/** 背景地図の切り替え中（スタイルの読み込み中）は、レイヤーを追加・削除できないので待つ */
+async function waitForStyle(): Promise<void> {
+    while (!map.getStyle()) {
+        await new Promise<void>((resolve) => { map.once('style.load', () => resolve()); });
+    }
+}
+
 /**
  * OverLayer(Tile/GeoJson)を追加する関数
  */
@@ -339,6 +346,7 @@ async function performAddOverLayer(layerId: string): Promise<void> {
         return;
     }
 
+    if (!map.getStyle()) await waitForStyle();
     let layerAdded = true;
 
     if (layerId.startsWith('tile')) {
@@ -387,6 +395,7 @@ export async function removeOverLayer(layerId: string, sourceId: string = layerI
         console.log('[Warning] Layer already not exists : removeOverLayer( ' + layerId + ' )');
         return;
     } else {
+        if (!map.getStyle()) await waitForStyle();
         if (layerId.startsWith('geojson')) {
             removeClickEvent(layerId);
         }
