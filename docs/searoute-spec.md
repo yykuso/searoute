@@ -292,6 +292,7 @@
 - geojson_sea_route
 - geojson_international_sea_route
 - geojson_KR_sea_route
+- geojson_airport（空港・航空路線。既定は非表示。弧は geojson_air_routes）
 - geojson_limited_sea_route（期間限定航路。運航中の航路がないため選択肢に出していない）
 
 期待動作。
@@ -396,6 +397,24 @@
 
 - 港名クリック後にドロワーが開く
 - 情報がない場合でも最低限の地図リンクは表示される
+
+### 7.7.1 MAP-07A 空港・航空路線
+
+目的。
+
+世界の空港と、そこから飛ぶ定期旅客路線を確認できるようにする。
+
+期待動作。
+
+- レイヤーをオンにすると、路線のある空港を飛行機の印で表示する。混み合うところは路線の多い空港を優先し、ズーム 5 から名前を出す
+- 空港をクリックすると、その空港の路線だけを大圏の弧で描き、行き先・航空会社・季節運航・未確認の印を詳細ドロワーに出す。国内（同じ国）と海外に分け、路線の多い空港から並べる
+- 行き先を押すと、その空港へ移動して選び直す
+- 弧は、別のものを選ぶ・何もない場所をクリックする・ドロワーを閉じる・レイヤーをオフにすると消える。弧はクリックできない
+- 空港はレイヤーをオンにしたとき、路線は最初に空港を選んだときに読み込む
+- 路線を読み込めないときはドロワーに知らせ、もう一度選ぶと読み直す
+- 共有 URL は空港の座標を指す（空港そのものの共有は未対応）
+
+データは [air-routes-data](https://github.com/yykuso/air-routes-data)（CC BY-SA 4.0）で管理し、`https://air-routes.searoute.info/` から配信する。航路データとはライセンスが違うため、混ぜない。
 
 ### 7.8 MAP-08 航路ズームとハイライト
 
@@ -758,6 +777,7 @@ Cookie で以下を保持する。
 - MapLibre GL JS
 - Maplibre Geocoder
 - 航路データの配信（`https://pmtiles.searoute.info/`）。一覧用 JSON はビルド時にも取得するため、R2 の障害はビルドの失敗になる（OPS-01）
+- 空港・航空路線データの配信（`https://air-routes.searoute.info/`）。障害時は空港レイヤーだけが表示されない
 - Cloudflare Pages の Deploy Hook（searoute-pmtiles からの再ビルド）
 - Nominatim 検索 API
 - Wikipedia API（船の画像検索）

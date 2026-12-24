@@ -275,7 +275,8 @@ function reAddMaker(): void {
     if (currentLayer.includes('geojson_port') || currentLayer.includes('geojson_cruise')) {
         addPointMarkers();
     }
-    if (currentLayer.includes(AIRPORT_LAYER_ID)) {
+    // 追加が終わる前（地図の読み込み待ち）に替えることもある
+    if (currentLayer.includes(AIRPORT_LAYER_ID) || pendingLayerAdds.has(AIRPORT_LAYER_ID)) {
         addAirportMarker();
     }
 }

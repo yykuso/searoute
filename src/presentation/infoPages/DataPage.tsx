@@ -37,6 +37,17 @@ export function DataPage({ buildNumber }: { buildNumber: string }) {
                 <p>データは GitHub の <TextLink href="https://github.com/yykuso/searoute-pmtiles">searoute-pmtiles</TextLink> から入手できます。</p>
                 <p>この利用条件の対象は航路・港データだけです。背景地図・画像・アイコン・ソースコードには、それぞれ別の利用条件があります。</p>
             </Section>
+            <Section title="空港・航空路線データ">
+                <p>
+                    空港・航空路線は <TextLink href="https://github.com/yykuso/air-routes-data">air-routes-data</TextLink>（
+                    <TextLink href="https://creativecommons.org/licenses/by-sa/4.0/deed.ja">CC BY-SA 4.0</TextLink>
+                    ）を使用しています。<TextLink href="https://ja.wikipedia.org/">Wikipedia</TextLink>（日本語版・英語版）の空港の記事をもとに、
+                    <TextLink href="https://github.com/vradarserver/standing-data">Virtual Radar Server standing-data</TextLink>・
+                    <TextLink href="https://ourairports.com/data/">OurAirports</TextLink>・
+                    <TextLink href="https://www.wikidata.org/">Wikidata</TextLink> のデータを加えて作成しています。
+                </p>
+                <p>地図の線は空港どうしを最短で結んだもので、実際の飛行経路ではありません。運休・廃止された路線が含まれることがあります。</p>
+            </Section>
             <Section title="背景地図">
                 <p>
                     背景地図「OSM Custom」は{' '}
