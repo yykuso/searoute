@@ -79,7 +79,7 @@ searoute/
 ## データとライセンス
 
 - コード: [MIT License](LICENSE)
-- 航路・港データ: 自作。[searoute-pmtiles](https://github.com/yykuso/searoute-pmtiles) で管理し、CC BY 4.0 で公開
+- 航路・港データ: 自作（一部は OpenStreetMap をもとに作成）。[searoute-pmtiles](https://github.com/yykuso/searoute-pmtiles) で管理し、ODbL で公開
 - 背景地図・画像・アイコンなど: [データ・ライセンス](https://searoute.info/data) を参照
 
 ## 作者

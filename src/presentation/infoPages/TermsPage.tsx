@@ -3,6 +3,7 @@ import { CONTACT_FORM_URL, OPERATOR_HANDLE, OPERATOR_NAME } from '../common/site
 import { BulletList, InfoPageLayout, Section, TextLink } from './InfoPageLayout';
 
 const TERMS_ESTABLISHED = '2026年12月2日';
+const TERMS_REVISED = '2026年12月24日';
 
 export function TermsPage() {
     return (
@@ -30,7 +31,7 @@ export function TermsPage() {
             </Section>
             <Section title="著作権とデータの利用">
                 <p>
-                    当サイトの航路・港データは CC BY 4.0、ソースコードは MIT License で公開しています。利用条件や、背景地図・画像などの権利については、
+                    当サイトの航路・港データは ODbL、ソースコードは MIT License で公開しています。利用条件や、背景地図・画像などの権利については、
                     <TextLink href="/data">データ・ライセンス</TextLink>
                     をご確認ください。
                 </p>
@@ -61,7 +62,7 @@ export function TermsPage() {
                     からお送りください。
                 </p>
             </Section>
-            <p className="mt-8 text-slate-500">制定日：{TERMS_ESTABLISHED}</p>
+            <p className="mt-8 text-slate-500">制定日：{TERMS_ESTABLISHED}／改定日：{TERMS_REVISED}</p>
         </InfoPageLayout>
     );
 }
