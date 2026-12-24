@@ -41,7 +41,6 @@ export function DataPage({ buildNumber }: { buildNumber: string }) {
                     航路データ: <TextLink href="https://x.com/yy_kuso">{OPERATOR_HANDLE}</TextLink>、<TextLink href={OSM_COPYRIGHT_URL}>&copy; OpenStreetMap contributors</TextLink>（<TextLink href={ODBL_URL}>ODbL</TextLink>）を加工して作成
                 </p>
                 <p>データは GitHub の <TextLink href="https://github.com/yykuso/searoute-pmtiles">searoute-pmtiles</TextLink> から入手できます。</p>
-                <p>ODbL に変更する前に公開した版は、引き続き CC BY 4.0 で利用できます。</p>
                 <p>この利用条件の対象は航路・港データだけです。背景地図・画像・アイコン・ソースコードには、それぞれ別の利用条件があります。</p>
             </Section>
             <Section title="背景地図">
