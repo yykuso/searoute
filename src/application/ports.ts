@@ -130,8 +130,8 @@ export interface RouteMapPort {
 
 /** 選んだ空港の路線の表示 */
 export interface AirRouteMapPort {
-    /** 選んだ空港から各行き先への弧を描く（前の弧は消す） */
-    showRoutes(from: LngLat, destinations: LngLat[]): void;
+    /** 選んだ空港から各行き先への弧を、国内線と国際線で色を分けて描く（前の弧は消す） */
+    showRoutes(from: LngLat, destinations: { domestic: LngLat[]; international: LngLat[] }): void;
     clearRoutes(): void;
 }
 

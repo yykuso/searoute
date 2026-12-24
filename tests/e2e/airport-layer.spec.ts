@@ -40,8 +40,8 @@ async function openMap(page: Page, { routesStatus = 200, center = AIRPORTS[0].at
     return state;
 }
 
-/** 地図の画像から、空港の印の紫・名前の濃い紫・背景に重なった弧の紫の点を数える */
-async function countPurple(page: Page): Promise<{ marker: number; label: number; arc: number }> {
+/** 地図の画像から、空港の印の紫・名前の濃い紫・背景に重なった弧（国内線は紫、国際線はオレンジ）の点を数える */
+async function countColors(page: Page): Promise<{ marker: number; label: number; domestic: number; international: number }> {
     const image = (await page.locator('#map').screenshot()).toString('base64');
     return page.evaluate(async (data) => {
         const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
@@ -50,14 +50,17 @@ async function countPurple(page: Page): Promise<{ marker: number; label: number;
         const { data: pixels } = context.getImageData(0, 0, bitmap.width, bitmap.height);
         let marker = 0;
         let label = 0;
-        let arc = 0;
+        let domestic = 0;
+        let international = 0;
         for (let i = 0; i < pixels.length; i += 4) {
             const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
             if (Math.abs(r - 124) < 8 && Math.abs(g - 58) < 8 && Math.abs(b - 237) < 8) marker++;
             else if (b < 215 && b - g > 45 && r - g > 10 && b > r) label++;
-            else if (b > 200 && b - g > 60 && r - g > 15) arc++;
+            else if (b > 200 && b - g > 60 && r - g > 15) domestic++;
+            // 海の水色に重なったオレンジ。道路の薄いオレンジは青が残るので外れる
+            else if (r > 190 && r - g > 60 && g > b && b < 130) international++;
         }
-        return { marker, label, arc };
+        return { marker, label, domestic, international };
     }, image);
 }
 
@@ -69,8 +72,8 @@ async function toggleAirports(page: Page, on: boolean) {
     await expect(control.locator('.map-panel-list')).toBeHidden();
 }
 
-const markers = async (page: Page) => (await countPurple(page)).marker;
-const arcs = async (page: Page) => (await countPurple(page)).arc;
+const markers = async (page: Page) => (await countColors(page)).marker;
+const arcs = async (page: Page) => (await countColors(page));
 
 /** 地図の中央（最初は羽田）を、ドロワーが開くまで押す */
 async function clickCenter(page: Page, title: string) {
@@ -82,6 +85,10 @@ async function clickCenter(page: Page, title: string) {
 }
 
 test('空港を選ぶと路線の弧と行き先を出し、背景地図を替えても残り、レイヤーを切ると消える', async ({ page }) => {
+    // 替え先の背景地図は無地にする（外のサーバーのタイルが届かないと、レイヤーの切り替えが待たされる）
+    await page.route('https://tile.openstreetmap.jp/**', (route) => (route.request().url().endsWith('style.json')
+        ? route.fulfill({ json: { version: 8, glyphs: 'https://tile.openstreetmap.jp/fonts/{fontstack}/{range}.pbf', sources: {}, layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#c0daf2' } }] } })
+        : route.fulfill({ status: 404 })));
     const state = await openMap(page);
     expect(state.airportRequests).toBe(0);
     expect(await markers(page)).toBe(0);
@@ -89,14 +96,15 @@ test('空港を選ぶと路線の弧と行き先を出し、背景地図を替�
     await toggleAirports(page, true);
     await expect.poll(() => markers(page), { timeout: 20_000 }).toBeGreaterThan(30);
     expect(state.routeRequests).toBe(0);
-    await expect.poll(async () => (await countPurple(page)).label).toBeGreaterThan(20);
-    const arcsBefore = await arcs(page);
+    await expect.poll(async () => (await countColors(page)).label).toBeGreaterThan(20);
+    const before = await arcs(page);
 
     await clickCenter(page, '東京国際空港');
     const content = page.locator('#detail-drawer-content');
-    await expect(content).toContainText('国内（1）');
-    await expect(content).toContainText('海外（2）');
-    await expect.poll(() => arcs(page)).toBeGreaterThan(arcsBefore + 300);
+    await expect(content).toContainText('国内線（1）');
+    await expect(content).toContainText('国際線（2）');
+    await expect.poll(async () => (await arcs(page)).domestic).toBeGreaterThan(before.domestic + 200);
+    await expect.poll(async () => (await arcs(page)).international).toBeGreaterThan(before.international + 200);
 
     const baseControl = page.locator('#layers-control');
     await baseControl.hover();
@@ -104,7 +112,8 @@ test('空港を選ぶと路線の弧と行き先を出し、背景地図を替�
     await baseControl.getByRole('button', { name: '閉じる' }).click();
     await expect(baseControl.locator('.map-panel-list')).toBeHidden();
     await expect.poll(() => markers(page), { timeout: 20_000 }).toBeGreaterThan(30);
-    await expect.poll(() => arcs(page), { timeout: 20_000 }).toBeGreaterThan(arcsBefore + 300);
+    await expect.poll(async () => (await arcs(page)).domestic, { timeout: 20_000 }).toBeGreaterThan(200);
+    await expect.poll(async () => (await arcs(page)).international, { timeout: 20_000 }).toBeGreaterThan(200);
 
     await toggleAirports(page, false);
     // 切り替えは前の切り替えの読み込みが終わってから効く
@@ -117,9 +126,10 @@ test('行き先を押すと、その空港へ移って選び直す', async ({ pa
     await toggleAirports(page, true);
     await expect.poll(() => markers(page), { timeout: 20_000 }).toBeGreaterThan(30);
     await clickCenter(page, '東京国際空港');
-    await page.getByRole('button', { name: 'ロサンゼルス国際空港' }).click();
+    await page.getByRole('button', { name: '国際線（2）' }).click();
+    await page.getByRole('button', { name: /ロサンゼルス国際空港/ }).click();
     await expect(page.locator('#detail-drawer-title')).toContainText('ロサンゼルス国際空港');
-    await expect(page.locator('#detail-drawer-content')).toContainText('海外（1）');
+    await expect(page.locator('#detail-drawer-content')).toContainText('国際線（1）');
     await expect.poll(async () => {
         const cookie = (await page.context().cookies()).find(({ name }) => name === 'mapCenter');
         // 左のドロワーを避けて中央を寄せるので、数度ずれる
@@ -137,5 +147,5 @@ test('路線を読み込めないときは知らせ、もう一度選ぶと読�
 
     state.routesStatus = 200;
     await clickCenter(page, '東京国際空港');
-    await expect(content).toContainText('国内（1）', { timeout: 15_000 });
+    await expect(content).toContainText('国内線（1）', { timeout: 15_000 });
 });

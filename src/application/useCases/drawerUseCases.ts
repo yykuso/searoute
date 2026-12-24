@@ -331,7 +331,10 @@ export function createDrawerUseCases(deps: DrawerUseCaseDeps) {
             if (!isLatest()) return;
             const destinations = buildDestinations(airportId, routes, airports);
             drawerViewModel.updateBody(body, { status: 'ready', destinations, updated });
-            airRouteMap.showRoutes(airport.coordinates, [...destinations.domestic, ...destinations.international].map((d) => d.airport.coordinates));
+            airRouteMap.showRoutes(airport.coordinates, {
+                domestic: destinations.domestic.map((d) => d.airport.coordinates),
+                international: destinations.international.map((d) => d.airport.coordinates),
+            });
         } catch {
             if (isLatest()) drawerViewModel.updateBody(body, { status: 'error' });
         }

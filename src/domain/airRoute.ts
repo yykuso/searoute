@@ -59,6 +59,17 @@ export function buildDestinations(airportId: string, routes: readonly AirRoute[]
     };
 }
 
+/** 行き先を国ごとにまとめる。行き先の多い国から並べる（同じ数なら元の順） */
+export function groupByCountry(destinations: readonly AirDestination[]): Array<{ country: string; destinations: AirDestination[] }> {
+    const groups = new Map<string, AirDestination[]>();
+    for (const destination of destinations) {
+        const { country } = destination.airport;
+        groups.set(country, [...(groups.get(country) ?? []), destination]);
+    }
+    return [...groups].map(([country, items]) => ({ country, destinations: items }))
+        .sort((a, b) => b.destinations.length - a.destinations.length);
+}
+
 const RADIAN = Math.PI / 180;
 /** 弧の折れ線 1 本あたりの角度の目安 */
 const ARC_STEP_DEGREES = 2;

@@ -415,7 +415,7 @@ describe('空港', () => {
             kind: 'airport', status: 'ready', updated: '2026-12-24', destinations: { domestic: [{ airport: { id: 'HND' } }], international: [] },
         });
         expect(viewModel.getState().context).toEqual({ type: 'coord', lat: 42.8, lng: 141.7 });
-        expect(deps.airRouteMap.showRoutes).toHaveBeenCalledWith([141.7, 42.8], [[139.8, 35.5]]);
+        expect(deps.airRouteMap.showRoutes).toHaveBeenCalledWith([141.7, 42.8], { domestic: [[139.8, 35.5]], international: [] });
         expect(deps.camera.flyTo).not.toHaveBeenCalled();
     });
 
@@ -423,7 +423,7 @@ describe('空港', () => {
         const { deps } = createDeps();
         await createDrawerUseCases(deps).selectDestinationAirport('HND');
         expect(deps.camera.flyTo).toHaveBeenCalledWith(expect.objectContaining({ center: [139.8, 35.5] }));
-        expect(deps.airRouteMap.showRoutes).toHaveBeenCalledWith([139.8, 35.5], [[141.7, 42.8]]);
+        expect(deps.airRouteMap.showRoutes).toHaveBeenCalledWith([139.8, 35.5], { domestic: [[141.7, 42.8]], international: [] });
     });
 
     it('路線を読めなければ知らせ、もう一度選ぶと読み直す', async () => {

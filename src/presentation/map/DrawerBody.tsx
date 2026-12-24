@@ -2,11 +2,13 @@
  * 詳細ドロワー本文（航路・港湾・座標）
  * application の DrawerBody 表示モデルを JSX に変換する
  */
+import { useState } from 'react';
 import type { ReactNode } from 'react';
 import type { PortDrawerPlace, PortDrawerRoute } from '../../application/portDrawerInfo';
 import type { ShipImage } from '../../application/ports';
 import type { DrawerActions, DrawerBody as DrawerBodyModel } from '../../application/viewModels/drawerViewModel';
-import { getAirportName } from '../../domain/airRoute';
+import { AIR_ROUTE_COLORS } from '../../config/mapColors';
+import { getAirportName, groupByCountry } from '../../domain/airRoute';
 import type { AirDestination, AirDestinations } from '../../domain/airRoute';
 import { getRouteInfoFromNote } from '../../domain/route';
 import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, splitDurationInfo } from '../../domain/routePage';
@@ -41,7 +43,7 @@ export function getDrawerAccentColor(body: DrawerBodyModel): string {
         case 'port': return '#505050';
         case 'cruise': return body.properties.color || '#dc2626';
         case 'cruiseList': return '#dc2626';
-        case 'airport': return '#7c3aed';
+        case 'airport': return AIR_ROUTE_COLORS.domestic;
         case 'coord': return '#60a5fa';
     }
 }
@@ -376,60 +378,87 @@ function getCountryName(code: string): string {
     }
 }
 
-const FLAG_CLASS = 'ml-1 inline-block rounded border px-1 text-[10px] leading-4 whitespace-nowrap';
-
-function AirDestinationList({ title, destinations, showCountry = false, actions }: {
-    title: string;
-    destinations: AirDestination[];
-    showCountry?: boolean;
-    actions: Pick<DrawerActions, 'selectAirport'>;
-}) {
-    if (destinations.length === 0) return null;
+/** 行き先の一覧。行のどこを押しても、その空港を選び直す */
+function AirDestinationList({ destinations, actions }: { destinations: AirDestination[]; actions: Pick<DrawerActions, 'selectAirport'> }) {
     return (
-        <section className="mb-3">
-            <h3 className="mb-1 border-b border-slate-200 pb-1 text-xs font-semibold text-violet-700">{title}（{destinations.length}）</h3>
-            <ul>
-                {destinations.map(({ airport, airlines, unverified }) => (
-                    <li key={airport.id} className="border-b border-slate-100 py-1 text-xs text-gray-800">
-                        <button
-                            type="button"
-                            className="cursor-pointer text-left font-semibold underline transition-colors hover:text-blue-600"
-                            data-drawer-action="select-airport"
-                            data-airport-id={airport.id}
-                            onClick={() => actions.selectAirport(airport.id)}
-                        >{getAirportName(airport)}</button>
-                        {showCountry && <span className="ml-1 text-slate-500">{getCountryName(airport.country)}</span>}
-                        {unverified && <span className={`${FLAG_CLASS} border-slate-400 bg-slate-50 text-slate-600`}>未確認</span>}
-                        {airlines.length > 0 && (
-                            <span className="block text-slate-600">
-                                {airlines.map(({ name, seasonal }) => (seasonal ? `${name}（季節運航）` : name)).join('・')}
+        <ul>
+            {destinations.map(({ airport, airlines, unverified }) => (
+                <li key={airport.id} className="border-b border-slate-100 last:border-b-0">
+                    <button
+                        type="button"
+                        className="flex w-full cursor-pointer items-center gap-3 rounded px-1 py-2 text-left transition-colors hover:bg-slate-100"
+                        data-drawer-action="select-airport"
+                        data-airport-id={airport.id}
+                        onClick={() => actions.selectAirport(airport.id)}
+                    >
+                        <span className="min-w-0 flex-1">
+                            <span className="block text-sm font-semibold leading-snug text-slate-800">
+                                {getAirportName(airport)}
+                                {unverified && <span className="ml-1.5 inline-block rounded border border-slate-400 bg-slate-50 px-1 text-[10px] font-normal leading-4 whitespace-nowrap text-slate-600">未確認</span>}
                             </span>
-                        )}
-                    </li>
-                ))}
-            </ul>
-        </section>
+                            {airlines.length > 0 && (
+                                <span className="mt-0.5 block text-xs leading-snug text-slate-500">
+                                    {airlines.map(({ name, seasonal }) => (seasonal ? `${name}（季節運航）` : name)).join('・')}
+                                </span>
+                            )}
+                        </span>
+                        {airport.iata && <span className="shrink-0 text-xs font-semibold tracking-wide text-slate-500">{airport.iata}</span>}
+                    </button>
+                </li>
+            ))}
+        </ul>
     );
 }
 
-/** 空港と、そこから飛ぶ定期旅客路線の行き先 */
+const AIR_ROUTE_TABS = [{ kind: 'domestic', label: '国内線' }, { kind: 'international', label: '国際線' }] as const;
+
+/** 空港と、そこから飛ぶ定期旅客路線の行き先。国内線・国際線の切り替えは、地図の線の凡例を兼ねる */
 export function AirportDrawerBody({ status, destinations, updated, actions }: {
     status: 'loading' | 'ready' | 'error';
     destinations: AirDestinations | null;
     updated: string | null;
     actions: Pick<DrawerActions, 'selectAirport'>;
 }) {
+    const [selected, setSelected] = useState<keyof AirDestinations | null>(null);
     if (status === 'error') {
         return <p className="text-xs text-gray-800" role="status">路線を読み込めませんでした。時間をおいて、もう一度空港を選んでください。</p>;
     }
     if (status === 'loading' || !destinations) {
         return <p className="text-xs text-slate-500" role="status">路線を読み込んでいます…</p>;
     }
+    const current = selected ?? (destinations.domestic.length > 0 ? 'domestic' : 'international');
     const month = updated && /^(\d{4})-(\d{2})/.exec(updated);
     return (
         <>
-            <AirDestinationList title="国内" destinations={destinations.domestic} actions={actions} />
-            <AirDestinationList title="海外" destinations={destinations.international} showCountry actions={actions} />
+            <div className="sticky top-0 z-10 flex border-b border-slate-200 bg-white">
+                {AIR_ROUTE_TABS.map(({ kind, label }) => (
+                    <button
+                        key={kind}
+                        type="button"
+                        aria-pressed={kind === current}
+                        disabled={destinations[kind].length === 0}
+                        className={`flex flex-1 items-center justify-center gap-2 border-b-2 py-2 text-sm transition-colors ${kind === current ? 'font-bold text-slate-800' : 'cursor-pointer text-slate-500 hover:text-slate-800 disabled:cursor-default disabled:text-slate-400'}`}
+                        style={{ borderColor: kind === current ? AIR_ROUTE_COLORS[kind] : 'transparent' }}
+                        onClick={(event) => {
+                            setSelected(kind);
+                            // 下まで送ったあとに切り替えても、一覧の先頭から見せる
+                            const scroller = event.currentTarget.closest('#detail-drawer-content');
+                            if (scroller) scroller.scrollTop = 0;
+                        }}
+                    >
+                        <span className="h-1 w-5 shrink-0 rounded-full" style={{ background: AIR_ROUTE_COLORS[kind] }} aria-hidden="true"></span>
+                        {label}（{destinations[kind].length}）
+                    </button>
+                ))}
+            </div>
+            {current === 'domestic'
+                ? <AirDestinationList destinations={destinations.domestic} actions={actions} />
+                : groupByCountry(destinations.international).map(({ country, destinations: items }) => (
+                    <section key={country}>
+                        <h3 className="rounded bg-slate-100 px-2 py-1 text-xs font-semibold text-slate-600">{getCountryName(country)}（{items.length}）</h3>
+                        <AirDestinationList destinations={items} actions={actions} />
+                    </section>
+                ))}
             <p className="text-[10px] leading-tight text-slate-500">
                 {month ? `${month[1]}年${Number(month[2])}月時点。` : null}
                 Wikipedia などをもとにした定期旅客便の一覧です。運休・廃止されていることがあるため、航空会社の案内をご確認ください。
@@ -482,7 +511,8 @@ export function DrawerBodyView({ body, actions }: { body: DrawerBodyModel; actio
         return <CruiseListDrawerBody cruises={body.cruises} portName={body.portName} actions={actions} />;
     }
     if (body.kind === 'airport') {
-        return <AirportDrawerBody status={body.status} destinations={body.destinations} updated={body.updated} actions={actions} />;
+        // 別の空港を選んだら、国内線・国際線の切り替えを最初に戻す
+        return <AirportDrawerBody key={body.airport.id} status={body.status} destinations={body.destinations} updated={body.updated} actions={actions} />;
     }
     return <CoordinateDrawerBody lat={body.lat} lng={body.lng} address={body.address} />;
 }

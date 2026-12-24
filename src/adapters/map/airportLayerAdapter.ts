@@ -9,6 +9,7 @@ import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
 import type { GeoJSONSource } from 'maplibre-gl';
 import type { AirRouteMapPort, AirRouteRepository } from '../../application/ports';
 import { AIR_ROUTE_ATTRIBUTION } from '../../config/airRouteData';
+import { AIR_ROUTE_COLORS } from '../../config/mapColors';
 import { getAirportName, greatCircle } from '../../domain/airRoute';
 import { airRouteRepository } from '../data/airRouteRepository';
 import { map } from './mapRegistry';
@@ -18,7 +19,7 @@ export const AIRPORT_LAYER_ID = 'geojson_airport';
 export const AIRPORT_LABEL_LAYER_ID = `${AIRPORT_LAYER_ID}-label`;
 export const AIR_ROUTES_LAYER_ID = 'geojson_air_routes';
 
-const AIRPORT_COLOR = '#7c3aed';
+const AIRPORT_COLOR = AIR_ROUTE_COLORS.domestic;
 /** 24×24 の枠に描いた上向きの飛行機（自作） */
 const PLANE_PATH = 'M12 3.2C12.9 3.2 13.4 4.4 13.4 5.8V9.4L20.4 13.8V15.8L13.4 13.6V17.4L15.6 19.1V20.6L12 19.6L8.4 20.6V19.1L10.6 17.4V13.6L3.6 15.8V13.8L10.6 9.4V5.8C10.6 4.4 11.1 3.2 12 3.2Z';
 
@@ -67,7 +68,7 @@ export async function addAirportLayer(repository: AirRouteRepository = airRouteR
         source: AIR_ROUTES_LAYER_ID,
         layout: { 'line-cap': 'round', 'line-join': 'round' },
         paint: {
-            'line-color': AIRPORT_COLOR,
+            'line-color': ['get', 'color'],
             'line-width': ['interpolate', ['linear'], ['zoom'], 2, 0.8, 8, 2],
             'line-opacity': 0.6,
         },
@@ -129,7 +130,12 @@ export const airRouteMap: AirRouteMapPort = {
         hasLines = true;
         setLines({
             type: 'FeatureCollection',
-            features: destinations.map((to) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: greatCircle(from, to) } })),
+            // 後の線ほど上に描かれる。短くて隠れやすい国内線を上にする
+            features: (['international', 'domestic'] as const).flatMap((kind) => destinations[kind].map((to): Feature<LineString> => ({
+                type: 'Feature',
+                properties: { color: AIR_ROUTE_COLORS[kind] },
+                geometry: { type: 'LineString', coordinates: greatCircle(from, to) },
+            }))),
         });
     },
     clearRoutes() {
