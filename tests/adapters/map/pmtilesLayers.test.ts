@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
+    buildRouteHighlightFilter,
     disposePmtilesLayers,
     initPmtilesLayers,
     queryRouteFeatures,
@@ -71,30 +72,22 @@ describe('航路選択時の移動', () => {
         const cameraForBounds = vi.fn(() => ({ center: [130.5, 33.5], zoom: 8 }));
         const flyTo = vi.fn();
         const addSource = vi.fn();
-        let onIdle;
-        const once = vi.fn((_event, callback) => { onIdle = callback; });
+        const addLayer = vi.fn();
         const firstRouteFragment = {
             type: 'Feature',
             properties: { routeId: '10101' },
             geometry: { type: 'LineString', coordinates: [[141.2, 45.3], [141.3, 45.4]] },
         };
-        const secondRouteFragment = {
-            type: 'Feature',
-            properties: { routeId: '10101' },
-            geometry: { type: 'LineString', coordinates: [[141.3, 45.4], [141.7, 45.47]] },
-        };
         vi.stubGlobal('document', { getElementById: vi.fn(() => null) });
         setMap({
             querySourceFeatures: vi.fn()
-                .mockReturnValueOnce([firstRouteFragment])
-                .mockReturnValueOnce([firstRouteFragment, secondRouteFragment]),
+                .mockReturnValueOnce([firstRouteFragment]),
             cameraForBounds,
             flyTo,
-            once,
             getLayer: vi.fn(() => null),
             getSource: vi.fn(() => null),
             addSource,
-            addLayer: vi.fn(),
+            addLayer,
         });
 
         await zoomToRoute(
@@ -115,17 +108,17 @@ describe('航路選択時の移動', () => {
                 essential: true,
             },
         );
-        expect(once).toHaveBeenCalledWith('idle', expect.any(Function));
-
-        onIdle();
-
-        expect(addSource).toHaveBeenLastCalledWith('route-highlight', {
-            type: 'geojson',
-            data: {
-                type: 'FeatureCollection',
-                features: [firstRouteFragment, secondRouteFragment],
-            },
+        // タイルのまま描く（切れた線を集めて GeoJSON で描くと、タイルの境目が二重に塗られる）
+        expect(addSource).toHaveBeenCalledWith('route-highlight', {
+            type: 'vector',
+            url: expect.stringMatching(/^pmtiles:\/\/.*searoute\.pmtiles$/),
         });
+        expect(addLayer).toHaveBeenCalledWith(expect.objectContaining({
+            id: 'route-highlight-line',
+            source: 'route-highlight',
+            'source-layer': 'seaRoute',
+            filter: ['==', ['to-string', ['get', 'routeId']], '10101'],
+        }));
         vi.unstubAllGlobals();
     });
 
@@ -163,6 +156,17 @@ describe('航路選択時の移動', () => {
         );
         expect(once).not.toHaveBeenCalled();
         vi.unstubAllGlobals();
+    });
+});
+
+describe('強調する航路の条件', () => {
+    it('区間・航路名でも絞り込める', () => {
+        expect(buildRouteHighlightFilter({ routeId: 7, lineId: 2 })).toEqual([
+            'all',
+            ['==', ['to-string', ['get', 'routeId']], '7'],
+            ['==', ['to-string', ['get', 'lineId']], '2'],
+        ]);
+        expect(buildRouteHighlightFilter({ routeName: 'A～B' })).toEqual(['==', ['to-string', ['get', 'routeName']], 'A～B']);
     });
 });
 
