@@ -9,7 +9,7 @@
 import type { LayerSpecification, StyleSpecification } from 'maplibre-gl';
 import type { LayerPort } from '../../application/ports';
 import { mapStyle } from '../../config/mapStyles';
-import { addAirportMarker, AIR_ROUTES_LAYER_ID, AIRPORT_LAYER_ID } from './airportLayerAdapter';
+import { addAirportMarker, AIR_ROUTES_LAYER_ID, AIRPORT_LABEL_LAYER_ID, AIRPORT_LAYER_ID } from './airportLayerAdapter';
 import { addGeoJsonLayer, addPointMarkers, removeClickEvent } from './geoJsonLayerAdapter';
 import { map } from './mapRegistry';
 
@@ -405,6 +405,7 @@ export async function removeOverLayer(layerId: string, sourceId: string = layerI
         }
         removeLayerSource(layerId, sourceId);
         if (layerId === AIRPORT_LAYER_ID) {
+            removeClickEvent(AIRPORT_LABEL_LAYER_ID);
             removeLayerSource(AIR_ROUTES_LAYER_ID);
         }
     }

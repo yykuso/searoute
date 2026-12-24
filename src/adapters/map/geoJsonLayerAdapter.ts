@@ -21,7 +21,7 @@ import { getRouteLayerConfig, getRouteShareOverview, UNIFIED_PMTILES_PATH } from
 import { parseCruiseIds } from '../../domain/seaRoute';
 import type { CruisePinProperties, GeoJsonFeature, PortCollection, PortProperties, RouteProperties } from '../../domain/seaRoute';
 import { loadData } from '../data/dataLoader';
-import { addAirportLayer, AIRPORT_LAYER_ID } from './airportLayerAdapter';
+import { addAirportLayer, AIRPORT_LABEL_LAYER_ID, AIRPORT_LAYER_ID } from './airportLayerAdapter';
 import { map } from './mapRegistry';
 import {
     addSeaRouteLayer,
@@ -223,7 +223,9 @@ export async function addGeoJsonLayer(id: string): Promise<boolean> {
         return true;
     } else if (id === AIRPORT_LAYER_ID) {
         if (!await addAirportLayer()) return false;
-        addPointClickEvent(AIRPORT_LAYER_ID, (feature) => airportClickHandler(String(feature.properties.id)));
+        for (const id of [AIRPORT_LAYER_ID, AIRPORT_LABEL_LAYER_ID]) {
+            addPointClickEvent(id, (feature) => airportClickHandler(String(feature.properties.id)));
+        }
         return true;
     } else if (getRouteLayerConfig(id)) {
         return addSeaRouteLayer(id);

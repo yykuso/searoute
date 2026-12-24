@@ -2,6 +2,7 @@
  * 空港・航空路線レイヤー
  *
  * - geojson_airport: 路線のある空港の点（飛行機の印）。混み合うところは路線の多い空港を優先する
+ * - geojson_airport-label: 空港の名前。印と同じ層だと、大きい空港の名前が隣の空港の印を隠すので分ける
  * - geojson_air_routes: 選んだ空港の路線の弧。航路のタップを邪魔しないよう、弧は押せない
  */
 import type { Feature, FeatureCollection, LineString, Point } from 'geojson';
@@ -13,6 +14,8 @@ import { airRouteRepository } from '../data/airRouteRepository';
 import { map } from './mapRegistry';
 
 export const AIRPORT_LAYER_ID = 'geojson_airport';
+/** 名前の層。空港の層と一緒に並べ替え・削除されるよう、同じ ID で始める */
+export const AIRPORT_LABEL_LAYER_ID = `${AIRPORT_LAYER_ID}-label`;
 export const AIR_ROUTES_LAYER_ID = 'geojson_air_routes';
 
 const AIRPORT_COLOR = '#7c3aed';
@@ -82,22 +85,34 @@ export async function addAirportLayer(repository: AirRouteRepository = airRouteR
             })),
         },
     });
+    // 上の層から先に場所を取るので、名前を先（下）に足す
+    map.addLayer({
+        id: AIRPORT_LABEL_LAYER_ID,
+        type: 'symbol',
+        source: AIRPORT_LAYER_ID,
+        minzoom: 5,
+        layout: {
+            'symbol-sort-key': ['-', ['get', 'routeCount']],
+            'text-field': ['get', 'name'],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 14, 13],
+            // 自分の印とぶつかると名前が出ないので、印の外まで離す
+            'text-radial-offset': 1.4,
+            'text-padding': 1,
+            'text-anchor': 'top',
+        },
+        paint: { 'text-color': '#4c1d95', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 2 },
+    });
     map.addLayer({
         id: AIRPORT_LAYER_ID,
         type: 'symbol',
         source: AIRPORT_LAYER_ID,
         layout: {
             'icon-image': 'airport_marker',
-            'icon-size': ['interpolate', ['linear'], ['zoom'], 2, 0.45, 6, 0.65, 12, 0.9],
+            'icon-size': ['interpolate', ['linear'], ['zoom'], 2, 0.4, 4, 0.5, 6, 0.65, 12, 0.9],
+            'icon-padding': 0,
             'symbol-sort-key': ['-', ['get', 'routeCount']],
-            'text-field': ['step', ['zoom'], '', 5, ['get', 'name']],
-            'text-font': ['Noto Sans Regular'],
-            'text-size': ['interpolate', ['linear'], ['zoom'], 5, 10, 14, 13],
-            'text-radial-offset': 0.9,
-            'text-anchor': 'top',
-            'text-optional': true,
         },
-        paint: { 'text-color': '#4c1d95', 'text-halo-color': 'rgba(255,255,255,0.85)', 'text-halo-width': 2 },
     });
     return true;
 }

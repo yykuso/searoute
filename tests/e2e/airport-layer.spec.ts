@@ -8,10 +8,13 @@ test.setTimeout(90_000);
 const DATA_URL = 'https://air-routes.searoute.info';
 const AIRPORTS = [
     { id: 'RJTT', iata: 'HND', name: 'Haneda', nameJa: '東京国際空港', country: 'JP', routeCount: 3, at: [139.781, 35.553] },
+    // 羽田より路線が多い、すぐ隣の空港。名前が羽田の印を隠さないことを確かめる
+    { id: 'RJAA', iata: 'NRT', name: 'Narita', nameJa: '成田国際空港', country: 'JP', routeCount: 9, at: [140.386, 35.765] },
     { id: 'RJCC', iata: 'CTS', name: 'New Chitose', nameJa: '新千歳空港', country: 'JP', routeCount: 1, at: [141.692, 42.775] },
     { id: 'RKSI', iata: 'ICN', name: 'Incheon', nameJa: '仁川国際空港', country: 'KR', routeCount: 1, at: [126.451, 37.469] },
     { id: 'KLAX', iata: 'LAX', name: 'Los Angeles', nameJa: 'ロサンゼルス国際空港', country: 'US', routeCount: 1, at: [-118.408, 33.942] },
 ];
+const at = (airportId: string) => AIRPORTS.find(({ id }) => id === airportId)!.at;
 const airports = {
     type: 'FeatureCollection',
     features: AIRPORTS.map(({ at, ...airport }) => ({ type: 'Feature', properties: { ...airport, icao: airport.id }, geometry: { type: 'Point', coordinates: at } })),
@@ -21,7 +24,7 @@ const routes = {
     features: ['RJCC', 'RKSI', 'KLAX'].map((to) => ({
         type: 'Feature',
         properties: { from: 'RJTT', to, airlines: [{ name: 'Japan Airlines', nameJa: '日本航空', seasonal: false }], source: 'wikipedia', bothSides: true },
-        geometry: { type: 'LineString', coordinates: [AIRPORTS[0].at, AIRPORTS.find(({ id }) => id === to)!.at] },
+        geometry: { type: 'LineString', coordinates: [AIRPORTS[0].at, at(to)] },
     })),
 };
 
@@ -37,8 +40,8 @@ async function openMap(page: Page, { routesStatus = 200, center = AIRPORTS[0].at
     return state;
 }
 
-/** 地図の画像から、空港の印の紫と、背景に重なった弧の紫の点を数える */
-async function countPurple(page: Page): Promise<{ marker: number; arc: number }> {
+/** 地図の画像から、空港の印の紫・名前の濃い紫・背景に重なった弧の紫の点を数える */
+async function countPurple(page: Page): Promise<{ marker: number; label: number; arc: number }> {
     const image = (await page.locator('#map').screenshot()).toString('base64');
     return page.evaluate(async (data) => {
         const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
@@ -46,13 +49,15 @@ async function countPurple(page: Page): Promise<{ marker: number; arc: number }>
         context.drawImage(bitmap, 0, 0);
         const { data: pixels } = context.getImageData(0, 0, bitmap.width, bitmap.height);
         let marker = 0;
+        let label = 0;
         let arc = 0;
         for (let i = 0; i < pixels.length; i += 4) {
             const [r, g, b] = [pixels[i], pixels[i + 1], pixels[i + 2]];
             if (Math.abs(r - 124) < 8 && Math.abs(g - 58) < 8 && Math.abs(b - 237) < 8) marker++;
+            else if (b < 215 && b - g > 45 && r - g > 10 && b > r) label++;
             else if (b > 200 && b - g > 60 && r - g > 15) arc++;
         }
-        return { marker, arc };
+        return { marker, label, arc };
     }, image);
 }
 
@@ -84,6 +89,7 @@ test('空港を選ぶと路線の弧と行き先を出し、背景地図を替�
     await toggleAirports(page, true);
     await expect.poll(() => markers(page), { timeout: 20_000 }).toBeGreaterThan(30);
     expect(state.routeRequests).toBe(0);
+    await expect.poll(async () => (await countPurple(page)).label).toBeGreaterThan(20);
     const arcsBefore = await arcs(page);
 
     await clickCenter(page, '東京国際空港');
@@ -117,7 +123,7 @@ test('行き先を押すと、その空港へ移って選び直す', async ({ pa
     await expect.poll(async () => {
         const cookie = (await page.context().cookies()).find(({ name }) => name === 'mapCenter');
         // 左のドロワーを避けて中央を寄せるので、数度ずれる
-        return Math.abs(JSON.parse(decodeURIComponent(cookie!.value))[0] - AIRPORTS[3].at[0]);
+        return Math.abs(JSON.parse(decodeURIComponent(cookie!.value))[0] - at('KLAX')[0]);
     }, { timeout: 15_000 }).toBeLessThan(6);
 });
 
