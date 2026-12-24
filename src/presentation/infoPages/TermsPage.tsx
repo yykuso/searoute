@@ -2,7 +2,7 @@
 import { CONTACT_FORM_URL, OPERATOR_HANDLE, OPERATOR_NAME } from '../common/siteInfo';
 import { BulletList, InfoPageLayout, Section, TextLink } from './InfoPageLayout';
 
-const TERMS_ESTABLISHED = '2026年12月2日';
+const TERMS_ESTABLISHED = '2026年12月24日';
 
 export function TermsPage() {
     return (
