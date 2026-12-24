@@ -39,6 +39,35 @@ Pages の環境変数（本番・プレビューの両方）に設定します�
 | `SEAROUTE_SKIP_ROUTE_DATA=1` | 航路データの取得と埋め込みを省く（E2E 用） |
 | `SEAROUTE_ROUTE_PAGES_FILE` | 航路詳細ページのデータをローカルのファイルに差し替える |
 
+## サイトの Workers 移行（準備中）
+
+Pages から Workers（Static Assets）へ移す準備をしています（[#156](https://github.com/yykuso/searoute/issues/156)）。切り替えるまで、本番は Pages が配信します。
+
+- 設定は [workers/site/wrangler.jsonc](../workers/site/wrangler.jsonc)。静的配信だけで、コードは動かさない
+- ビルドは Pages と同じ `.cloudflare/build.sh`。`WORKERS_CI` があるときだけ、転送の設定（[_redirects](../workers/site/_redirects)）を加える
+- `searoute.info/api/contact` は、より具体的なルートなので、お問い合わせの Worker が優先される
+
+### Workers Builds の設定
+
+| 項目 | 値 |
+|---|---|
+| Worker 名 | `searoute-site` |
+| 本番ブランチ | `main` |
+| ビルドコマンド | `bash .cloudflare/build.sh` |
+| デプロイコマンド | `npx wrangler deploy -c workers/site/wrangler.jsonc` |
+| プレビューコマンド | `npx wrangler preview -c workers/site/wrangler.jsonc` |
+| ビルドの環境変数 | Pages と同じもの |
+
+プレビューの URL は Cloudflare Access で保護し、R2 バケットの CORS でも許可します（許可しないと航路データを読めない）。
+
+### 切り替えの手順
+
+1. `searoute-site` を `*.workers.dev` で確認する。Pages の DNS レコードとカスタムドメインの設定を控える
+2. 一時的なルート `searoute.info/*` を `searoute-site` に付けて、本番の URL で確認する。**問題があれば、ルートを外すと Pages に戻る**
+3. searoute-pmtiles の `CF_PAGES_DEPLOY_HOOK` を、Workers Builds の Deploy Hook に差し替える
+4. しばらく様子を見てから、カスタムドメインを Pages から Workers へ移し、一時的なルートを外す
+5. Pages のプロジェクトは、確認が終わるまで残す
+
 ## お問い合わせの Worker
 
 Workers Builds が `main` から `npx wrangler deploy -c workers/contact/wrangler.jsonc` を実行します。プレビュービルドは無効です。

@@ -5,9 +5,9 @@ set -o pipefail
 # 1. 実行場所をリポジトリルートに固定
 cd "$(dirname "$0")/.."
 
-# 2. ビルド番号（Cloudflare Pages のコミットSHA 先頭7桁）を Vite へ渡す
+# 2. ビルド番号（コミットSHA 先頭7桁）を Vite へ渡す。WORKERS_CI_* は Workers Builds、CF_PAGES_* は Pages の変数
 #    サイト情報の #site-build-number は React が import.meta.env.VITE_BUILD_NUMBER で描画する（vite.config.ts の define）
-BUILD_SHA="${CF_PAGES_COMMIT_SHA:-$(git rev-parse HEAD 2>/dev/null || echo local)}"
+BUILD_SHA="${WORKERS_CI_COMMIT_SHA:-${CF_PAGES_COMMIT_SHA:-$(git rev-parse HEAD 2>/dev/null || echo local)}}"
 BUILD_NUMBER=$(printf '%.7s' "$BUILD_SHA")
 export VITE_BUILD_NUMBER="${BUILD_NUMBER}"
 
@@ -15,9 +15,11 @@ export VITE_BUILD_NUMBER="${BUILD_NUMBER}"
 npm ci
 npm run build
 
-# 4. 成果物を Cloudflare Pages の出力ディレクトリ（deploy/）へ配置
+# 4. 成果物を公開するディレクトリ（deploy/）へ配置
 rm -rf deploy
 mv dist deploy
+# Workers は .html や末尾スラッシュの転送が 307 なので、Pages と同じ 308 にする（Pages には要らない）
+if [ -n "${WORKERS_CI}" ]; then cp workers/site/_redirects deploy/_redirects; fi
 
 # 5. JSONの最適化 (jqの代わりにNode.jsを使用)。港湾データは配信元（R2）から読むので deploy/data はない
 node -e '
@@ -61,7 +63,7 @@ if [ -d "deploy/css" ]; then
 fi
 
 # 7. robots.txt（Production のみ）。sitemap.xml は Vite のプリレンダリングで生成済み（lastmod は航路詳細の情報確認日）で、Production 以外では公開しない
-if [ "${CF_PAGES_BRANCH}" = "main" ]; then
+if [ "${WORKERS_CI_BRANCH:-${CF_PAGES_BRANCH}}" = "main" ]; then
   printf 'User-agent: *\nAllow: /\n\nSitemap: https://searoute.info/sitemap.xml\n' > deploy/robots.txt
 else
   rm -f deploy/sitemap.xml
