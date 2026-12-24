@@ -20,8 +20,9 @@ test('データ・ライセンスページに掲載基準・リポジトリ・�
     await page.goto('/data.html');
 
     const main = page.locator('main');
-    await expect(main.getByText('当サイトでは、船による人の移動を目的とした定期航路を主な掲載対象としています。')).toBeVisible();
-    await expect(main.locator('ul').filter({ hasText: '発着地が同じ遊覧航路' }).getByRole('listitem')).toHaveCount(4);
+    await expect(main.getByText('当サイトでは、船による人の移動を目的とした定期航路を中心に、国内航路・国際航路・韓国の航路を掲載しています。')).toBeVisible();
+    await expect(main.getByText('観光周遊船（発着地が同じ遊覧航路など）も掲載していますが、すべては網羅できていません。')).toBeVisible();
+    await expect(main.locator('ul').filter({ hasText: '旅客利用を目的としない業務用航路' }).getByRole('listitem')).toHaveCount(3);
     await expect(main.locator('a[href="https://github.com/yykuso/searoute/"]')).toBeVisible();
     await expect(main.locator('a[href="https://github.com/yykuso/searoute-pmtiles"]').first()).toBeVisible();
     await expect(main.locator('#site-build-number')).toHaveText(/^(local|[0-9a-f]{7})$/);
