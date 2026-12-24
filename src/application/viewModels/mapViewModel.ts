@@ -169,7 +169,7 @@ export function createMapViewModel({
     }
 
     // レイヤーごとに ON/OFF を直列に処理する。
-    // 追加は地図が idle になるまで完了しないため、並行させると完了前の OFF が「未追加」と判定されて無視される
+    // 追加は非同期なので、並行させると完了前の OFF が「未追加」と判定されて無視される
     const layerQueues = new Map<string, Promise<void>>();
 
     async function applyLayer(layerId: string, enabled: boolean): Promise<void> {

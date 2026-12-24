@@ -93,6 +93,66 @@ describe('layerManager', () => {
         expect(isLayerActive('geojson_test_remove_ok')).toBe(false);
     });
 
+    it('背景地図の切り替え中は、スタイルの読み込みを待ってから追加・削除する', async () => {
+        let onStyleLoad;
+        const startSwitching = () => {
+            fakeMap.getStyle.mockReturnValue(undefined);
+            fakeMap.once.mockImplementationOnce((event, callback) => { onStyleLoad = { event, callback }; });
+        };
+        const finishSwitching = () => {
+            expect(onStyleLoad.event).toBe('style.load');
+            fakeMap.getStyle.mockReturnValue({ layers: [{ id: 'geojson_test_switching' }] });
+            onStyleLoad.callback();
+        };
+
+        startSwitching();
+        const adding = addOverLayer('geojson_test_switching');
+        expect(addGeoJsonLayer).not.toHaveBeenCalled();
+        finishSwitching();
+        await adding;
+        expect(addGeoJsonLayer).toHaveBeenCalledWith('geojson_test_switching');
+
+        startSwitching();
+        const removing = removeOverLayer('geojson_test_switching');
+        expect(fakeMap.removeLayer).not.toHaveBeenCalled();
+        finishSwitching();
+        await removing;
+        expect(fakeMap.removeLayer).toHaveBeenCalledWith('geojson_test_switching');
+        expect(isLayerActive('geojson_test_switching')).toBe(false);
+    });
+
+    describe('背景地図の読み込みが終わらない（idle にならない）とき', () => {
+        let onIdle;
+
+        beforeEach(() => {
+            onIdle = [];
+            fakeMap.once.mockImplementation((_event, callback) => { onIdle.push(callback); });
+        });
+
+        it('追加したレイヤーをすぐ削除できる', async () => {
+            await addOverLayer('geojson_test_no_idle');
+            expect(isLayerActive('geojson_test_no_idle')).toBe(true);
+
+            await removeOverLayer('geojson_test_no_idle');
+
+            expect(isLayerActive('geojson_test_no_idle')).toBe(false);
+            expect(fakeMap.removeSource).toHaveBeenCalledWith('geojson_test_no_idle');
+        });
+
+        it('待っている間に削除したレイヤーは、あとで idle になっても表示順の更新に含めない', async () => {
+            fakeMap.getStyle.mockReturnValue({ layers: [{ id: 'geojson_port' }, { id: 'geojson_cruise' }] });
+            await addOverLayer('geojson_port');
+            await addOverLayer('geojson_cruise');
+            await removeOverLayer('geojson_port');
+
+            onIdle.forEach((callback) => callback());
+
+            expect(fakeMap.moveLayer).toHaveBeenCalledWith('geojson_cruise');
+            expect(fakeMap.moveLayer).not.toHaveBeenCalledWith('geojson_port');
+            await removeOverLayer('geojson_cruise');
+        });
+    });
+
     it('removeOverLayer は未登録のレイヤーに対しては何もしない', async () => {
         await removeOverLayer('geojson_test_never_added');
 
