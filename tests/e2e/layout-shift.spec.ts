@@ -9,6 +9,8 @@ test('地図画面：CSS が遅れて届いてもヘッダーが動かない', a
         await held;
         await route.continue();
     });
+    // 外部の Web フォントの応答は待たない（遅れると、下の media="print" が残ったままになって落ちる）
+    await page.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }));
     await page.goto('/', { waitUntil: 'commit' });
     const header = page.locator('.site-header-map > div');
     await expect(header).toBeVisible();
