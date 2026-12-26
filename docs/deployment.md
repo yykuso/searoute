@@ -42,6 +42,7 @@ Workers Builds で `.cloudflare/build.sh` が次の順に実行し、`deploy/` �
 
 ### プレビュー
 
+- `develop` は https://develop.searoute.info/ からも開ける。DNS（A `develop` → 192.0.2.1、プロキシ有効）とリダイレクト ルール `develop to preview` で、`develop-searoute-site.yykuso.workers.dev` へ 302 で転送する
 - Cloudflare Access の「プレビューのみ」の保護をかける。「すべての Traffic」にすると、本番の searoute.info にもログインが必要になる
 - R2 バケットの CORS で `https://*.yykuso.workers.dev` を許可する（許可しないと航路データを読めない）
 
