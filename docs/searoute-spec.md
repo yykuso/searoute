@@ -257,7 +257,7 @@
 - OSM Planet
 - 地理院 標準
 - 地理院 淡色
-- 白地図（自作。`public/style/blank-style.json`。海・国境・州や県の境・国名だけを描き、世界中で使える）
+- 白地図（自作。`public/style/blank-style.json`。海・国境・州や県の境・国名だけを描き、世界中で使える。国名は航路より上に出す）
 - OpenTopoMap
 - TransportMap
 

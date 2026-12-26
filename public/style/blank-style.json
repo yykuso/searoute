@@ -167,6 +167,9 @@
     },
     {
       "id": "country_label",
+      "metadata": {
+        "searoute:front": true
+      },
       "type": "symbol",
       "source": "openmaptiles",
       "source-layer": "place",
