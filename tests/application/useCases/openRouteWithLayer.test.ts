@@ -9,8 +9,8 @@ describe('createOpenRouteWithLayer', () => {
             openRoute: async (routeId, sourceId) => { calls.push(`open:${routeId}:${sourceId}`); return true; },
         });
 
-        await expect(open('KR0001', 'geojson_KR_sea_route')).resolves.toBe(true);
+        await expect(open('KR0001', 'geojson_overseas_sea_route')).resolves.toBe(true);
 
-        expect(calls).toEqual(['enable:geojson_KR_sea_route', 'open:KR0001:geojson_KR_sea_route']);
+        expect(calls).toEqual(['enable:geojson_overseas_sea_route', 'open:KR0001:geojson_overseas_sea_route']);
     });
 });

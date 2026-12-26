@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import type { AnalyticsPort } from '../../application/ports';
 import type { DrawerActions, DrawerViewModel } from '../../application/viewModels/drawerViewModel';
 import type { MapViewModel } from '../../application/viewModels/mapViewModel';
+import type { DestinationViewModel } from '../../application/viewModels/destinationViewModel';
 import type { RouteFilterViewModel } from '../../application/viewModels/routeFilterViewModel';
 import type { CookieConsentPort } from '../common/CookieBanner';
 import type { LoadingIndicatorStore } from '../common/loadingIndicator';
@@ -31,6 +32,7 @@ export interface MapPageServices {
     openCoordinate(lat: number, lng: number): void;
     mapViewModel: Pick<MapViewModel, 'getState' | 'subscribe' | 'initialize' | 'showInitialLayers' | 'changeBaseMap' | 'setLayerEnabled'>;
     createRouteFilterViewModel(): RouteFilterViewModel;
+    destinationViewModel: DestinationViewModel;
     /** 共有URLの対象レイヤーを有効化してからドロワーを復元する */
     restoreShare(): Promise<void>;
     copyShareUrl(onCopied: () => void, onFallback: (url: string) => void): Promise<void>;

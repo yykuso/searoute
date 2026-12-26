@@ -106,7 +106,7 @@ describe('assertRouteListHasDetailPages', () => {
 
     it('欠けた routeId を列挙して throw する', () => {
         const twoTables: RouteTableState[] = [...tables, {
-            selector: '.b', sourceId: 'geojson_KR_sea_route', rows: [{ routeId: 'KR1' }], visibleColumns: [],
+            selector: '.b', sourceId: 'geojson_overseas_sea_route', rows: [{ routeId: 'KR1' }], visibleColumns: [],
         }];
         expect(() => assertRouteListHasDetailPages(twoTables, [page('2')])).toThrow(/3, KR1/);
     });

@@ -115,7 +115,7 @@ describe('RouteDetailPage', () => {
         expect(screen.queryByRole('heading', { name: 'Wikipedia の関連記事' })).toBeNull();
         expect(screen.getByRole('link', { name: /大きな地図で見る/ }).getAttribute('href'))
             .toBe('/?share=route&routeId=99999&sourceId=geojson_international_sea_route');
-        expect(document.querySelector('nav[aria-label="パンくずリスト"] a[href="/routeList#international"]')).toBeTruthy();
+        expect(document.querySelector('nav[aria-label="パンくずリスト"] a[href="/internationalRouteList"]')).toBeTruthy();
     });
 
     it('Wikipedia 以外・http の URL は出さず、残りが無ければ見出しも出さない', () => {

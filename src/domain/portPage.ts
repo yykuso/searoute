@@ -2,7 +2,7 @@
  * 港ページ（/port/・/port/<placeId>/）用のデータ型と純関数
  * データは searoute-pmtiles の lightweight/portPages.json（地名・乗り場・発着する航路）。航路名などは routePages.json を routeId で引く
  */
-import { buildRouteDetailPath } from './routePage';
+import { buildRouteDetailPath, normalizeRouteLayer } from './routePage';
 import type { RoutePageLayer, RoutePageRecord } from './routePage';
 
 export interface PortPlace {
@@ -72,6 +72,27 @@ const COUNTRIES: Record<string, string> = {
     LC: 'セントルシア', SX: 'シント・マールテン', MF: 'サン・マルタン', BL: 'サン・バルテルミー', AI: 'アンギラ', BQ: 'カリブ・オランダ',
     KN: 'セントクリストファー・ネービス', VG: 'イギリス領ヴァージン諸島', VI: 'アメリカ領ヴァージン諸島', DO: 'ドミニカ共和国', PR: 'プエルトリコ', AR: 'アルゼンチン',
     UY: 'ウルグアイ', BR: 'ブラジル', GF: 'フランス領ギアナ', SR: 'スリナム', GY: 'ガイアナ',
+    AD: 'アンドラ', AE: 'アラブ首長国連邦', AF: 'アフガニスタン', AG: 'アンティグア・バーブーダ', AM: 'アルメニア', AO: 'アンゴラ', AT: 'オーストリア',
+    AU: 'オーストラリア', AW: 'アルバ', AX: 'オーランド諸島', BA: 'ボスニア・ヘルツェゴビナ', BB: 'バルバドス', BD: 'バングラデシュ', BE: 'ベルギー',
+    BF: 'ブルキナファソ', BH: 'バーレーン', BI: 'ブルンジ', BJ: 'ベナン', BM: 'バミューダ', BT: 'ブータン', BW: 'ボツワナ',
+    BY: 'ベラルーシ', CC: 'ココス諸島', CH: 'スイス', CI: 'コートジボワール', CK: 'クック諸島', CM: 'カメルーン', CO: 'コロンビア',
+    CR: 'コスタリカ', CU: 'キューバ', CV: 'カーボベルデ', CW: 'キュラソー', CX: 'クリスマス島', CZ: 'チェコ', DJ: 'ジブチ',
+    EC: 'エクアドル', EH: '西サハラ', ER: 'エリトリア', ET: 'エチオピア', FJ: 'フィジー', FK: 'フォークランド諸島', FM: 'ミクロネシア連邦',
+    GA: 'ガボン', GD: 'グレナダ', GH: 'ガーナ', GI: 'ジブラルタル', GL: 'グリーンランド', GM: 'ガンビア', GN: 'ギニア',
+    GQ: '赤道ギニア', GT: 'グアテマラ', GU: 'グアム', GW: 'ギニアビサウ', HN: 'ホンジュラス', HT: 'ハイチ', HU: 'ハンガリー',
+    IL: 'イスラエル', IO: 'イギリス領インド洋地域', IQ: 'イラク', IR: 'イラン', JM: 'ジャマイカ', JP: '日本', KE: 'ケニア',
+    KG: 'キルギス', KI: 'キリバス', KP: '北朝鮮', KW: 'クウェート', KY: 'ケイマン諸島', LB: 'レバノン', LI: 'リヒテンシュタイン',
+    LR: 'リベリア', LS: 'レソト', LU: 'ルクセンブルク', LY: 'リビア', MC: 'モナコ', MD: 'モルドバ', ME: 'モンテネグロ',
+    MG: 'マダガスカル', MH: 'マーシャル諸島', MK: '北マケドニア', ML: 'マリ', MM: 'ミャンマー', MN: 'モンゴル', MP: '北マリアナ諸島',
+    MS: 'モントセラト', MU: 'モーリシャス', MV: 'モルディブ', MW: 'マラウイ', MZ: 'モザンビーク', NC: 'ニューカレドニア', NE: 'ニジェール',
+    NF: 'ノーフォーク島', NG: 'ナイジェリア', NP: 'ネパール', NR: 'ナウル', NU: 'ニウエ', NZ: 'ニュージーランド', OM: 'オマーン',
+    PA: 'パナマ', PE: 'ペルー', PG: 'パプアニューギニア', PK: 'パキスタン', PS: 'パレスチナ自治区', PW: 'パラオ', QA: 'カタール',
+    RE: 'レユニオン', RS: 'セルビア', RW: 'ルワンダ', SA: 'サウジアラビア', SB: 'ソロモン諸島', SC: 'セーシェル', SD: 'スーダン',
+    SJ: 'スヴァールバル諸島', SK: 'スロバキア', SL: 'シエラレオネ', SM: 'サンマリノ', SO: 'ソマリア', SS: '南スーダン', ST: 'サントメ・プリンシペ',
+    SY: 'シリア', SZ: 'エスワティニ', TC: 'タークス・カイコス諸島', TD: 'チャド', TG: 'トーゴ', TJ: 'タジキスタン', TL: '東ティモール',
+    TO: 'トンガ', TT: 'トリニダード・トバゴ', TV: 'ツバル', UA: 'ウクライナ', UG: 'ウガンダ', UM: 'アメリカ領の小さな離島', UZ: 'ウズベキスタン',
+    VA: 'バチカン市国', VC: 'セントビンセント・グレナディーン', VE: 'ベネズエラ', VU: 'バヌアツ', WF: 'ウォリス・フツナ', YE: 'イエメン', ZM: 'ザンビア',
+    ZW: 'ジンバブエ',
 };
 
 /** 港ページの URL に使える地名 ID（ローマ字・数字・ハイフン。仮の TODO- などは除く） */
@@ -135,7 +156,7 @@ export function normalizePortPages(data: unknown): PortPagesData {
             ports: (raw.ports ?? []).map(toPier).filter(isPier),
             routes: (raw.routes ?? []).map((route) => ({
                 routeId: String(route.routeId),
-                layer: route.layer,
+                layer: normalizeRouteLayer(route.layer) as RoutePageLayer,
                 portIds: Array.isArray(route.portIds) ? route.portIds : [],
                 dests: Array.isArray(route.dests) ? route.dests : [],
             })),

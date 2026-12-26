@@ -1,11 +1,12 @@
 /**
- * 地図右上のボタンと、押すと開くパネル（航路・地図で共通）
+ * 地図右上のボタンと、押すと開くパネル（航路・地図・移動で共通）
  * - PC: ボタンの横に浮かぶ枠。スマホ: 画面下の四角い枠（上の角が丸い詳細ドロワーと見分けられる形にする）
  * - 詳細ドロワーより手前に出す。スマホではボタンに触れた時点でドロワーが最小化する（detailDrawerController）
  */
-import { useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { ClosePanelContext } from './closePanelContext';
 import { usePanelToggle } from './touchPanelToggle';
 import { Icon } from '../common/Icon';
 
@@ -15,13 +16,17 @@ export interface ControlPanelProps {
     icon: ReactNode;
     /** ボタンの右上に印を付ける（絞り込み中など） */
     marked?: boolean;
+    /** パネルが開いたとき（中身の読み込みなど） */
+    onOpen?: () => void;
     children: ReactNode;
 }
 
-export function ControlPanel({ container, label, icon, marked = false, children }: ControlPanelProps) {
+export function ControlPanel({ container, label, icon, marked = false, onOpen, children }: ControlPanelProps) {
     const toggleRef = useRef<HTMLButtonElement | null>(null);
     const panelRef = useRef<HTMLDivElement | null>(null);
     const [open, setOpen] = usePanelToggle(container, toggleRef, panelRef);
+    const closePanel = useCallback(() => setOpen(false), [setOpen]);
+    useEffect(() => { if (open) onOpen?.(); }, [open, onOpen]);
 
     return createPortal(
         <>
@@ -49,7 +54,9 @@ export function ControlPanel({ container, label, icon, marked = false, children 
                 {/* 閉じるのは click（touchstart で消すと、続く click が下の地図に届いて航路が開いてしまう） */}
                 <div className="map-panel-backdrop" onClick={() => setOpen(false)}></div>
                 <div className="map-panel-box">
-                    <div className="map-panel-list">{children}</div>
+                    <div className="map-panel-list">
+                        <ClosePanelContext.Provider value={closePanel}>{children}</ClosePanelContext.Provider>
+                    </div>
                     <button type="button" className="map-panel-close" aria-label="閉じる" onClick={() => setOpen(false)}>
                         <Icon className="fa-solid fa-xmark" />
                     </button>

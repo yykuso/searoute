@@ -8,12 +8,14 @@ import { createDrawerUseCases } from '../application/useCases/drawerUseCases';
 import { createPlaceSearch, createRouteSearch } from '../application/useCases/placeSearchUseCases';
 import { createOpenRouteWithLayer } from '../application/useCases/openRouteWithLayer';
 import type { RouteSearchTarget } from '../application/useCases/placeSearchUseCases';
+import { createOverseasCountryRepository } from '../adapters/data/overseasCountryRepository';
 import { createRouteListRepository } from '../adapters/data/routeListRepository';
 import { ROUTE_LIST_DATA_SOURCES } from '../config/routeLayers';
 import { ensureSharedLayerEnabled, copyShareUrl } from '../application/useCases/shareUseCases';
 import { restoreSharedRoute } from '../application/useCases/mapUseCases';
 import { createDrawerViewModel } from '../application/viewModels/drawerViewModel';
 import { createMapViewModel } from '../application/viewModels/mapViewModel';
+import { createDestinationViewModel } from '../application/viewModels/destinationViewModel';
 import { createMapRouteFilterViewModel } from '../application/viewModels/routeFilterViewModel';
 import { googleAnalytics } from '../adapters/analytics/googleAnalyticsAdapter';
 import { createCookieConsent } from '../adapters/analytics/googleAnalyticsLoader';
@@ -96,6 +98,13 @@ export function createMapServices(): MapPageServices {
         isLayerActive: layerManager.isLayerActive,
     });
     const enableLayer = (layerId: string) => mapViewModel.setLayerEnabled(layerId, true);
+    const destinationViewModel = createDestinationViewModel({
+        repository: createOverseasCountryRepository(),
+        camera: mapCamera,
+        navigation: browserNavigation,
+        enableLayer: () => enableLayer('geojson_overseas_sea_route'),
+        closeDrawer: drawer.close,
+    });
     const openRouteWithLayer = createOpenRouteWithLayer({ enableLayer, openRoute: drawer.openRoute });
 
     // 検索欄: 航路（lightweight JSON）と地名（Nominatim）
@@ -124,6 +133,7 @@ export function createMapServices(): MapPageServices {
             close: drawer.close,
         },
         mapViewModel,
+        destinationViewModel,
         openCoordinate: (lat, lng) => drawer.openCoordinate(lat, lng),
         analytics: googleAnalytics,
         consent: createCookieConsent(),

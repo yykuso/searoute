@@ -20,6 +20,8 @@ const PAGES_ROOT = resolve(root, PAGES_DIR);
 const ROUTE_DETAIL_TEMPLATE = 'routeDetail.html';
 /** 港一覧・港ページの雛形（プリレンダリングで port/index.html・port/<placeId>/index.html に展開し、dist からは消す） */
 const PORT_TEMPLATE = 'port.html';
+/** 海外の地域ごとの航路一覧の雛形（プリレンダリングで overseasRouteList/<地域>.html に展開し、dist からは消す） */
+const OVERSEAS_REGION_TEMPLATE = 'overseasRegion.html';
 const ROUTE_HEAD_PLACEHOLDER = /<!-- searoute:route-head[\s\S]*?-->/;
 
 /** 雛形にプリレンダリング結果を入れる（head は searoute:route-head の位置へ） */
@@ -66,6 +68,7 @@ function prerenderPages(): Plugin {
                 const {
                     renderPages, renderRouteDetailPages, loadPrerenderRouteTables, loadPrerenderRoutePages, normalizeRoutePages, buildLlmsFullText,
                     assertRouteListHasDetailPages, buildSitemapXml, SITE_URL, renderPortPages, loadPrerenderPortPages, normalizePortPages,
+                    renderOverseasRegionPages,
                 } = await server.ssrLoadModule('/src/entrypoints/prerender.tsx') as typeof Prerender;
                 // SEAROUTE_SKIP_ROUTE_DATA=1 のときは航路データを取得しない（E2E など）。取得失敗はビルド失敗にする
                 const routeTables = process.env.SEAROUTE_SKIP_ROUTE_DATA === '1' ? [] : await loadPrerenderRouteTables();
@@ -78,6 +81,20 @@ function prerenderPages(): Plugin {
                     }
                     await writeFile(filePath, applyPrerenderedPage(html, page));
                 }
+
+                // 海外の地域ごとの航路一覧
+                const regionTemplatePath = resolve(outDir, OVERSEAS_REGION_TEMPLATE);
+                const regionTemplate = await readFile(regionTemplatePath, 'utf8');
+                if (!regionTemplate.includes(APP_ROOT) || !ROUTE_HEAD_PLACEHOLDER.test(regionTemplate)) {
+                    throw new Error(`${OVERSEAS_REGION_TEMPLATE} に ${APP_ROOT} または searoute:route-head が見つかりません`);
+                }
+                const regionPages = renderOverseasRegionPages(routeTables);
+                for (const { fileName, page } of regionPages) {
+                    const filePath = resolve(outDir, fileName);
+                    await mkdir(dirname(filePath), { recursive: true });
+                    await writeFile(filePath, applyTemplatePage(regionTemplate, page));
+                }
+                await rm(regionTemplatePath);
 
                 // 港ページのデータ（航路詳細ページから港ページへリンクするため、航路詳細より先に読む）
                 const portPagesFile = process.env.SEAROUTE_PORT_PAGES_FILE;
@@ -124,7 +141,7 @@ function prerenderPages(): Plugin {
                 await rm(portTemplatePath);
 
                 // sitemap.xml（lastmod は航路詳細の情報確認日だけ。公開は本番のみで、それ以外は .cloudflare/build.sh が消す）
-                await writeFile(resolve(outDir, 'sitemap.xml'), buildSitemapXml(Object.keys(pages), routePages, SITE_URL, portPages.map(({ path }) => path)));
+                await writeFile(resolve(outDir, 'sitemap.xml'), buildSitemapXml(Object.keys(pages), routePages, SITE_URL, [...regionPages, ...portPages].map(({ path }) => path)));
                 if (routeTables.length > 0) {
                     await writeFile(resolve(outDir, 'llms-full.txt'), buildLlmsFullText(routeTables, SITE_URL, new Date().toISOString(), routePages));
                 }
@@ -182,7 +199,8 @@ function asyncStylesheets(): Plugin {
     };
 }
 
-const ROUTE_DATA_ORIGIN = 'https://pmtiles.searoute.info';
+/** SEAROUTE_DEV_ROUTE_DATA_ORIGIN を指定すると、手元で配信している見本データを開発サーバーで見られる */
+const ROUTE_DATA_ORIGIN = process.env.SEAROUTE_DEV_ROUTE_DATA_ORIGIN ?? 'https://pmtiles.searoute.info';
 const ROUTE_DATA_PROXY_PATH = '/__route-data';
 
 /**
@@ -235,6 +253,10 @@ const DEV_PAGE_PATHS: Record<string, string> = {
     '/index.html': 'index.html',
     '/routeList': 'routeList.html',
     '/routeList.html': 'routeList.html',
+    '/internationalRouteList': 'internationalRouteList.html',
+    '/internationalRouteList.html': 'internationalRouteList.html',
+    '/overseasRouteList': 'overseasRouteList.html',
+    '/overseasRouteList.html': 'overseasRouteList.html',
 };
 
 const ROUTE_DETAIL_PATH = /^\/route\/([^/?#]+)(\/?)(?:\?.*)?$/;
@@ -285,6 +307,22 @@ function devPrerenderedPages(): Plugin {
                     const template = await server.transformIndexHtml(`/${PAGES_DIR}/${fileName}`, await readFile(resolve(PAGES_ROOT, fileName), 'utf8'), req.originalUrl);
                     res.setHeader('Content-Type', 'text/html; charset=utf-8');
                     res.end(applyPrerenderedPage(template, page));
+                } catch (error) {
+                    next(error);
+                }
+            });
+            // 海外の地域ごとの航路一覧。航路の表はブラウザで読み込む
+            server.middlewares.use(async (req, res, next) => {
+                const path = (req.url ?? '').split('?')[0].replace(/\.html$/, '');
+                if (!path.startsWith('/overseasRouteList/')) return next();
+                try {
+                    const prerender = await server.ssrLoadModule('/src/entrypoints/prerender.tsx') as typeof Prerender;
+                    const found = prerender.renderOverseasRegionPages().find((item) => item.path === path);
+                    if (!found) return next();
+                    const source = await readFile(resolve(PAGES_ROOT, OVERSEAS_REGION_TEMPLATE), 'utf8');
+                    const template = await server.transformIndexHtml(`/${PAGES_DIR}/${OVERSEAS_REGION_TEMPLATE}`, source, req.originalUrl);
+                    res.setHeader('Content-Type', 'text/html; charset=utf-8');
+                    res.end(applyTemplatePage(template, found.page));
                 } catch (error) {
                     next(error);
                 }
@@ -464,6 +502,9 @@ export default defineConfig({
             input: {
                 index: resolve(PAGES_ROOT, 'index.html'),
                 routeList: resolve(PAGES_ROOT, 'routeList.html'),
+                internationalRouteList: resolve(PAGES_ROOT, 'internationalRouteList.html'),
+                overseasRouteList: resolve(PAGES_ROOT, 'overseasRouteList.html'),
+                overseasRegion: resolve(PAGES_ROOT, OVERSEAS_REGION_TEMPLATE),
                 privacy: resolve(PAGES_ROOT, 'privacy.html'),
                 about: resolve(PAGES_ROOT, 'about.html'),
                 guide: resolve(PAGES_ROOT, 'guide.html'),

@@ -16,7 +16,7 @@
 対象は Cloudflare Pages 上で配信される静的 Web アプリケーション全体と、お問い合わせの受付。
 
 - マップ画面: index.html
-- 航路一覧画面: routeList.html
+- 航路一覧画面: routeList.html（日本国内）/ internationalRouteList.html（国際）/ overseasRouteList.html（海外の国の一覧）/ overseasRouteList/<地域>.html（海外の地域ごと）
 - 航路詳細ページ: routeDetail.html（雛形。/route/<routeId>/）
 - 港一覧・港ページ: port.html（雛形。/port/・/port/<placeId>/）
 - サイト情報ページ: about.html
@@ -60,7 +60,7 @@
 - src/entrypoints/main-map.tsx / src/entrypoints/mapServices.ts
 - src/presentation/map/MapPage.tsx（ルートコンポーネント）
 - src/presentation/map/DetailDrawer.tsx / detailDrawerController.ts / DrawerBody.tsx
-- src/presentation/map/LayerControl.tsx / RouteFilterControl.tsx
+- src/presentation/map/LayerControl.tsx / RouteFilterControl.tsx / DestinationControl.tsx
 - src/presentation/map/ContextMenu.tsx / mapPointerInteractions.ts / touchPanelToggle.ts
 - src/presentation/common/（SiteHeader / SiteFooter / CookieBanner / toast / loadingIndicator）
 - src/adapters/map/mapFactory.ts / controlContainer.ts / geoJsonLayerAdapter.ts / pmtilesLayerAdapter.ts / layerManager.ts
@@ -82,21 +82,23 @@
 
 対象ファイル。
 
-- routeList.html
+- routeList.html / internationalRouteList.html / overseasRouteList.html / overseasRegion.html（地域ごとのページの雛形。プリレンダリングで `overseasRouteList/<地域>.html` に展開する）
 - src/entrypoints/main-routeList.tsx / src/entrypoints/routeListServices.ts
-- src/presentation/routeList/RouteListPage.tsx
+- src/presentation/routeList/RouteListRoot.tsx（ページの振り分け）/ RouteListPage.tsx / OverseasRouteListPage.tsx / RouteListTabs.tsx / RouteTable.tsx
+- src/domain/routeListPath.ts（各ページの場所と見出しの id）
 - src/application/viewModels/routeListViewModel.ts
 - src/adapters/data/routeListRepository.ts
 - src/application/routeListSnapshot.ts（埋め込みデータの直列化・復元）
 - src/application/useCases/loadRouteListTables.ts（ビルド時の一覧データ取得）
-- src/application/routeListPublication.ts（JSON-LD・llms-full.txt の生成）
+- src/application/routeListPublication.ts（JSON-LD・llms-full.txt の生成）/ overseasListPublication.ts（海外の地域ページの head）
 - src/entrypoints/prerender.tsx（ビルド時の描画とデータ取得）
 
 主要 UI 要素。
 
-- 国内航路一覧テーブル
-- 国際航路一覧テーブル
-- 韓国国内航路一覧テーブル
+- 日本国内・海外国内・国際航路のページを行き来するタブ
+- 国内航路一覧テーブル（/routeList）
+- 国際航路一覧テーブル（/internationalRouteList）
+- 海外の地域と国の一覧（/overseasRouteList）と、地域ごとの海外の国内航路一覧テーブル（/overseasRouteList/<地域>）
 - キーワード検索フォーム
 - リセットボタン
 
@@ -172,7 +174,7 @@
 |---|---|---|
 | geojson_sea_route | seaRoute | seaRoute |
 | geojson_international_sea_route | seaRoute_international | internationalSeaRoute |
-| geojson_KR_sea_route | seaRoute_KR | seaRouteKR |
+| geojson_overseas_sea_route | seaRoute_overseas | seaRouteOverseas |
 | geojson_limited_sea_route | seaRoute_limited | limitedSeaRoute |
 
 主なプロパティ。
@@ -291,7 +293,7 @@
 - geojson_cruise（観光周遊船。既定は非表示）
 - geojson_sea_route
 - geojson_international_sea_route
-- geojson_KR_sea_route
+- geojson_overseas_sea_route（前の名前 `geojson_KR_sea_route` は、共有 URL と Cookie から読むときに読み替える）
 - geojson_airport（空港・航空路線。既定は非表示。弧は geojson_air_routes）
 - geojson_limited_sea_route（期間限定航路。運航中の航路がないため選択肢に出していない）
 
@@ -470,7 +472,7 @@
 - 入力中は検索せず、Enter で検索する（Nominatim の利用規約でオートコンプリートは禁止）。Enter の時点では地図を動かさない
 - 地名: Nominatim の forward geocode を利用し、候補結果から中心座標を算出する。選ぶとその地点へ移動して赤いピンを立てる
 - Nominatim へのリクエスト（地名検索・逆ジオコーディング）は 1 秒に 1 回以下にし、検索語は URL エンコードする
-- 航路: 一覧用 JSON（lightweight。国内・国際・韓国）の航路名・事業者名・船名から探し、地名の候補より先に最大 5 件出す。全角半角・大文字小文字・空白の違いは無視する。JSON は最初の検索で読み込む
+- 航路: 一覧用 JSON（lightweight。国内・国際・海外の国内）の航路名・事業者名・船名から探し、地名の候補より先に最大 5 件出す。全角半角・大文字小文字・空白の違いは無視する。JSON は最初の検索で読み込む
 - 候補の表示: 航路は船のアイコンで 1 行目に航路名・2 行目に事業者名、地名はピンのアイコンで表示する。名前は HTML エスケープする
 - 航路の候補を選ぶと、検索欄を空に戻し、そのレイヤーが無効なら有効にして（レイヤーコントロールのチェックも付ける）、共有URLの復元と同じ手順で航路の範囲へ移動・強調し、詳細ドロワーを開く
 - PC・タブレット（幅 768px 以上）では検索欄を幅 480px に広げる。入力欄のブラウザ標準の消去ボタンは出さない
@@ -480,6 +482,24 @@
 - 一般的な地名で候補が返る
 - 航路名・事業者名・船名の一部で航路の候補が返る
 - API 失敗時に画面全体が壊れない（地名の検索が失敗しても航路の候補は出る）
+
+### 7.10.1 MAP-10A 地域・国を選んで移動
+
+目的。
+
+日本の地域や海外の国を選んで、地図をそこへ動かせるようにする。
+
+期待動作。
+
+- 右上の 3 つ目のボタン（地球）で行き先のパネルを開く。日本は地域（src/config/japanAreas.ts）、海外は地域のタブから国を選ぶ
+- 国の一覧と映す範囲は `lightweight/overseasCountries.json`（航路データ側で生成）から、パネルを開いたときに 1 回だけ読む。航路のある国がない地域のタブは出さない
+- 選ぶとパネルと詳細ドロワーを閉じて移動する。海外の国を選んだときは、海外の国内航路のレイヤーも表示する
+- `/?overseas=<国コード>` で開くと、その国へ移動してクエリを消す（一覧ページの「地図で見る」から使う）
+
+受け入れ条件。
+
+- 国の一覧を読み込めないときは知らせ、もう一度読み込める。日本の地域は選べる
+- 経度 180 度をまたぐ国でも、世界全体にならずにその国が映る
 
 ### 7.11 MAP-11 コンテキストメニューと長押し座標取得
 
@@ -528,9 +548,9 @@ PC とモバイルで詳細情報を見やすく提示する。
 
 対象テーブル。
 
-- 国内航路
-- 国際航路
-- 韓国国内航路
+- 国内航路（/routeList）
+- 国際航路（/internationalRouteList）
+- 海外の国内航路（/overseasRouteList/<地域>。国の見出しで区切る。国は routeId の先頭 2 文字。検索中は、一致する航路のない見出しを隠す）。/overseasRouteList は地域と国の一覧だけで、表は置かない
 
 期待動作。
 
@@ -541,13 +561,14 @@ PC とモバイルで詳細情報を見やすく提示する。
 - note が season の行は season-row クラスを付与する
 - note が suspend の行は suspend-row クラスを付与する
 - URL があれば別タブで開くリンクを表示する
-- データのある表だけ、各表（h2 の id は `domestic` / `international` / `korea`）へジャンプするチップを `nav[aria-label="航路の種類"]` に件数付きで出す。件数は検索に関係なく各表の全行数。データが無いときは nav を出さない
-- チップの直後に、季節運航・運休の行の意味を示す凡例（`.route-legend`）を 1 か所だけ出す
+- 日本国内・海外国内・国際航路のページへのタブを `nav[aria-label="航路の種類"]` に出す。海外の国の見出しの id は、韓国が `korea`、ほかは `country-<国コード>`
+- 前のリンク（/routeList の `#korea`・`#international` など）は、移った先のページを開く
+- 表の前に、季節運航・運休の行の意味を示す凡例（`.route-legend`）を 1 か所だけ出す
 - PC（640px 以上）は表で表示する。スマホ（640px 未満）は 1 行を 1 枚のカードで表示し、見出し行（thead）は視覚的に隠す。各セルは `data-label`（列名）を項目名として出し、値が「-」のセル（`data-empty="true"`）はカードでは隠す
 
 受け入れ条件。
 
-- 3 テーブルとも表示される
+- 種類ごとのページに、それぞれの表が表示される
 - 欠損値は - で表示する
 - 本番の routeList.html のソースに航路名が含まれ、表示時に一覧用 JSON への通信が発生しない
 - サーバー描画とブラウザの初回描画が一致し、ハイドレーションのエラーが出ない
@@ -568,7 +589,7 @@ PC とモバイルで詳細情報を見やすく提示する。
 
 受け入れ条件。
 
-- 複数テーブル横断で検索できる
+- 開いているページの表を検索できる（海外の地域ページは、その地域の全部の国）
 - ハイライト解除後に元の表示に戻る
 
 ### 7.15 PWA-01 PWA 基本要件
@@ -681,7 +702,7 @@ JS を実行しない AI クローラー・AI エージェント・検索エン�
 - 公開する絶対 URL（canonical、og:url、JSON-LD、llms.txt、llms-full.txt、sitemap.xml、404 ページのリンク）は Cloudflare Pages の正規形にそろえる。Pages は `.html` 付きの URL を 308 でリダイレクトする（`/routeList.html` → `/routeList`、`/index.html` → `/`）ため、リダイレクト元を正規 URL として示さない。サイト内の相対リンクも同じ正規形（`./routeList`、`./?share=...`）にし、リダイレクトを挟まないようにする（Vite の開発サーバー・preview も `.html` なしの URL を配信できる）
 - 埋め込みデータと JSON-LD は `<` を `<` にエスケープし、航路名に `</script>` が含まれても HTML が壊れないようにする
 - llms.txt: サイト概要と主要ページへのリンク（public/llms.txt を手で管理）。llms-full.txt へのリンクを含める
-- llms-full.txt: ビルド時に一覧用 JSON から生成する Markdown。カテゴリ（国内航路 / 国際航路 / 韓国国内航路）ごとに `- 事業者｜航路名（船名）［運航情報］: 地図URL / 公式: URL` を並べる（無い項目は省略、改行などの空白は 1 つの空白にまとめ、事業者名と航路名が両方空の行は出さない）。末尾に、最新情報は公式を優先する旨の注意書きを置く
+- llms-full.txt: ビルド時に一覧用 JSON から生成する Markdown。カテゴリ（国内航路 / 国際航路 / 海外の国内航路）ごとに `- 事業者｜航路名（船名）［運航情報］: 地図URL / 公式: URL` を並べる（無い項目は省略、改行などの空白は 1 つの空白にまとめ、事業者名と航路名が両方空の行は出さない）。末尾に、最新情報は公式を優先する旨の注意書きを置く
 - 404.html: 存在しない URL に HTTP 404 を返す（Cloudflare Pages は 404.html が無いと全 URL に 200 で index.html を返し、ソフト404 になる）。外部 CSS / JS に依存しない自己完結の静的ページで、`noindex`、地図と航路一覧へのリンクを持つ。sitemap.xml には含めない
 
 設計判断。
@@ -864,13 +885,13 @@ Cookie で以下を保持する。
 2. 初期地図が読み込まれる
 3. 国内航路が表示される
 4. routeList.html が表示される
-5. 3 つの一覧テーブルにデータが入る
+5. 日本国内・国際・海外の地域ごとの一覧にデータが入る
 
 ### 12.2 マップ機能テスト
 
 1. ベースマップを 2 種類以上切り替え、データレイヤーが維持される
 2. 港湾レイヤーを ON/OFF できる
-3. 国内航路、国際航路、韓国国内航路を個別に ON/OFF できる
+3. 国内航路、国際航路、海外の国内航路を個別に ON/OFF できる
 4. 休止中航路トグルで suspend 表示が切り替わる
 5. 航路クリックで詳細ドロワーが開く
 6. 港クリックで詳細ドロワーが開く

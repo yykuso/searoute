@@ -9,15 +9,20 @@ import { createRouteListRepository } from '../adapters/data/routeListRepository'
 import { assertRouteListHasDetailPages, buildLlmsFullText, buildRouteListJsonLd } from '../application/routeListPublication';
 import { buildRouteDetailHead } from '../application/routeDetailPublication';
 import { buildPortListHead, buildPortPageHead } from '../application/portPagePublication';
-import { serializeRouteListSnapshot } from '../application/routeListSnapshot';
+import { buildOverseasRegionHead } from '../application/overseasListPublication';
+import { serializeOverseasRegionsSnapshot, serializeRouteListSnapshot } from '../application/routeListSnapshot';
 import { buildSitemapXml } from '../application/sitemap';
 import { loadRouteListTables } from '../application/useCases/loadRouteListTables';
 import { ROUTE_DATA_BASE_URL } from '../config/routeData';
 import { getRelatedRoutes, normalizeRoutePages } from '../domain/routePage';
 import type { RoutePageRecord } from '../domain/routePage';
-import { buildPortPagePath, buildPortPageView, getPortPagePlaces, groupFeaturedPlaces, normalizePortPages } from '../domain/portPage';
+import { groupRowsByRegion } from '../domain/route';
+import { LISTED_REGIONS, overseasRegionPath } from '../domain/routeListPath';
+import type { ListedRegion, RouteListPage } from '../domain/routeListPath';
+import { buildPortPagePath, buildPortPageView, getPortPagePlaces, groupFeaturedPlaces, normalizePortPages, regionLabel } from '../domain/portPage';
 import type { PortPagesData, PortPlace } from '../domain/portPage';
 import type { RouteTableState } from '../application/viewModels/routeListViewModel';
+import { createDestinationViewModel } from '../application/viewModels/destinationViewModel';
 import { createDrawerViewModel } from '../application/viewModels/drawerViewModel';
 import { createMapViewModel } from '../application/viewModels/mapViewModel';
 import { createRouteListViewModel } from '../application/viewModels/routeListViewModel';
@@ -26,7 +31,7 @@ import { MapPage } from '../presentation/map/MapPage';
 import { MapServicesProvider } from '../presentation/map/mapPageServices';
 import type { MapPageServices } from '../presentation/map/mapPageServices';
 import { RouteDetailPage } from '../presentation/routeDetail/RouteDetailPage';
-import { RouteListPage } from '../presentation/routeList/RouteListPage';
+import { RouteListRoot } from '../presentation/routeList/RouteListRoot';
 import { PortListPage, PortPage } from '../presentation/port/PortPages';
 import { StaticCookieBanner } from '../presentation/common/StaticCookieBanner';
 import { AboutPage } from '../presentation/infoPages/AboutPage';
@@ -35,7 +40,7 @@ import { DataPage } from '../presentation/infoPages/DataPage';
 import { GuidePage } from '../presentation/infoPages/GuidePage';
 import { PrivacyPolicyPage } from '../presentation/infoPages/PrivacyPolicyPage';
 import { TermsPage } from '../presentation/infoPages/TermsPage';
-import { ROUTE_LIST_TABLE_CONFIGS } from './routeListServices';
+import { ROUTE_LIST_TABLE_CONFIGS, tablesForPage } from './routeListServices';
 
 export { buildSitemapXml };
 
@@ -65,6 +70,13 @@ export function createStaticMapServices(): MapPageServices {
         openCoordinate: unavailable,
         mapViewModel: createMapViewModel(),
         createRouteFilterViewModel: unavailable,
+        destinationViewModel: createDestinationViewModel({
+            repository: { loadCountries: async () => [] },
+            camera: { fitBounds: unavailable },
+            navigation: { getSearch: () => '', getPathname: () => '/', replaceState: () => {} },
+            enableLayer: unavailable,
+            closeDrawer: unavailable,
+        }),
         restoreShare: async () => {},
         copyShareUrl: async () => {},
         analytics: { trackEvent: () => {} },
@@ -81,13 +93,13 @@ export function renderMapPage(): string {
     );
 }
 
-export function renderRouteListPage(routeTables: RouteTableState[] = []): string {
+function renderRouteListApp(page: RouteListPage, regions: ListedRegion[], routeTables: RouteTableState[]): string {
     const viewModel = createRouteListViewModel({
         tables: [],
         repository: { loadRouteRows: async () => [] },
         initialTables: routeTables.length > 0 ? routeTables : undefined,
     });
-    return renderToString(<RouteListPage viewModel={viewModel} />);
+    return renderToString(<RouteListRoot page={page} regions={regions} viewModel={viewModel} />);
 }
 
 export { assertRouteListHasDetailPages, buildLlmsFullText, normalizePortPages, normalizeRoutePages };
@@ -104,17 +116,52 @@ function withCookieBanner(bodyEnd?: string): string {
     return [bodyEnd, renderStaticCookieBanner()].filter(Boolean).join('\n');
 }
 
+function renderRouteListPage(page: RouteListPage, allTables: RouteTableState[], regions: ListedRegion[] = LISTED_REGIONS): PrerenderedPage {
+    const tables = tablesForPage(page, allTables);
+    const app = renderRouteListApp(page, regions, tables);
+    if (tables.length === 0) return { app, bodyEnd: withCookieBanner() };
+    return {
+        app,
+        // 海外の国の一覧には航路の表が無いので、航路の一覧の構造化データも付けない
+        head: page.kind === 'overseas' ? undefined : buildRouteListJsonLd(tables, SITE_URL),
+        bodyEnd: withCookieBanner(serializeRouteListSnapshot(tables)),
+    };
+}
+
+/**
+ * 海外の地域ごとの航路一覧（overseasRouteList/<地域>.html）。載せている航路がある地域だけ作る
+ * 航路データが無いとき（E2E・開発サーバー）は、ブラウザで読み込むので全地域を作る
+ */
+export function renderOverseasRegionPages(routeTables: RouteTableState[] = []): Array<{ fileName: string; path: string; page: PrerenderedPage }> {
+    const rows = routeTables.filter(({ sourceId }) => sourceId === 'geojson_overseas_sea_route').flatMap((table) => table.rows);
+    const groups = groupRowsByRegion(rows);
+    const unlisted = groups.find(({ region }) => region === 'other');
+    if (unlisted) {
+        throw new Error(`一覧の地域が決まっていない国があります（src/domain/worldRegion.ts）: ${unlisted.countries.map(({ country }) => country).join(', ')}`);
+    }
+    const regions = groups.length > 0 ? LISTED_REGIONS.filter((region) => groups.some((group) => group.region === region)) : LISTED_REGIONS;
+    return regions.map((region) => {
+        const { app, head, bodyEnd } = renderRouteListPage({ kind: 'overseas-region', region }, routeTables, regions);
+        const countryNames = groups.find((group) => group.region === region)?.countries.map(({ country }) => regionLabel(country)) ?? [];
+        return {
+            fileName: `${overseasRegionPath(region).slice(1)}.html`,
+            path: overseasRegionPath(region),
+            page: {
+                app,
+                head: [buildOverseasRegionHead(region, countryNames, SITE_URL), head].filter(Boolean).join('\n'),
+                bodyEnd: groups.length > 0 ? [serializeOverseasRegionsSnapshot(regions), bodyEnd].join('\n') : bodyEnd,
+            },
+        };
+    });
+}
+
 /** ページごとのプリレンダリング結果（キーはビルド成果物の HTML ファイル名） */
 export function renderPages(buildNumber: string, routeTables: RouteTableState[] = []): Record<string, PrerenderedPage> {
-    const routeList: PrerenderedPage = { app: renderRouteListPage(routeTables) };
-    if (routeTables.length > 0) {
-        routeList.head = buildRouteListJsonLd(routeTables, SITE_URL);
-        routeList.bodyEnd = serializeRouteListSnapshot(routeTables);
-    }
-    routeList.bodyEnd = withCookieBanner(routeList.bodyEnd);
     return {
         'index.html': { app: renderMapPage() },
-        'routeList.html': routeList,
+        'routeList.html': renderRouteListPage({ kind: 'domestic' }, routeTables),
+        'internationalRouteList.html': renderRouteListPage({ kind: 'international' }, routeTables),
+        'overseasRouteList.html': renderRouteListPage({ kind: 'overseas' }, routeTables),
         'privacy.html': { app: renderToString(<PrivacyPolicyPage />), bodyEnd: withCookieBanner() },
         'about.html': { app: renderToString(<AboutPage />), bodyEnd: withCookieBanner() },
         'guide.html': { app: renderToString(<GuidePage />), bodyEnd: withCookieBanner() },

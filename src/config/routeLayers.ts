@@ -19,7 +19,7 @@ export interface RouteLayerConfig {
 export type RouteLayerId =
     | 'geojson_sea_route'
     | 'geojson_international_sea_route'
-    | 'geojson_KR_sea_route'
+    | 'geojson_overseas_sea_route'
     | 'geojson_limited_sea_route';
 
 /** 航路・港・観光周遊船のタイル */
@@ -46,14 +46,14 @@ export const ROUTE_LAYER_CONFIGS: Record<RouteLayerId, RouteLayerConfig> = {
         freqMultZ3: 0.75,
         shareOverview: { center: [127, 33], zoom: 3 },
     },
-    geojson_KR_sea_route: {
+    geojson_overseas_sea_route: {
         pmtilesPath: UNIFIED_PMTILES_PATH,
-        sourceLayer: 'seaRoute_KR',
-        datasetName: 'seaRouteKR',
+        sourceLayer: 'seaRoute_overseas',
+        datasetName: 'seaRouteOverseas',
         outlineColor: '#FFFFFF',
         freqDefault: 1,
         freqMultZ3: 0.75,
-        shareOverview: { center: [129, 35.5], zoom: 5 },
+        shareOverview: { center: [115, 15], zoom: 2 },
     },
     geojson_limited_sea_route: {
         pmtilesPath: UNIFIED_PMTILES_PATH,
@@ -70,7 +70,7 @@ export const ROUTE_LAYER_CONFIGS: Record<RouteLayerId, RouteLayerConfig> = {
 export const ROUTE_LIST_DATA_SOURCES: Array<{ sourceId: RouteLayerId; dataPath: string }> = [
     { sourceId: 'geojson_sea_route', dataPath: `${ROUTE_DATA_BASE_URL}/lightweight/seaRoute.json` },
     { sourceId: 'geojson_international_sea_route', dataPath: `${ROUTE_DATA_BASE_URL}/lightweight/seaRoute_international.json` },
-    { sourceId: 'geojson_KR_sea_route', dataPath: `${ROUTE_DATA_BASE_URL}/lightweight/seaRoute_KR.json` },
+    { sourceId: 'geojson_overseas_sea_route', dataPath: `${ROUTE_DATA_BASE_URL}/lightweight/seaRoute_overseas.json` },
 ];
 
 /** 任意の文字列キーで航路レイヤー設定を引く（未定義なら undefined） */
