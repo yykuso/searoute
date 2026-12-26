@@ -1,6 +1,6 @@
 /**
- * 地図コントロールのパネル開閉（ホバー・タッチ）
- * - PC: コントロールにマウスが乗っている間だけパネルを表示
+ * 地図コントロールのパネル開閉（クリック・タッチ）
+ * - PC: ボタンのクリックで開閉（ControlPanel の onClick）。パネル外のクリックで閉じる
  * - タッチ: 1本指タップで開閉（最初のタップで地図を操作しない）。他のパネルは閉じ、パネル外のタッチで閉じる
  */
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -58,8 +58,8 @@ export function bindTouchPanelToggle(
 }
 
 /**
- * コントロールのパネル表示状態（ホバーで開閉・タッチで切り替え）
- * @param container MapLibre コントロールのコンテナ（mouseover/mouseout を監視）
+ * コントロールのパネル表示状態（タッチでの開閉と、外側のクリックで閉じる処理を含む）
+ * @param container MapLibre コントロールのコンテナ（この外側のクリックで閉じる）
  */
 export function usePanelToggle(
     container: HTMLElement | null,
@@ -79,21 +79,22 @@ export function usePanelToggle(
         const panelElement = panelRef.current;
         if (!container || !toggleElement || !panelElement) return undefined;
 
-        const handleOver = () => setOpen(true);
-        const handleOut = () => setOpen(false);
-        container.addEventListener('mouseover', handleOver);
-        container.addEventListener('mouseout', handleOut);
-        const unbindTouch = bindTouchPanelToggle(toggleElement, panelElement, {
+        return bindTouchPanelToggle(toggleElement, panelElement, {
             isOpen: () => openRef.current,
             setOpen,
         });
-
-        return () => {
-            container.removeEventListener('mouseover', handleOver);
-            container.removeEventListener('mouseout', handleOut);
-            unbindTouch();
-        };
     }, [container, toggleRef, panelRef, setOpen]);
+
+    useEffect(() => {
+        if (!open || !container) return undefined;
+
+        const handleOutsideClick = (event: MouseEvent) => {
+            if (!container.contains(event.target as Node | null)) setOpen(false);
+        };
+        // capture: 途中で伝播を止める部品をクリックしたときも閉じる
+        document.addEventListener('click', handleOutsideClick, true);
+        return () => document.removeEventListener('click', handleOutsideClick, true);
+    }, [open, container, setOpen]);
 
     return [open, setOpen];
 }

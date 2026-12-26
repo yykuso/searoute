@@ -66,7 +66,7 @@ async function countColors(page: Page): Promise<{ marker: number; label: number;
 
 async function toggleAirports(page: Page, on: boolean) {
     const control = page.locator('#route-filter-control');
-    await control.hover();
+    await control.getByRole('button', { name: '航路の表示切り替え' }).click();
     await page.locator('[id="geojson_airport"]').setChecked(on);
     await control.getByRole('button', { name: '閉じる' }).click();
     await expect(control.locator('.map-panel-list')).toBeHidden();
@@ -107,7 +107,7 @@ test('空港を選ぶと路線の弧と行き先を出し、背景地図を替�
     await expect.poll(async () => (await arcs(page)).international).toBeGreaterThan(before.international + 200);
 
     const baseControl = page.locator('#layers-control');
-    await baseControl.hover();
+    await baseControl.getByRole('button', { name: '地図の表示切り替え' }).click();
     await page.locator('[id="OSM Bright"]').check();
     await baseControl.getByRole('button', { name: '閉じる' }).click();
     await expect(baseControl.locator('.map-panel-list')).toBeHidden();

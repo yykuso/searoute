@@ -68,6 +68,37 @@ test('マップUIのピンチ拡大と意図しないドラッグを抑止する
     await expect(searchSuggestions).toHaveCSS('touch-action', 'pan-y');
 });
 
+test('PCではクリックで開き、斜めに移動しても閉じず、外側のクリックとEscで閉じる', async ({ page }) => {
+    await page.goto('/index.html');
+    const toggle = page.getByRole('button', { name: '航路の表示切り替え' });
+    const panel = page.locator('#route-filter-control .map-panel-list');
+    await expect(toggle).toBeVisible({ timeout: 30_000 });
+
+    await toggle.hover();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await toggle.click();
+    await expect(panel).toBeInViewport({ ratio: 0.99 });
+
+    // ボタンの真下の地図の上を通って、パネルの左下へ
+    const button = (await toggle.boundingBox())!;
+    const box = (await panel.boundingBox())!;
+    await page.mouse.move(button.x + button.width / 2, box.y + box.height - 10, { steps: 10 });
+    await page.mouse.move(box.x + 10, box.y + box.height - 10, { steps: 10 });
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+
+    await page.mouse.click(200, 400);
+    await expect(panel).toBeHidden();
+
+    await toggle.click();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+
+    await toggle.click();
+    await page.getByRole('button', { name: '地図の表示切り替え' }).click();
+    await expect(panel).toBeHidden();
+    await expect(page.locator('#layers-control .map-panel-list')).toBeVisible();
+});
+
 test('選択中の項目だけを太字にする', async ({ page }) => {
     await page.goto('/index.html');
 
@@ -76,7 +107,7 @@ test('選択中の項目だけを太字にする', async ({ page }) => {
     await expect(routeControl).toBeVisible({ timeout: 30_000 });
     const tileLabel = (id: string) => page.locator(`.layer-tile:has([id="${id}"]) .layer-tile-label`);
 
-    await routeControl.hover();
+    await routeControl.getByRole('button', { name: '航路の表示切り替え' }).click();
     const cruise = page.locator('[id="geojson_cruise"]');
     await cruise.check();
     await expect(tileLabel('geojson_cruise')).toHaveCSS('font-weight', '700');
@@ -92,7 +123,7 @@ test('選択中の項目だけを太字にする', async ({ page }) => {
     await routeControl.getByRole('button', { name: '閉じる' }).click();
     await expect(routeControl.locator('.map-panel-list')).toBeHidden();
 
-    await baseControl.hover();
+    await baseControl.getByRole('button', { name: '地図の表示切り替え' }).click();
     await page.locator('[id="OSM Bright"]').check();
     await expect(tileLabel('OSM Bright')).toHaveCSS('font-weight', '700');
     await page.locator('[id="地理院 淡色"]').check();
@@ -130,7 +161,7 @@ test('航路フィルターを変更して表示とCookieへ反映する', async
     const filterToggle = filterControl.getByRole('button', { name: '航路の表示切り替え' });
     await expect(filterToggle).toBeVisible({ timeout: 30_000 });
 
-    await filterControl.hover();
+    await filterToggle.click();
 
     const activeFilter = filterControl.locator('[data-route-filter-group="status"][data-route-filter-key="active"]');
     const seasonFilter = filterControl.locator('[data-route-filter-group="status"][data-route-filter-key="season"]');
