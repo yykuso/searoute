@@ -1,4 +1,4 @@
-/** お問い合わせの送信（workers/contact が受け付ける） */
+/** お問い合わせの送信（workers/site が受け付ける） */
 import { CONTACT_API_PATH } from '../../config/contactForm';
 import type { ContactInput } from '../../domain/contact';
 

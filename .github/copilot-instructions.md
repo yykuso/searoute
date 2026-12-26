@@ -2,7 +2,7 @@
 
 ## 1. Project Context
 - This repository is a React 19 + TypeScript (strict) web app built with Vite for ferry route exploration in Japan, organized as a clean architecture.
-- Keep deployment constraints in mind: static hosting (Cloudflare Workers static assets via `.cloudflare/build.sh`, which publishes the Vite build as `deploy/`), a small Cloudflare Worker for the contact form (`workers/contact/`), PWA support, and browser-first runtime.
+- Keep deployment constraints in mind: static hosting (Cloudflare Workers static assets via `.cloudflare/build.sh`, which publishes the Vite build as `deploy/`), a small script in the same Worker for the contact form (`workers/site/`), PWA support, and browser-first runtime.
 - Prioritize behavior stability for existing user flows (map view, route list, route filters, share URL restore).
 
 ## 2. Architecture Rules

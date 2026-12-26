@@ -22,7 +22,7 @@
 - サイト情報ページ: about.html
 - データ・ライセンスページ: data.html
 - 利用規約ページ: terms.html
-- お問い合わせページ: contact.html（受付は workers/contact）
+- お問い合わせページ: contact.html（受付は workers/site）
 - プライバシーポリシーページ: privacy.html
 - PWA 関連: public/manifest.json, public/service-worker.js
 - データ表示ロジック: src 配下の React + TypeScript モジュール群
@@ -749,7 +749,7 @@ R2 の航路データが更新されたら、ビルド時に埋め込んだ一�
 
 - src/presentation/infoPages/ContactPage.tsx / contactFormBinding.ts
 - src/domain/contact.ts（入力の検証。画面と Worker で共用）
-- workers/contact/
+- workers/site/
 
 期待動作。
 
