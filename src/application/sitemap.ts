@@ -1,6 +1,6 @@
 /**
  * sitemap.xml の生成（ビルド時に vite.config.ts の prerender プラグインから呼ぶ）
- * URL は Cloudflare Pages の正規形（index.html → ディレクトリ、foo.html → foo）に合わせる。
+ * URL は Cloudflare Workers の正規形（index.html → ディレクトリ、foo.html → foo）に合わせる。
  * lastmod はビルド時刻にすると全ページが毎回同じ値になり検索エンジンに無視されるため、
  * 航路詳細ページは情報確認日（lastChecked）を使い、確かな更新日が無いページには付けない
  */
@@ -22,7 +22,7 @@ function urlEntry(loc: string, lastmod?: string): string {
     return `  <url><loc>${escapeXml(loc)}</loc>${lastmodTag}</url>`;
 }
 
-/** ビルド成果物の HTML ファイル名を Cloudflare Pages の正規パスにする（index.html → ''、foo.html → foo） */
+/** ビルド成果物の HTML ファイル名を Cloudflare Workers の正規パスにする（index.html → ''、foo.html → foo） */
 export function toCanonicalPath(fileName: string): string {
     return fileName.replace(/(^|\/)index\.html$/, '$1').replace(/\.html$/, '');
 }

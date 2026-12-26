@@ -20,7 +20,7 @@
 |---|---|
 | 画面 | React 19 + TypeScript（strict）、Vite 8、Tailwind CSS 4 |
 | 地図 | MapLibre GL JS、MapLibre Geocoder、PMTiles |
-| 配信 | Cloudflare Pages（サイト）、R2（航路データ）、Workers（お問い合わせ） |
+| 配信 | Cloudflare Workers（サイト、お問い合わせ）、R2（航路データ） |
 | テスト | Vitest + React Testing Library、Playwright |
 | 静的解析 | ESLint + eslint-plugin-boundaries（レイヤーの依存ルール） |
 
@@ -63,7 +63,7 @@ searoute/
 ├── tests/            # Vitest / Playwright
 ├── sprite-src/       # 地図アイコンの元の SVG（配信しない）
 ├── docs/             # ドキュメント
-└── .cloudflare/      # Cloudflare Pages のビルドスクリプト
+└── .cloudflare/      # サイトのビルドスクリプト（Workers Builds）
 ```
 
 ## ドキュメント
