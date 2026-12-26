@@ -1,4 +1,4 @@
-/** お問い合わせの入力項目と検証（フォームの画面と workers/contact の両方で使う） */
+/** お問い合わせの入力項目と検証（フォームの画面と workers/site の両方で使う） */
 export const CONTACT_CATEGORIES = [
     { value: 'data', label: 'データの追加・修正' },
     { value: 'request', label: 'ご要望' },

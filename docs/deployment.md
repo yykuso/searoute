@@ -4,16 +4,15 @@
 
 | 対象 | きっかけ | 反映先 |
 |---|---|---|
-| サイト（Worker） | `main` への push | https://searoute.info/ |
-| サイト（Worker） | `main` 以外への push | プレビュー `<ブランチ名>-searoute-site.yykuso.workers.dev`（Cloudflare Access で保護） |
-| お問い合わせ（Worker） | `main` への push で監視パスに変更があるとき | `searoute.info/api/contact` |
+| サイトとお問い合わせの受付（Worker） | `main` への push | https://searoute.info/ |
+| 同上 | `main` 以外への push | プレビュー `<ブランチ名>-searoute-site.yykuso.workers.dev`（Cloudflare Access で保護） |
 | 航路データ（R2） | searoute-pmtiles の `main` への push | https://pmtiles.searoute.info/ と、サイトの再ビルド |
 
 `main` へのマージには PR と、CI（[ci.yml](../.github/workflows/ci.yml)）の `check` の成功が必要です。
 
 ## サイト（Cloudflare Workers）
 
-Worker `searoute-site` の Static Assets で配信します。静的ファイルだけで、コードは動かしません。設定は [workers/site/wrangler.jsonc](../workers/site/wrangler.jsonc) にあります。
+Worker `searoute-site` の Static Assets で配信します。コードが動くのは `/api/contact`（お問い合わせの受付）だけです。設定は [workers/site/wrangler.jsonc](../workers/site/wrangler.jsonc) にあります。
 
 Workers Builds で `.cloudflare/build.sh` が次の順に実行し、`deploy/` を公開します。
 
@@ -37,7 +36,6 @@ Workers Builds で `.cloudflare/build.sh` が次の順に実行し、`deploy/` �
 
 `searoute.info` は、`searoute-site` の Custom Domain（対象は「本番」）です。DNS レコードは Cloudflare が管理します。設定はダッシュボードの「ドメイン」にあり、wrangler.jsonc には書いていません。
 
-- `searoute.info/api/contact` はお問い合わせの Worker のルートで、Custom Domain より優先される
 - **対象を「本番とプレビュー」にしない。** `*.searoute.info` がまとめて `searoute-site` に向き、`pmtiles.searoute.info` までログイン画面になって、本番の地図から航路が消える（2026-12-26 に確認）
 
 ### プレビュー
@@ -73,21 +71,22 @@ Pages へ戻す手順:
 1. Pages の `main` を再ビルドして、航路データを最新にする
 2. `searoute-site` の「ドメイン」から `searoute.info` を外す
 3. Pages のカスタムドメインに `searoute.info` を追加する。DNS は `searoute.pages.dev` への CNAME（プロキシ有効）になる
+4. `searoute-site` の「ドメイン」で、ルート `searoute.info/api/contact` を追加する（Pages では受付が動かないため）
 
-## お問い合わせの Worker
+## お問い合わせの受付
 
-Workers Builds が `main` から `npx wrangler deploy -c workers/contact/wrangler.jsonc` を実行します。プレビュービルドは無効です。
+`searoute-site` のコード（[workers/site/src](../workers/site/src/index.ts)）が `/api/contact` で受け付けます。変数・制限値・binding は [wrangler.jsonc](../workers/site/wrangler.jsonc) で管理します。
 
-- 監視パス: `workers/contact/*`、`src/domain/contact.ts`、`package.json`、`package-lock.json`
-- ルート・制限値・binding は [wrangler.jsonc](../workers/contact/wrangler.jsonc) で管理する
-- プレビューのサイトからは送信できない（画面の確認だけ）
+プレビューには変数・Secret・binding を渡さないので、送信できません（画面の確認だけ）。
 
 | Secret | 内容 |
 |---|---|
 | `TURNSTILE_SECRET` | Turnstile のシークレットキー |
 | `CONTACT_TO` | 受信先。Email Routing で検証済みのアドレス |
 
-Secret は Cloudflare にだけ登録します。未登録だとデプロイが失敗します。Turnstile のサイトキーは公開してよい値で、[contactForm.ts](../src/config/contactForm.ts) にあります。
+Secret は、`searoute-site` の「設定」→「ランタイム変数とシークレット」の「プロダクション」にだけ登録します。未登録だとデプロイが失敗します。Turnstile のサイトキーは公開してよい値で、[contactForm.ts](../src/config/contactForm.ts) にあります。
+
+2026-12-26 までは、別の Worker `searoute-contact` が受け付けていました。
 
 ## メール
 
