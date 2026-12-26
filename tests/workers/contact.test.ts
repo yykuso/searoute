@@ -80,6 +80,15 @@ describe('お問い合わせ Worker', () => {
         expect((await handleContact(request, env, fetchImpl)).status).toBe(403);
     });
 
+    it('設定を渡していないプレビューでは、どの Origin からも受け付けない', async () => {
+        const { fetchImpl } = setup();
+        const request = post();
+        expect((await handleContact(request, {} as Env, fetchImpl)).status).toBe(403);
+        request.headers.delete('Origin');
+        expect((await handleContact(request, {} as Env, fetchImpl)).status).toBe(403);
+        expect(fetchImpl).not.toHaveBeenCalled();
+    });
+
     it('制限を超えたら 429', async () => {
         const { env, fetchImpl } = setup();
         env.RATE_LIMITER.limit.mockResolvedValue({ success: false });
