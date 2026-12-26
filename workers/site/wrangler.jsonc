@@ -1,16 +1,29 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
-  // サイト本体（静的配信のみ。コードは動かさない）。お問い合わせは workers/contact
+  // サイト本体の静的配信と、お問い合わせの受付（/api/contact だけコードを動かす）
   "name": "searoute-site",
+  "main": "../contact/src/index.ts",
   "compatibility_date": "2026-12-24",
   "workers_dev": true,
   // main 以外のブランチはプレビュー URL で確認する（Cloudflare Access で保護する）
   "preview_urls": true,
+  // プレビューからは送信できないように、変数・Secret・メールの binding を渡さない（Origin の確認で 403 になる）
   "previews": {},
+  // 起動ログには送信者の IP などが含まれ得るので保存しない
+  "observability": { "enabled": false },
   "assets": {
     // .cloudflare/build.sh の出力先
     "directory": "../../deploy",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "404-page"
-  }
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/contact"]
+  },
+  "vars": {
+    "ALLOWED_ORIGIN": "https://searoute.info",
+    "TURNSTILE_HOSTNAME": "searoute.info",
+    "TURNSTILE_ACTION": "contact"
+  },
+  // 宛先（destination_address）は公開されるので書かず、Secret の CONTACT_TO に送る
+  "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["contact@searoute.info"] }],
+  "ratelimits": [{ "name": "RATE_LIMITER", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }]
 }

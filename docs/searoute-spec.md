@@ -13,7 +13,7 @@
 
 ## 2. 対象範囲
 
-対象は Cloudflare Pages 上で配信される静的 Web アプリケーション全体と、お問い合わせの受付。
+対象は Cloudflare Workers（Static Assets）上で配信される静的 Web アプリケーション全体と、お問い合わせの受付。
 
 - マップ画面: index.html
 - 航路一覧画面: routeList.html（日本国内）/ internationalRouteList.html（国際）/ overseasRouteList.html（海外の国の一覧）/ overseasRouteList/<地域>.html（海外の地域ごと）
@@ -699,15 +699,15 @@ JS を実行しない AI クローラー・AI エージェント・検索エン�
 
 - routeList.html: 全航路の表を静的 HTML に含める（LIST-01）。`<head>` に schema.org の `ItemList` JSON-LD を入れ、各要素は `position` / `name`（事業者 航路名）/ `url`（航路詳細ページ `https://searoute.info/route/<routeId>/`）を持つ。`numberOfItems` に全航路数を入れる
 - routeList.html の検索向け文言: title / description / OGP / Twitter は同じ文言で「フェリー」「旅客船」「時刻表」を含める。一覧用 JSON は容量を抑えるため url を持たず一覧に時刻表列は出ないので、時刻表は「航路名から地図の詳細を開くとリンクがある」と書き、一覧で直接開けるようには書かない。h1 は「フェリー・旅客船 航路一覧」。h1 の下に導入文（`.route-list-intro`）を置き、データがあればテーブルごとの掲載航路数を添える。`robots` は `index,follow,max-image-preview:large`。WebPage の JSON-LD にパンくず（トップ → 航路一覧）を持つ
-- 公開する絶対 URL（canonical、og:url、JSON-LD、llms.txt、llms-full.txt、sitemap.xml、404 ページのリンク）は Cloudflare Pages の正規形にそろえる。Pages は `.html` 付きの URL を 308 でリダイレクトする（`/routeList.html` → `/routeList`、`/index.html` → `/`）ため、リダイレクト元を正規 URL として示さない。サイト内の相対リンクも同じ正規形（`./routeList`、`./?share=...`）にし、リダイレクトを挟まないようにする（Vite の開発サーバー・preview も `.html` なしの URL を配信できる）
+- 公開する絶対 URL（canonical、og:url、JSON-LD、llms.txt、llms-full.txt、sitemap.xml、404 ページのリンク）は Cloudflare Workers の正規形にそろえる。`.html` 付きの URL は 308 でリダイレクトする（`/routeList.html` → `/routeList`、`/index.html` → `/`）ため、リダイレクト元を正規 URL として示さない。サイト内の相対リンクも同じ正規形（`./routeList`、`./?share=...`）にし、リダイレクトを挟まないようにする（Vite の開発サーバー・preview も `.html` なしの URL を配信できる）
 - 埋め込みデータと JSON-LD は `<` を `<` にエスケープし、航路名に `</script>` が含まれても HTML が壊れないようにする
 - llms.txt: サイト概要と主要ページへのリンク（public/llms.txt を手で管理）。llms-full.txt へのリンクを含める
 - llms-full.txt: ビルド時に一覧用 JSON から生成する Markdown。カテゴリ（国内航路 / 国際航路 / 海外の国内航路）ごとに `- 事業者｜航路名（船名）［運航情報］: 地図URL / 公式: URL` を並べる（無い項目は省略、改行などの空白は 1 つの空白にまとめ、事業者名と航路名が両方空の行は出さない）。末尾に、最新情報は公式を優先する旨の注意書きを置く
-- 404.html: 存在しない URL に HTTP 404 を返す（Cloudflare Pages は 404.html が無いと全 URL に 200 で index.html を返し、ソフト404 になる）。外部 CSS / JS に依存しない自己完結の静的ページで、`noindex`、地図と航路一覧へのリンクを持つ。sitemap.xml には含めない
+- 404.html: 存在しない URL に HTTP 404 を返す（`workers/site/wrangler.jsonc` の `not_found_handling: 404-page`）。外部 CSS / JS に依存しない自己完結の静的ページで、`noindex`、地図と航路一覧へのリンクを持つ。sitemap.xml には含めない
 
 設計判断。
 
-- 生成方式はビルド時取得（SSG）とした。航路データの更新頻度が低いため。更新頻度が上がった場合は、Cloudflare Pages Functions でリクエスト時に差し込む方式へ移行できるよう、変換処理は application 層の純関数にしてある
+- 生成方式はビルド時取得（SSG）とした。航路データの更新頻度が低いため。更新頻度が上がった場合は、Worker のコードでリクエスト時に差し込む方式へ移行できるよう、変換処理は application 層の純関数にしてある
 - 生成物は searoute.info 上に置く（pmtiles.searoute.info に置くと評価が別ドメインに付くため）
 - ai-catalog.json / ard.json（Agentic Resource Discovery）は作らない。エージェントが呼び出せる API や MCP サーバーを公開していないため。公開する場合は両方を置く
 
@@ -727,11 +727,11 @@ R2 の航路データが更新されたら、ビルド時に埋め込んだ一�
 期待動作。
 
 - ビルド時の取得: vite.config.ts の `searoute-prerender` プラグインが `loadPrerenderRouteTables` を呼ぶ。一覧用 JSON 3 件（`ROUTE_LIST_TABLE_CONFIGS`）を、CDN キャッシュを避けるクエリ `?v=<時刻>` 付きで、1 件あたり 30 秒のタイムアウトで取得する
-- 次のいずれかでビルドを失敗させる（Cloudflare Pages では前回のデプロイが残る）: 取得失敗（HTTP エラー・タイムアウト）、データが空（`航路データが空です: <URL>`）
+- 次のいずれかでビルドを失敗させる（前回のデプロイが残る）: 取得失敗（HTTP エラー・タイムアウト）、データが空（`航路データが空です: <URL>`）
 - `SEAROUTE_SKIP_ROUTE_DATA=1` のときは取得・埋め込み・llms-full.txt の生成を行わない（E2E 用。playwright.config.ts の webServer で指定）
 - 詳細ページ用データ: 上記に加えて `lightweight/routePages.json` を取得する（`SEAROUTE_ROUTE_PAGES_FILE` 指定時はそのファイルを読む。E2E は `tests/fixtures/routePages.json`）。一覧の routeId に詳細ページのレコードが無い、または routeId が重複しているとビルドを失敗させる
 - routePages.json は searoute-pmtiles が既存の lightweight JSON と同じ流れで生成・アップロードし、既存の Deploy Hook が詳細ページを含めて再ビルドする
-- 自動再ビルド: searoute-pmtiles の deploy-r2.yml は、`geojson/`・`details/`・`ports/` などに変更があると lightweight JSON を作り直して R2 へアップロードし、最後に Cloudflare Pages の Deploy Hook（GitHub Secret `CF_PAGES_DEPLOY_HOOK`、main ブランチ）を呼ぶ。Secret が未設定なら警告のみで失敗にしない
+- 自動再ビルド: searoute-pmtiles の deploy-r2.yml は、`geojson/`・`details/`・`ports/` などに変更があると lightweight JSON を作り直して R2 へアップロードし、最後に Workers Builds の Deploy Hook（GitHub Secret `CF_PAGES_DEPLOY_HOOK`、main ブランチ）を呼ぶ。Secret が未設定なら警告のみで失敗にしない
 - develop などのプレビューは Cloudflare Access で保護されているため、外部からの確認はできない（ログインしたブラウザで確認する）
 
 受け入れ条件。
@@ -801,7 +801,7 @@ Cookie で以下を保持する。
 - Maplibre Geocoder
 - 航路データの配信（`https://pmtiles.searoute.info/`）。一覧用 JSON はビルド時にも取得するため、R2 の障害はビルドの失敗になる（OPS-01）
 - 空港・航空路線データの配信（`https://air-routes.searoute.info/`）。障害時は空港レイヤーだけが表示されない
-- Cloudflare Pages の Deploy Hook（searoute-pmtiles からの再ビルド）
+- Workers Builds の Deploy Hook（searoute-pmtiles からの再ビルド）
 - Nominatim 検索 API
 - Wikipedia API（船の画像検索）
 - Google Maps URL スキーム
