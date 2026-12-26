@@ -200,4 +200,19 @@ describe('layerManager', () => {
         expect(fakeMap.hasImage).toHaveBeenCalledWith('airport_marker');
         await removeOverLayer('geojson_airport');
     });
+
+    it('最前面の印が付いた背景地図のレイヤー（白地図の国名）は、航路より上に置く', async () => {
+        const label = { id: 'country_label', metadata: { 'searoute:front': true } };
+        const route = { id: 'geojson_sea_route-solidline' };
+        fakeMap = createFakeMap({ layers: [{ id: 'water' }, label, route] });
+        setMap(fakeMap);
+        await addOverLayer('geojson_sea_route');
+        expect(fakeMap.moveLayer.mock.calls.map(([id]) => id)).toEqual(['geojson_sea_route-solidline', 'country_label']);
+
+        updateBaseMap(mapStyle.BLANK_MAP);
+        const { transformStyle } = fakeMap.setStyle.mock.calls[0][1];
+        const next = transformStyle({ layers: [{ id: 'old' }, route], sources: {} }, { layers: [{ id: 'water' }, label], sources: {} });
+        expect(next.layers.map(({ id }) => id)).toEqual(['water', 'geojson_sea_route-solidline', 'country_label']);
+        await removeOverLayer('geojson_sea_route');
+    });
 });

@@ -155,8 +155,8 @@ const MAP_STYLE_CONFIG: Record<number, { url: string; rasterLayerId: string | nu
         url: "https://gsi-cyberjapan.github.io/gsivectortile-mapbox-gl-js/pale.json",
         rasterLayerId: null
     },
-    [mapStyle["GSI_BLANK_MAP"]]: {
-        url: "https://gsi-cyberjapan.github.io/gsivectortile-mapbox-gl-js/blank.json",
+    [mapStyle["BLANK_MAP"]]: {
+        url: "./style/blank-style.json",
         rasterLayerId: null
     },
     [mapStyle["OSM_CUSTOM_MAP"]]: {
@@ -241,6 +241,11 @@ export function updateBaseMap(afterMap: number): void {
     }
 }
 
+/** 航路より上に描く背景地図のレイヤーか（スタイルの metadata で印を付ける。白地図の国名） */
+function isFrontLayer(layer: LayerSpecification): boolean {
+    return (layer.metadata as Record<string, unknown> | undefined)?.['searoute:front'] === true;
+}
+
 // スタイルの変更
 async function changeStyle(newStyleJson: string): Promise<void> {
 
@@ -250,7 +255,11 @@ async function changeStyle(newStyleJson: string): Promise<void> {
             const custom_layers = (previousStyle as StyleSpecification).layers.filter(layer => {
                 return layer.id.startsWith('geojson') || layer.id.startsWith('tile');
             });
-            const layers = nextStyle.layers.concat(custom_layers);
+            const layers = [
+                ...nextStyle.layers.filter((layer) => !isFrontLayer(layer)),
+                ...custom_layers,
+                ...nextStyle.layers.filter(isFrontLayer),
+            ];
 
             const sources = nextStyle.sources;
             for (const [key, value] of Object.entries((previousStyle as StyleSpecification).sources)) {
@@ -314,6 +323,7 @@ function updateLayerOrder(retryCount = 0, maxRetries = 30, waitUntil = 1000): vo
             });
         }
     });
+    map.getStyle().layers.filter(isFrontLayer).forEach((layer) => map.moveLayer(layer.id));
 }
 
 function removeLayerSource(layerId: string, sourceId: string = layerId): void {
