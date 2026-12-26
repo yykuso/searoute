@@ -194,7 +194,8 @@ body {
 /* 地図右上のボタンとパネル（航路・地図）
 ================================================================ */
 #layers-control,
-#route-filter-control {
+#route-filter-control,
+#destination-control {
   position: relative;
   z-index: 10;
   width: var(--control-size);
@@ -211,18 +212,21 @@ body {
 /* 開いたパネルは、もう一方のボタンと詳細ドロワー（z-index: 1000）より手前に出す。閉じる動きが終わるまでは手前に残す */
 #layers-control,
 #route-filter-control,
+#destination-control,
 .maplibregl-ctrl-top-right {
   transition: z-index 0s var(--panel-close-duration);
 }
 
 #layers-control:has(.is-open),
 #route-filter-control:has(.is-open),
+#destination-control:has(.is-open),
 .maplibregl-ctrl-top-right:has(.is-open) {
   transition: none;
 }
 
 #layers-control:has(.is-open),
-#route-filter-control:has(.is-open) {
+#route-filter-control:has(.is-open),
+#destination-control:has(.is-open) {
   z-index: 11;
 }
 
@@ -319,6 +323,23 @@ body {
   top: -51px;
 }
 
+#destination-control .map-panel-box {
+  top: -101px;
+}
+
+/* 高さの低い画面（スマホの横向き）で3つ縦に並べると右下の現在地ボタンに重なるので、「航路」の左に置く */
+@media screen and (max-height: 380px) {
+  #destination-control {
+    position: absolute;
+    top: 0;
+    right: 50px;
+  }
+
+  #destination-control .map-panel-box {
+    top: -1px;
+  }
+}
+
 /* ボタンとパネルのすき間をマウスが通っても閉じないようにつなぐ */
 .map-panel-box::after {
   content: '';
@@ -326,7 +347,7 @@ body {
   top: 0;
   left: 100%;
   width: 10px;
-  height: 100px;
+  height: 150px;
 }
 
 .map-panel-list {
@@ -377,6 +398,7 @@ body {
 /* スマホの縦向き: 画面下に固定した四角い枠。横向きは高さが足りないので、PC と同じくボタンの横に出す */
 @media screen and (max-width: 767px) and (min-height: 480px) {
   #layers-control .map-panel-box,
+  #destination-control .map-panel-box,
   .map-panel-box {
     position: fixed;
     top: auto;
@@ -406,6 +428,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   #layers-control,
   #route-filter-control,
+  #destination-control,
   .maplibregl-ctrl-top-right,
   .map-panel,
   .map-panel-backdrop,
@@ -568,6 +591,82 @@ body {
   line-height: 1;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* どこへ移動する？（日本の地域・海外の国） */
+.maplibregl-ctrl .destination-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 0 4px 10px;
+  padding: 4px;
+  border-radius: 10px;
+  background: #f1f5f9;
+}
+
+.maplibregl-ctrl .destination-tabs button {
+  width: auto;
+  height: auto;
+  padding: 9px 2px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #334155;
+  font-size: 12px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.maplibregl-ctrl .destination-tabs button:not(:disabled):hover {
+  background: #e2e8f0;
+}
+
+.maplibregl-ctrl .destination-tabs button[aria-pressed="true"]:not(:disabled) {
+  background: #fff;
+  color: #0369a1;
+  font-weight: 700;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.2);
+}
+
+/* タブを切り替えてもパネルの大きさが変わらないよう、高さを決めて中だけスクロールする */
+.destination-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 8px;
+  box-sizing: border-box;
+  height: min(238px, 30dvh);
+  padding: 4px 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media screen and (max-height: 480px) {
+  .destination-list {
+    height: 92px;
+  }
+}
+
+/* ボタンの上から指を動かしても一覧をスクロールできるようにする */
+.maplibregl-ctrl .destination-list button {
+  width: auto;
+  height: auto;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 99px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #cbd5e1;
+  color: #1e293b;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.maplibregl-ctrl .destination-list button:not(:disabled):hover {
+  background: #fff;
+  box-shadow: 0 0 0 2px #0369a1;
 }
 
 /* ジオコーダーコントロール

@@ -1,7 +1,8 @@
 /**
  * 航路詳細ページの head（メタ情報・JSON-LD）を組み立てる純関数
  */
-import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, getVehicleLabels } from '../domain/routePage';
+import { buildRouteDetailPath, getVehicleLabels } from '../domain/routePage';
+import { routeListTrail } from '../domain/routeListPath';
 import type { RoutePageRecord, RoutePort } from '../domain/routePage';
 import { SHARE_CARD_IMAGE_URL, SHARE_SQUARE_IMAGE_URL, buildWebPageImageData } from './shareImages';
 
@@ -83,11 +84,9 @@ function buildBoatTripJsonLd(record: RoutePageRecord, pageUrl: string): string {
 }
 
 function buildBreadcrumbJsonLd(record: RoutePageRecord, siteUrl: string, pageUrl: string): string {
-    const layer = ROUTE_PAGE_LAYERS[record.layer];
     const items = [
         { name: SITE_TITLE, item: `${siteUrl}/` },
-        { name: '航路一覧', item: `${siteUrl}/routeList` },
-        { name: layer.label, item: `${siteUrl}/routeList#${layer.anchorId}` },
+        ...routeListTrail(record).map(({ label, href }) => ({ name: label, item: `${siteUrl}${href}` })),
         { name: routeLabel(record), item: pageUrl },
     ];
     return jsonLdScript({

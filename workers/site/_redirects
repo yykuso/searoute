@@ -5,6 +5,14 @@
 /guide.html /guide 308
 /privacy.html /privacy 308
 /routeList.html /routeList 308
+/internationalRouteList.html /internationalRouteList 308
+/overseasRouteList.html /overseasRouteList 308
+/overseasRouteList/asia.html /overseasRouteList/asia 308
+/overseasRouteList/oceania.html /overseasRouteList/oceania 308
+/overseasRouteList/europe.html /overseasRouteList/europe 308
+/overseasRouteList/north-america.html /overseasRouteList/north-america 308
+/overseasRouteList/latin-america.html /overseasRouteList/latin-america 308
+/overseasRouteList/africa.html /overseasRouteList/africa 308
 /terms.html /terms 308
 /port /port/ 308
 /route/:id /route/:id/ 308

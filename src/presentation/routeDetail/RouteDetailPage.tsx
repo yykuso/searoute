@@ -6,6 +6,7 @@
 import type { ReactNode } from 'react';
 import { buildRouteMapPath, getRouteInfoFromNote } from '../../domain/route';
 import { ROUTE_PAGE_LAYERS, buildRouteDetailPath, getVehicleLabels, getWikipediaLinks, splitDescription, splitDurationInfo } from '../../domain/routePage';
+import { routeListTrail } from '../../domain/routeListPath';
 import type { RoutePageRecord } from '../../domain/routePage';
 import { Icon } from '../common/Icon';
 import { PAGE_TITLE_CLASS, SECTION_HEADING_CLASS } from '../common/headingStyles';
@@ -143,7 +144,7 @@ export function RouteDetailPage({ record, related, portPlaces = [] }: { record: 
             <SiteHeader rootHref="/" current={null} />
             <main className="mx-auto max-w-240 px-3 pt-3 pb-10">
                 <Breadcrumbs
-                    trail={[{ label: '航路一覧', href: '/routeList' }, { label: layer.label, href: `/routeList#${layer.anchorId}` }]}
+                    trail={routeListTrail(record)}
                     current={routeName}
                 />
 

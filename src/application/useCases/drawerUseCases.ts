@@ -43,7 +43,7 @@ export interface DrawerUseCaseDeps {
     analytics: AnalyticsPort;
     geocoding: Pick<GeocodingService, 'reverseGeocode'>;
     routeMap: Pick<RouteMapPort, 'focusSharedRoute' | 'removeRouteHighlight'>;
-    camera: MapCameraPort;
+    camera: Pick<MapCameraPort, 'flyTo'>;
     marker: MarkerPort;
     ports: PortRepository;
     cruiseDetails: CruiseDetailsRepository;

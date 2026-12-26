@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RouteTableState } from '../../src/application/viewModels/routeListViewModel';
 import { normalizeRoutePages } from '../../src/domain/routePage';
 import {
-    assertRouteListHasDetailPages, loadPrerenderRoutePages, loadPrerenderRouteTables, renderPages, renderRouteDetailPages,
+    assertRouteListHasDetailPages, loadPrerenderRoutePages, loadPrerenderRouteTables, renderOverseasRegionPages, renderPages, renderRouteDetailPages,
 } from '../../src/entrypoints/prerender';
 import { ROUTE_LIST_TABLE_CONFIGS } from '../../src/entrypoints/routeListServices';
 
@@ -50,18 +50,21 @@ describe('プリレンダリング結果の骨組み（スクリプト・CSS・E
         expect(banner.getAttribute('aria-label')).toBe('Cookieの利用について');
     });
 
-    it('routeList.html: 検索欄と 3 つの表（国内・国際・海外の国内）を、列見出しのクラス付きで持つ', () => {
-        const current = prerendered('routeList.html');
-        expect(ids(current)).toEqual(['searchbox', 'search-message', 'domestic', 'international', 'overseas']);
+    it.each([
+        ['routeList.html', 'domestic', 'sea-route-table:route-id,business-name,route-name,info,ship-name,url', '/routeList'],
+        ['internationalRouteList.html', 'international', 'international-sea-route-table:route-id,business-name,route-name,information,ship-name,url', '/internationalRouteList'],
+    ])('%s: 種類のタブ・検索欄と、その種類の表だけを持つ', (fileName, headingId, tableHeader, path) => {
+        const current = prerendered(fileName);
+        expect(ids(current)).toEqual(['searchbox', 'search-message', headingId]);
         expect(current.getElementById('searchbox')?.getAttribute('placeholder')).toBe('検索キーワードを入力');
-        const tableHeaders = [...current.querySelectorAll('table')].map((table) => (
+        expect([...current.querySelectorAll('table')].map((table) => (
             `${table.className}:${[...table.querySelectorAll('th')].map((th) => th.className).join(',')}`
-        ));
-        expect(tableHeaders).toEqual([
-            'sea-route-table:route-id,business-name,route-name,info,ship-name,url',
-            'international-sea-route-table:route-id,business-name,route-name,information,ship-name,url',
-            'overseas-sea-route-table:route-id,business-name,route-name,information,ship-name,url',
+        ))).toEqual([tableHeader]);
+        const tabs = [...current.querySelectorAll('nav[aria-label="航路の種類"] a')];
+        expect(tabs.map((tab) => [tab.textContent, tab.getAttribute('href')])).toEqual([
+            ['日本国内', '/routeList'], ['海外国内', '/overseasRouteList'], ['国際航路', '/internationalRouteList'],
         ]);
+        expect(tabs.filter((tab) => tab.hasAttribute('aria-current')).map((tab) => tab.getAttribute('href'))).toEqual([path]);
     });
 });
 
@@ -80,25 +83,59 @@ describe('航路データ付きプリレンダリング', () => {
         expect(page.head).toContain('ItemList');
     });
 
-    it('routeList.html: 海外の国内航路を地域と国の見出しで区切り、韓国の見出しに #korea を残す', () => {
-        const page = renderPages(BUILD_NUMBER, [{
-            selector: '.overseas-sea-route-table tbody',
-            sourceId: 'geojson_overseas_sea_route',
-            rows: ['AU010101', 'KR010101', 'KR010102', 'TW010101'].map((routeId) => ({ routeId, businessName: 'X', routeName: routeId })),
-            visibleColumns: ['routeId', 'businessName', 'routeName'],
-        }])['routeList.html'];
-        const document = new JSDOM(`<!DOCTYPE html><body>${page.app}</body>`).window.document;
-        const headings = [...document.querySelectorAll('.overseas-sea-route-table tbody th')];
-        expect(headings.map((th) => [th.parentElement?.className, th.parentElement?.id, th.textContent, th.getAttribute('colspan')])).toEqual([
-            ['region-row', 'asia', 'アジア（3）', '3'],
-            ['country-row', 'korea', '韓国（2）', '3'],
-            ['country-row', 'country-tw', '台湾（1）', '3'],
-            ['region-row', 'oceania', 'オセアニア（1）', '3'],
-            ['country-row', 'country-au', 'オーストラリア（1）', '3'],
+    const overseasTables = (routeIds: string[]): RouteTableState[] => [...tables, {
+        selector: '.overseas-sea-route-table tbody',
+        sourceId: 'geojson_overseas_sea_route',
+        rows: routeIds.map((routeId) => ({ routeId, businessName: 'X', routeName: routeId })),
+        visibleColumns: ['routeId', 'businessName', 'routeName'],
+    }];
+    const parse = (html: string) => new JSDOM(`<!DOCTYPE html><body>${html}</body>`).window.document;
+
+    it('overseasRouteList.html: 地域と国だけを並べ、国は地域のページのその国の表へリンクする（航路の表は載せない）', () => {
+        const pages = renderPages(BUILD_NUMBER, overseasTables(['AU010101', 'KR010101', 'KR010102', 'TW010101']));
+        const page = pages['overseasRouteList.html'];
+        expect(page.head).toBeUndefined();
+        expect(page.bodyEnd).not.toContain('"businessName":');
+        expect(JSON.stringify(pages['routeList.html'])).not.toContain('KR010101');
+        const document = parse(page.app);
+        expect(document.querySelector('table')).toBeNull();
+        expect(document.querySelector('.route-list-intro')?.textContent).toContain('掲載航路数：3の国・地域、4件。');
+        expect([...document.querySelectorAll('section[id]')].map((section) => [
+            section.id, section.querySelector('h2 a')?.getAttribute('href'),
+            [...section.querySelectorAll('nav a')].map((a) => [a.textContent, a.getAttribute('href')]),
+        ])).toEqual([
+            ['asia', '/overseasRouteList/asia', [['韓国 2', '/overseasRouteList/asia#korea'], ['台湾 1', '/overseasRouteList/asia#country-tw']]],
+            ['oceania', '/overseasRouteList/oceania', [['オーストラリア 1', '/overseasRouteList/oceania#country-au']]],
         ]);
-        expect([...document.querySelectorAll('nav[aria-label="海外の地域"] a')].map((a) => [a.getAttribute('href'), a.textContent])).toEqual([
-            ['#asia', 'アジア 3件'], ['#oceania', 'オセアニア 1件'],
+    });
+
+    it('海外の地域のページ: 航路のある地域だけ作り、その地域の国ごとの表・head・スナップショットを持つ', () => {
+        const pages = renderOverseasRegionPages(overseasTables(['AU010101', 'KR010101', 'KR010102', 'TW010101']));
+        expect(pages.map(({ fileName, path }) => [fileName, path])).toEqual([
+            ['overseasRouteList/asia.html', '/overseasRouteList/asia'], ['overseasRouteList/oceania.html', '/overseasRouteList/oceania'],
         ]);
+        const { page } = pages[0];
+        expect(page.head).toContain('<title>アジアの国内フェリー・旅客船 航路一覧 | おでかけ航路マップ</title>');
+        expect(page.head).toContain('<link rel="canonical" href="https://searoute.info/overseasRouteList/asia">');
+        expect(page.head).toContain('アジア（韓国・台湾）の国内を結ぶ');
+        expect(page.head).toContain('/route/KR010101/');
+        expect(page.bodyEnd).toContain('KR010101');
+        expect(JSON.stringify(page)).not.toContain('AU010101');
+        expect(parse(page.bodyEnd ?? '').getElementById('overseas-regions')?.textContent).toBe('["asia","oceania"]');
+        const document = parse(page.app);
+        expect([...document.querySelectorAll('.overseas-country')].map((section) => [
+            section.id, section.querySelector('h2')?.textContent, section.querySelectorAll('tbody tr').length,
+        ])).toEqual([['korea', '韓国（2）', 2], ['country-tw', '台湾（1）', 1]]);
+        expect([...document.querySelectorAll('nav[aria-label="海外の地域"] a')].map((a) => [a.getAttribute('href'), a.getAttribute('aria-current')])).toEqual([
+            ['/overseasRouteList/asia', 'page'], ['/overseasRouteList/oceania', null],
+        ]);
+    });
+
+    it('海外の地域のページ: データが無ければ全地域を作り（ブラウザで読み込む）、地域の決まっていない国があれば throw する', () => {
+        const pages = renderOverseasRegionPages();
+        expect(pages).toHaveLength(6);
+        expect(pages[0].page.bodyEnd).not.toContain('overseas-regions');
+        expect(() => renderOverseasRegionPages(overseasTables(['ZZ010101']))).toThrow(/ZZ/);
     });
 
     it('routeList.html の h1 と導入文に検索語と掲載航路数が入る', () => {
@@ -200,7 +237,7 @@ describe('ご利用方法ページ', () => {
         const document = prerendered('guide.html');
         expect([...document.querySelectorAll('h1')].map((heading) => heading.textContent)).toEqual(['ご利用方法']);
         expect([...document.querySelectorAll('h2')].map((heading) => heading.textContent)).toEqual([
-            '航路の情報を見る', '航路を共有する', '表示する航路を選ぶ', '背景の地図を切り替える', '地点の住所・座標を調べる', 'アプリとして使う（ホーム画面に追加）',
+            '航路の情報を見る', '航路を共有する', '表示する航路を選ぶ', '背景の地図を切り替える', '地域や国へ移動する', '地点の住所・座標を調べる', 'アプリとして使う（ホーム画面に追加）',
         ]);
         expect([...document.querySelectorAll('h3')].map((heading) => heading.textContent)).toEqual([
             'iPhone・iPad（Safari）', 'Android（Chrome）', 'パソコン（Chrome・Edge）', 'Mac（Safari）',

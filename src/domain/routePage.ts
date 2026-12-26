@@ -46,10 +46,14 @@ export interface RoutePageRecord {
     ports: RoutePort[];
 }
 
-export const ROUTE_PAGE_LAYERS: Record<RoutePageLayer, { sourceId: RoutePageSourceId; label: string; anchorId: string }> = {
-    seaRoute: { sourceId: 'geojson_sea_route', label: '国内航路', anchorId: 'domestic' },
-    seaRoute_international: { sourceId: 'geojson_international_sea_route', label: '国際航路', anchorId: 'international' },
-    seaRoute_overseas: { sourceId: 'geojson_overseas_sea_route', label: '海外の国内航路', anchorId: 'overseas' },
+/** 海外の国内航路の一覧（地域と国の一覧。航路の表は、この下の地域ごとのページにある。src/domain/routeListPath.ts） */
+export const OVERSEAS_ROUTE_LIST_PATH = '/overseasRouteList';
+
+/** listPath は、その種類の航路が載っている一覧の場所 */
+export const ROUTE_PAGE_LAYERS: Record<RoutePageLayer, { sourceId: RoutePageSourceId; label: string; listPath: string }> = {
+    seaRoute: { sourceId: 'geojson_sea_route', label: '国内航路', listPath: '/routeList#domestic' },
+    seaRoute_international: { sourceId: 'geojson_international_sea_route', label: '国際航路', listPath: '/internationalRouteList' },
+    seaRoute_overseas: { sourceId: 'geojson_overseas_sea_route', label: '海外の国内航路', listPath: OVERSEAS_ROUTE_LIST_PATH },
 };
 
 /** 韓国だけだったころのレイヤー名を今の名前に直す（データの切り替えが終わるまで、配信される JSON に残る） */

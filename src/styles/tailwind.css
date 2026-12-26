@@ -4,7 +4,7 @@
 @source "..";
 
 /*
- * 航路一覧（routeList.html）専用。すべて .route-list-page の中だけに効くようにして、地図画面には影響させない。
+ * 航路一覧の各ページ（routeList.html・internationalRouteList.html・overseasRouteList.html・overseasRouteList/<地域>.html）専用。すべて .route-list-page の中だけに効くようにして、地図画面には影響させない。
  * 表・カードのように、セル（td）へ JSX でクラスを付けにくいものだけをここに書く（それ以外は RouteListPage.tsx のユーティリティ）。
  */
 /*
@@ -117,22 +117,112 @@ html:has(.route-list-page, .route-detail-page, .port-list-page, .port-page, .inf
     .route-list-page tr.suspend-row > td:first-child {
         box-shadow: inset 4px 0 0 var(--rl-suspend-bar);
     }
-    /* 海外の国内航路の区切り（地域・国の見出し）。#korea などで飛んだとき、固定の見出しに隠れない位置で止める */
-    .route-list-page tbody tr.region-row,
-    .route-list-page tbody tr.country-row {
-        scroll-margin-top: calc(var(--rl-header-h) + var(--rl-search-h) + var(--rl-h2-h) + 2.25rem);
+    /* 種類のタブ（日本国内・海外国内・国際航路。RouteListTabs.tsx） */
+    .route-list-page .route-list-tabs {
+        display: flex;
+        gap: 0.25rem;
+        margin-bottom: 0.75rem;
+        border-bottom: 2px solid var(--rl-sea);
+    }
+    .route-list-page .route-list-tabs a {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        max-width: 12rem;
+        margin-bottom: -2px;
+        padding: 0.5rem 0.25rem;
+        border-bottom: 3px solid transparent;
+        border-radius: 0.375rem 0.375rem 0 0;
+        color: var(--color-slate-600);
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    .route-list-page .route-list-tabs a:hover {
         background-color: var(--rl-sea-tint);
     }
-    .route-list-page tbody tr.region-row {
-        background-color: var(--rl-sea);
-    }
-    .route-list-page tr.region-row > th {
-        font-size: 1rem;
-    }
-    .route-list-page tr.region-row > th,
-    .route-list-page tr.country-row > th {
+    .route-list-page .route-list-tabs a[aria-current] {
+        border-bottom-color: var(--rl-header-bg);
+        background-color: var(--rl-sea-tint);
         color: var(--rl-sea-ink);
+    }
+    .route-list-page .route-list-tabs svg {
+        width: 1.75rem;
+        height: 1.75rem;
+        flex: none;
+        border-radius: 0.375rem;
+    }
+    /* 海外の地域のタブ */
+    .route-list-page .route-list-regions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.375rem;
+        margin-bottom: 0.75rem;
+    }
+    .route-list-page .route-list-regions a {
+        padding: 0.25rem 0.75rem;
+        border: 1px solid var(--rl-sea-deep);
+        border-radius: 9999px;
+        color: var(--rl-sea-ink);
+    }
+    .route-list-page .route-list-regions a:hover {
+        background-color: var(--rl-sea-tint);
+    }
+    .route-list-page .route-list-regions a[aria-current] {
+        border-color: var(--rl-sea-ink);
+        background-color: var(--rl-sea-ink);
+        color: #fff;
         font-weight: 700;
+    }
+    /*
+     * 海外の国内航路は国ごとの表。画面の外の国は、近づくまで描画しない（高さは行数から見積もる）
+     * #korea などで飛んだとき、検索欄に隠れない位置で止める
+     */
+    .route-list-page .overseas-country:not([hidden]) {
+        scroll-margin-top: calc(var(--rl-header-h) + var(--rl-search-h));
+        content-visibility: auto;
+        contain-intrinsic-block-size: auto calc(var(--rows) * var(--rl-row-h, 2.5rem) + 6rem);
+    }
+    /* 国の見出し。その国の表を見ている間は検索欄の下に固定する */
+    .route-list-page .overseas-country-head {
+        position: sticky;
+        top: calc(var(--rl-header-h) + var(--rl-search-h));
+        z-index: 10;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        height: var(--rl-h2-h);
+    }
+    .route-list-page .overseas-country-head a {
+        flex: none;
+        color: var(--color-blue-600);
+        font-size: 0.875rem;
+        font-weight: 400;
+        text-decoration: underline;
+    }
+    /* 国ごとに分かれた表の列をそろえる */
+    .route-list-page .overseas-sea-route-table {
+        table-layout: fixed;
+    }
+    .route-list-page .overseas-sea-route-table td {
+        overflow-wrap: anywhere;
+    }
+    .route-list-page .overseas-sea-route-table .route-id {
+        width: 6rem;
+    }
+    .route-list-page .overseas-sea-route-table .business-name {
+        width: 20%;
+    }
+    .route-list-page .overseas-sea-route-table .information {
+        width: 26%;
+    }
+    .route-list-page .overseas-sea-route-table .ship-name {
+        width: 14%;
+    }
+    .route-list-page .overseas-sea-route-table .url {
+        width: 4.5rem;
     }
     .route-list-page td a {
         color: var(--color-blue-600);
@@ -200,22 +290,8 @@ html:has(.route-list-page, .route-detail-page, .port-list-page, .port-page, .inf
         .route-list-page tr.suspend-row > td:first-child {
             box-shadow: none;
         }
-        /* 地域・国の見出しはカードにしない */
-        .route-list-page tbody tr.region-row,
-        .route-list-page tbody tr.country-row {
-            scroll-margin-top: calc(var(--rl-header-h) + var(--rl-search-h) + var(--rl-h2-h) + 0.5rem);
-            margin-bottom: 0.5rem;
-            padding: 0;
-            border: 0;
-            border-radius: 0.375rem;
-            box-shadow: none;
-            background-color: var(--rl-sea-tint);
-        }
-        .route-list-page tbody tr.region-row {
-            background-color: var(--rl-sea);
-        }
-        .route-list-page tbody tr > th {
-            border: 0;
+        .route-list-page .overseas-country {
+            --rl-row-h: 9rem;
         }
         .route-list-page td,
         .route-list-page td + td {
@@ -346,4 +422,12 @@ html:has(.site-menu[open]) {
 }
 @keyframes site-menu-slide-out {
     to { transform: translateX(100%); }
+}
+
+/* 国名の前の国旗（src/presentation/common/CountryFlag.tsx） */
+.country-flag::before {
+    content: attr(data-flag);
+    margin-right: 0.35em;
+    font-family: 'Apple Color Emoji', 'Noto Color Emoji', 'Twemoji Mozilla', 'Segoe UI Emoji', sans-serif;
+    font-weight: 400;
 }

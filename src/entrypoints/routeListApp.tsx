@@ -1,16 +1,19 @@
 /**
- * 航路一覧ページの React アプリ（main-routeList.tsx から初回描画後に動的 import する）
+ * 航路一覧の各ページの React アプリ（main-routeList.tsx から初回描画後に動的 import する）
  */
-import { ROUTE_LIST_SNAPSHOT_ID, parseRouteListSnapshot } from '../application/routeListSnapshot';
-import { RouteListPage } from '../presentation/routeList/RouteListPage';
+import { LISTED_REGIONS } from '../domain/routeListPath';
+import type { RouteListPage } from '../domain/routeListPath';
+import { OVERSEAS_REGIONS_SNAPSHOT_ID, ROUTE_LIST_SNAPSHOT_ID, parseOverseasRegionsSnapshot, parseRouteListSnapshot } from '../application/routeListSnapshot';
+import { RouteListRoot } from '../presentation/routeList/RouteListRoot';
 import { mountApp } from './mountApp';
 import { createRouteListServices } from './routeListServices';
 
-export function startRouteListApp(container: HTMLElement): void {
-    const initialTables = parseRouteListSnapshot(
-        document.getElementById(ROUTE_LIST_SNAPSHOT_ID)?.textContent,
-    );
-    const { viewModel } = createRouteListServices({ initialTables: initialTables ?? undefined });
-    mountApp(container, <RouteListPage viewModel={viewModel} />);
+const embeddedText = (id: string) => document.getElementById(id)?.textContent;
+
+export function startRouteListApp(container: HTMLElement, page: RouteListPage): void {
+    const initialTables = parseRouteListSnapshot(embeddedText(ROUTE_LIST_SNAPSHOT_ID));
+    const regions = parseOverseasRegionsSnapshot(embeddedText(OVERSEAS_REGIONS_SNAPSHOT_ID)) ?? LISTED_REGIONS;
+    const { viewModel } = createRouteListServices(page, initialTables ?? undefined);
+    mountApp(container, <RouteListRoot page={page} regions={regions} viewModel={viewModel} />);
     if (!initialTables) void viewModel.initialize();
 }

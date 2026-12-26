@@ -9,6 +9,8 @@ describe('SEO metadata', () => {
     it.each([
         ['index.html', 'https://searoute.info/'],
         ['routeList.html', 'https://searoute.info/routeList'],
+        ['internationalRouteList.html', 'https://searoute.info/internationalRouteList'],
+        ['overseasRouteList.html', 'https://searoute.info/overseasRouteList'],
         ['privacy.html', 'https://searoute.info/privacy'],
         ['about.html', 'https://searoute.info/about'],
         ['guide.html', 'https://searoute.info/guide'],

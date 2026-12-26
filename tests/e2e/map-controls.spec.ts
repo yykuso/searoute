@@ -49,13 +49,14 @@ test('マップUIのピンチ拡大と意図しないドラッグを抑止する
     await expect(page.locator('.maplibregl-ctrl-attrib')).toHaveCSS('touch-action', 'none');
 
     const menuPanels = page.locator('.map-panel-list');
-    await expect(menuPanels).toHaveCount(2);
+    await expect(menuPanels).toHaveCount(3);
     const menuPanelStyles = await menuPanels.evaluateAll((elements) => elements.map((element) => ({
         overflowY: getComputedStyle(element).overflowY,
         overscrollBehaviorY: getComputedStyle(element).overscrollBehaviorY,
         touchAction: getComputedStyle(element).touchAction,
     })));
     expect(menuPanelStyles).toEqual([
+        { overflowY: 'auto', overscrollBehaviorY: 'contain', touchAction: 'pan-y' },
         { overflowY: 'auto', overscrollBehaviorY: 'contain', touchAction: 'pan-y' },
         { overflowY: 'auto', overscrollBehaviorY: 'contain', touchAction: 'pan-y' },
     ]);

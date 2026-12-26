@@ -34,7 +34,7 @@ test.describe('JavaScript 無効でもプリレンダリングした静的コン
     test('航路一覧ページ', async ({ page }) => {
         await page.goto('/routeList.html');
         await expect(page.getByRole('heading', { level: 1, name: 'フェリー・旅客船 航路一覧' })).toBeVisible();
-        await expect(page.getByRole('heading', { level: 2 })).toHaveText(['国内航路', '国際航路', '海外の国内航路']);
+        await expect(page.getByRole('heading', { level: 2 })).toHaveText(['国内航路']);
         await expect(page.getByPlaceholder('検索キーワードを入力')).toBeVisible();
         await expect(page.locator('#searchbox')).toBeVisible();
         await expect(page.getByRole('link', { name: 'お問い合わせフォーム' })).toBeVisible();

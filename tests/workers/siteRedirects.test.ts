@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { LISTED_REGIONS, overseasRegionPath } from '../../src/domain/routeListPath';
 
-/** ひな形（ビルドで port/・route/ に展開して消す） */
-const NOT_SERVED_AS_PAGE = ['port', 'routeDetail'];
+/** ひな形（ビルドで port/・route/・overseasRouteList/ に展開して消す） */
+const NOT_SERVED_AS_PAGE = ['port', 'routeDetail', 'overseasRegion'];
 
 describe('Workers の転送の設定', () => {
     const rules = readFileSync('workers/site/_redirects', 'utf8').split(/\r?\n/).filter(Boolean).map((line) => line.split(' '));
@@ -16,6 +17,9 @@ describe('Workers の転送の設定', () => {
         expect(pages).toContain('index');
         for (const page of pages) {
             expect(rules).toContainEqual([`/${page}.html`, page === 'index' ? '/' : `/${page}`, '308']);
+        }
+        for (const path of LISTED_REGIONS.map(overseasRegionPath)) {
+            expect(rules).toContainEqual([`${path}.html`, path, '308']);
         }
     });
 

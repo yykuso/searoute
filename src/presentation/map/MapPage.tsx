@@ -17,6 +17,7 @@ import { SiteHeader } from '../common/SiteHeader';
 import { ToastHost } from '../common/toast';
 import { ContextMenu } from './ContextMenu';
 import type { ContextMenuRequest } from './ContextMenu';
+import { DestinationControl } from './DestinationControl';
 import { DetailDrawer } from './DetailDrawer';
 import { LayerControl } from './LayerControl';
 import { useMapServices } from './mapPageServices';
@@ -26,6 +27,7 @@ import { bindMapPointerInteractions } from './mapPointerInteractions';
 interface LoadedControls {
     routeContainer: HTMLElement;
     baseContainer: HTMLElement;
+    destinationContainer: HTMLElement;
     routeFilterViewModel: RouteFilterViewModel;
 }
 
@@ -62,11 +64,13 @@ export function MapPage() {
                     // 上から順に並ぶ。よく使う「航路」を上に置く
                     routeContainer: map.addControlContainer('route-filter-control'),
                     baseContainer: map.addControlContainer('layers-control'),
+                    destinationContainer: map.addControlContainer('destination-control'),
                     routeFilterViewModel,
                 });
                 routeFilterViewModel.initialize();
                 void services.mapViewModel.showInitialLayers();
                 void services.restoreShare();
+                void services.destinationViewModel.restoreFromUrl();
             });
 
             services.mapViewModel.initialize();
@@ -99,13 +103,16 @@ export function MapPage() {
             <CookieBanner consent={services.consent} />
 
             {loadedControls ? (
-                <LayerControl
-                    routeContainer={loadedControls.routeContainer}
-                    baseContainer={loadedControls.baseContainer}
-                    mapViewModel={services.mapViewModel}
-                    analytics={services.analytics}
-                    routeFilterViewModel={loadedControls.routeFilterViewModel}
-                />
+                <>
+                    <LayerControl
+                        routeContainer={loadedControls.routeContainer}
+                        baseContainer={loadedControls.baseContainer}
+                        mapViewModel={services.mapViewModel}
+                        analytics={services.analytics}
+                        routeFilterViewModel={loadedControls.routeFilterViewModel}
+                    />
+                    <DestinationControl container={loadedControls.destinationContainer} viewModel={services.destinationViewModel} />
+                </>
             ) : null}
             <ToastHost />
         </>

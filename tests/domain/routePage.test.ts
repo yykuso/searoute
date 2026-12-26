@@ -52,9 +52,9 @@ describe('normalizeRoutePages', () => {
 
 describe('ROUTE_PAGE_LAYERS', () => {
     it('レイヤー定義', () => {
-        expect(ROUTE_PAGE_LAYERS.seaRoute).toEqual({ sourceId: 'geojson_sea_route', label: '国内航路', anchorId: 'domestic' });
-        expect(ROUTE_PAGE_LAYERS.seaRoute_international.anchorId).toBe('international');
-        expect(ROUTE_PAGE_LAYERS.seaRoute_overseas).toEqual({ sourceId: 'geojson_overseas_sea_route', label: '海外の国内航路', anchorId: 'overseas' });
+        expect(ROUTE_PAGE_LAYERS.seaRoute).toEqual({ sourceId: 'geojson_sea_route', label: '国内航路', listPath: '/routeList#domestic' });
+        expect(ROUTE_PAGE_LAYERS.seaRoute_international.listPath).toBe('/internationalRouteList');
+        expect(ROUTE_PAGE_LAYERS.seaRoute_overseas).toEqual({ sourceId: 'geojson_overseas_sea_route', label: '海外の国内航路', listPath: '/overseasRouteList' });
     });
 });
 

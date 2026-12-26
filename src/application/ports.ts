@@ -2,6 +2,7 @@
  * application 層のポート定義
  * 実装は adapters（外部システム）または presentation（UI）が提供し、entrypoints で注入する
  */
+import type { OverseasCountry } from '../domain/overseasCountry';
 import type { Airport, AirRoute } from '../domain/airRoute';
 import type { RouteRow } from '../domain/route';
 import type { RouteFilters } from '../domain/routeFilter';
@@ -139,6 +140,13 @@ export interface AirRouteMapPort {
 export interface MapCameraPort {
     /** 詳細ドロワーを開く地点へ移動する（ドロワーを除いた範囲の中央に出す） */
     flyTo(options: { center: LngLat; zoom: number; duration?: number }): void;
+    /** [西, 南, 東, 北] の範囲全体が入る位置へ移動する */
+    fitBounds(options: { bbox: [number, number, number, number]; duration?: number }): void;
+}
+
+/** 海外の国内航路がある国の一覧 */
+export interface OverseasCountryRepository {
+    loadCountries(): Promise<OverseasCountry[]>;
 }
 
 /** 長押し・右クリック地点のピン */
