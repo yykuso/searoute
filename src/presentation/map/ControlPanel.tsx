@@ -4,7 +4,7 @@
  * - 詳細ドロワーより手前に出す。スマホではボタンに触れた時点でドロワーが最小化する（detailDrawerController）
  */
 import { useCallback, useEffect, useRef } from 'react';
-import type { ReactNode } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { ClosePanelContext } from './closePanelContext';
 import { usePanelToggle } from './touchPanelToggle';
@@ -28,6 +28,12 @@ export function ControlPanel({ container, label, icon, marked = false, onOpen, c
     const closePanel = useCallback(() => setOpen(false), [setOpen]);
     useEffect(() => { if (open) onOpen?.(); }, [open, onOpen]);
 
+    const closeOnEscape = (event: KeyboardEvent) => {
+        if (event.key !== 'Escape' || !open) return;
+        setOpen(false);
+        toggleRef.current?.focus();
+    };
+
     return createPortal(
         <>
             <button
@@ -36,8 +42,9 @@ export function ControlPanel({ container, label, icon, marked = false, onOpen, c
                 aria-label={label}
                 aria-expanded={open}
                 ref={toggleRef}
-                // マウスはホバー、タッチは touchstart で開くので、ここではキーボード操作（detail が 0）だけを扱う
-                onClick={(event) => { if (event.detail === 0) setOpen(!open); }}
+                // マウスとキーボードの操作。タッチは touchstart で開閉し、click は発生しない
+                onClick={() => setOpen(!open)}
+                onKeyDown={closeOnEscape}
             >
                 {icon}
             </button>
@@ -45,11 +52,7 @@ export function ControlPanel({ container, label, icon, marked = false, onOpen, c
                 // 表示・非表示と開閉の動きは public/css/common.css の .map-panel
                 className={open ? 'map-panel is-open' : 'map-panel'}
                 ref={panelRef}
-                onKeyDown={(event) => {
-                    if (event.key !== 'Escape') return;
-                    setOpen(false);
-                    toggleRef.current?.focus();
-                }}
+                onKeyDown={closeOnEscape}
             >
                 {/* 閉じるのは click（touchstart で消すと、続く click が下の地図に届いて航路が開いてしまう） */}
                 <div className="map-panel-backdrop" onClick={() => setOpen(false)}></div>

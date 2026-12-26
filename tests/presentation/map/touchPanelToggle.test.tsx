@@ -10,10 +10,10 @@ function Panel({ id }: { id: string }) {
     const [container, setContainer] = useState<HTMLDivElement | null>(null);
     const toggleRef = useRef<HTMLDivElement | null>(null);
     const panelRef = useRef<HTMLDivElement | null>(null);
-    const [open] = usePanelToggle(container, toggleRef, panelRef);
+    const [open, setOpen] = usePanelToggle(container, toggleRef, panelRef);
     return (
         <div data-testid={`${id}-container`} ref={setContainer}>
-            <div data-testid={`${id}-toggle`} ref={toggleRef}>toggle</div>
+            <div data-testid={`${id}-toggle`} ref={toggleRef} onClick={() => setOpen(!open)}>toggle</div>
             <div data-testid={`${id}-panel`} ref={panelRef} style={{ display: open ? 'block' : 'none' }}>panel</div>
         </div>
     );
@@ -63,12 +63,32 @@ describe('usePanelToggle', () => {
         expect(event.defaultPrevented).toBe(false);
     });
 
-    it('マウスが乗っている間だけ表示する', () => {
+    it('マウスを乗せただけでは開かず、クリックで開いたパネルはマウスが離れても閉じない', () => {
         const { getByTestId } = render(<Panel id="a" />);
         fireEvent.mouseOver(getByTestId('a-toggle'));
-        expect(getByTestId('a-panel').style.display).toBe('block');
-        fireEvent.mouseOut(getByTestId('a-container'));
         expect(getByTestId('a-panel').style.display).toBe('none');
+        fireEvent.click(getByTestId('a-toggle'));
+        fireEvent.mouseOut(getByTestId('a-container'));
+        expect(getByTestId('a-panel').style.display).toBe('block');
+        fireEvent.click(getByTestId('a-toggle'));
+        expect(getByTestId('a-panel').style.display).toBe('none');
+    });
+
+    it('パネル外のクリックで閉じ、パネル内のクリックでは閉じない', () => {
+        const { getByTestId } = render(<><Panel id="a" /><div data-testid="outside" /></>);
+        fireEvent.click(getByTestId('a-toggle'));
+        fireEvent.click(getByTestId('a-panel'));
+        expect(getByTestId('a-panel').style.display).toBe('block');
+        fireEvent.click(getByTestId('outside'));
+        expect(getByTestId('a-panel').style.display).toBe('none');
+    });
+
+    it('別のボタンをクリックすると、そのパネルに切り替わる', () => {
+        const { getByTestId } = render(<><Panel id="a" /><Panel id="b" /></>);
+        fireEvent.click(getByTestId('a-toggle'));
+        fireEvent.click(getByTestId('b-toggle'));
+        expect(getByTestId('a-panel').style.display).toBe('none');
+        expect(getByTestId('b-panel').style.display).toBe('block');
     });
 });
 

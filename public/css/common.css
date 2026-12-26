@@ -340,16 +340,6 @@ body {
   }
 }
 
-/* ボタンとパネルのすき間をマウスが通っても閉じないようにつなぐ */
-.map-panel-box::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 100%;
-  width: 10px;
-  height: 150px;
-}
-
 .map-panel-list {
   box-sizing: border-box;
   max-height: calc(100dvh - var(--rl-header-h, 3rem) - env(safe-area-inset-top) - 30px);
@@ -413,10 +403,6 @@ body {
   .map-panel-box {
     opacity: 1;
     transform: translateY(100%);
-  }
-
-  .map-panel-box::after {
-    content: none;
   }
 
   .map-panel-list {
