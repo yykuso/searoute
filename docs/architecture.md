@@ -151,7 +151,7 @@ flowchart TD
 | presentation/map | MapPage.tsx | 地図ページのルート。初期化順序の管理 |
 | presentation/map | DetailDrawer.tsx / detailDrawerController.ts / DrawerBody.tsx | 詳細ドロワー（開閉アニメーション・モバイルスナップ・本文描画） |
 | presentation/map | LayerControl.tsx / ControlPanel.tsx / RouteFilterOptions.tsx / layerTiles.tsx | 地図右上の 2 つのボタンとパネル（レイヤー・絞り込み・絵のボタン） |
-| presentation/map | touchPanelToggle.ts | コントロールパネルのホバー・タッチ開閉 |
+| presentation/map | touchPanelToggle.ts | コントロールパネルのクリック・タッチ開閉 |
 | presentation/map | ContextMenu.tsx / mapPointerInteractions.ts | 右クリックメニュー・長押し |
 | presentation/infoPages | InfoPageLayout.tsx / AboutPage.tsx / DataPage.tsx / TermsPage.tsx / PrivacyPolicyPage.tsx / ContactPage.tsx | サイトの案内ページ |
 | presentation/infoPages | contactFormBinding.ts | お問い合わせフォームの送信動作 |

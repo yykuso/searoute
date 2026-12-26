@@ -25,7 +25,7 @@ test('右上のボタンから海外の国を選ぶと、パネルを閉じて�
     await page.goto('/index.html');
     const control = page.locator('#destination-control');
     await expect(control).toBeVisible({ timeout: 30_000 });
-    await control.hover();
+    await control.getByRole('button', { name: '地域・国を選んで移動' }).click();
     const panel = control.locator('.map-panel-list');
     await expect(panel).toBeInViewport({ ratio: 0.99 });
     await control.getByRole('button', { name: 'オセアニア' }).click();

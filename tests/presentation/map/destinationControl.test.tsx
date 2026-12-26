@@ -28,7 +28,7 @@ function setup({ search = '', loadCountries = async () => COUNTRIES } = {}) {
     const container = document.body.appendChild(document.createElement('div'));
     render(<DestinationControl container={container} viewModel={viewModel} />);
     const isOpen = () => container.querySelector('.map-panel')!.classList.contains('is-open');
-    const open = () => act(async () => { fireEvent.mouseOver(container.querySelector('.map-panel-toggle')!); });
+    const open = () => act(async () => { fireEvent.click(container.querySelector('.map-panel-toggle')!); });
     const click = (name: string | RegExp) => act(async () => { fireEvent.click(screen.getByRole('button', { name })); });
     return { viewModel, camera, replaceState, enableLayer, closeDrawer, isOpen, open, click };
 }
