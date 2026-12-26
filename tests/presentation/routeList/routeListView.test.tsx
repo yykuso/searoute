@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createRouteListViewModel } from '../../../src/application/viewModels/routeListViewModel';
 import type { RouteRow } from '../../../src/domain/route';
@@ -11,11 +11,10 @@ async function renderPage(rowsByPath: Record<string, RouteRow[]>) {
     const viewModel = createRouteListViewModel({
         tables: [
             { dataPath: 'domestic', selector: '.sea-route-table tbody', sourceId: 'geojson_sea_route' },
-            { dataPath: 'international', selector: '.international-sea-route-table tbody', sourceId: 'geojson_international_sea_route' },
         ],
         repository: { loadRouteRows: async (path) => rowsByPath[path] ?? [] },
     });
-    render(<RouteListPage viewModel={viewModel} />);
+    render(<RouteListPage kind="domestic" viewModel={viewModel} />);
     await act(() => viewModel.initialize());
     return viewModel;
 }
@@ -37,7 +36,6 @@ describe('RouteListPage', () => {
         const table = document.querySelector('.sea-route-table') as HTMLElement;
         expect((table.querySelector('th.ship-name') as HTMLElement).style.display).toBe('none');
         expect((table.querySelector('th.route-id') as HTMLElement).style.display).toBe('');
-        expect((document.querySelector('.international-sea-route-table th.information') as HTMLElement).style.display).toBe('none');
     });
 
     it('一致しない行を非表示にしてマッチ箇所をハイライトする', async () => {
@@ -121,19 +119,12 @@ describe('RouteListPage', () => {
         expect(fireEvent.submit(form)).toBe(false);
     });
 
-    it('データのある表だけジャンプ用チップを件数付きで出す', async () => {
+    it('掲載航路数を導入文に出し、データが無いときは出さない', async () => {
         await renderPage({ domestic: [{ routeId: '1', routeName: 'A' }, { routeId: '2', routeName: 'B' }] });
-        const nav = screen.getByRole('navigation', { name: '航路の種類' });
-        const link = within(nav).getByRole('link', { name: /国内/ });
-        expect(link.getAttribute('href')).toBe('#domestic');
-        expect(link.textContent).toContain('2');
-        expect(within(nav).queryByRole('link', { name: /国際/ })).toBeNull();
-        expect(document.getElementById('domestic')?.tagName).toBe('H2');
-    });
-
-    it('データが無いときはジャンプ用ナビを出さない', async () => {
+        expect(document.querySelector('.route-list-intro')?.textContent).toContain('掲載航路数：国内航路 2件。');
+        cleanup();
         await renderPage({});
-        expect(screen.queryByRole('navigation', { name: '航路の種類' })).toBeNull();
+        expect(document.querySelector('.route-list-intro')?.textContent).not.toContain('掲載航路数');
     });
 
     it('季節運航・運休の凡例を1か所に出す', async () => {

@@ -35,6 +35,16 @@ function portData(): PortCollection {
 }
 
 describe('buildPortDrawerInfo', () => {
+    it('旧レイヤー名の航路も、海外の国内航路として出す', () => {
+        const data = portData();
+        data.features[0].properties.routes = [
+            { routeId: 'KR010101', layer: 'seaRoute_KR', dests: [] },
+            { routeId: 'TW010101', layer: 'seaRoute_overseas', dests: [] },
+        ];
+        expect(buildPortDrawerInfo('JP01', data).routes.map(({ sourceId }) => sourceId))
+            .toEqual(['geojson_overseas_sea_route', 'geojson_overseas_sea_route']);
+    });
+
     it('発着航路・行き先・港ページ・案内を組み立てる', () => {
         expect(buildPortDrawerInfo('JP01', portData())).toEqual({
             routes: [

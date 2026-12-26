@@ -14,12 +14,12 @@ describe('layerTiles', () => {
     });
 
     it('国内航路を先頭に並べ、未定義のレイヤーは末尾に置く', () => {
-        expect(sortLayerIds(['geojson_new', 'geojson_cruise', 'geojson_port', 'geojson_sea_route']))
-            .toEqual(['geojson_sea_route', 'geojson_port', 'geojson_cruise', 'geojson_new']);
+        expect(sortLayerIds(['geojson_new', 'geojson_port', 'geojson_cruise', 'geojson_sea_route']))
+            .toEqual(['geojson_sea_route', 'geojson_cruise', 'geojson_port', 'geojson_new']);
         expect(getLayerTile('geojson_new').label).toBeUndefined();
     });
 
-    it('航路・港の並びでは、空港を最後に置く', () => {
-        expect(sortLayerIds(Object.keys(LAYERS_CONFIG.geojson)).at(-1)).toBe('geojson_airport');
+    it('航路・港の並びでは、航路（周遊船まで）のあとに港・空港を置く', () => {
+        expect(sortLayerIds(Object.keys(LAYERS_CONFIG.geojson)).slice(-3)).toEqual(['geojson_cruise', 'geojson_port', 'geojson_airport']);
     });
 });

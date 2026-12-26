@@ -7,6 +7,7 @@ import {
     getVisibleRouteColumns,
     matchesRouteSearchText,
     normalizeRouteRows,
+    groupRowsByRegion,
 } from '../../src/domain/route';
 
 describe('route', () => {
@@ -65,5 +66,16 @@ describe('route', () => {
         expect(matchesRouteSearchText('瀬戸内航路', '北海道')).toBe(false);
         expect('Ocean [Route]'.replace(createRouteSearchPattern('[Route]'), '<mark>$1</mark>'))
             .toBe('Ocean <mark>[Route]</mark>');
+    });
+});
+
+describe('groupRowsByRegion', () => {
+    it('地域、国の順に並べ、国の中の順は変えない', () => {
+        const rows = ['NZ010101', 'MO010101', 'GR010101', 'TW010101', 'AU010101', 'BN010101', 'KR010102', 'KR010101'].map((routeId) => ({ routeId }));
+        const groups = groupRowsByRegion(rows);
+        expect(groups.map(({ region, countries }) => [region, countries.map(({ country }) => country)])).toEqual([
+            ['asia', ['KR', 'TW', 'BN', 'MO']], ['oceania', ['AU', 'NZ']], ['europe', ['GR']],
+        ]);
+        expect(groups[0].countries[0].rows.map(({ routeId }) => routeId)).toEqual(['KR010102', 'KR010101']);
     });
 });

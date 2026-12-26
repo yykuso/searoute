@@ -49,6 +49,14 @@ describe('normalizePortPages', () => {
         expect(data.pages[0].ports[0].guide).toBe('待合所の前');
     });
 
+    it('旧レイヤー名の航路を新しいレイヤーとして読む', () => {
+        const data = normalizePortPages({
+            places: [raw.places[0]],
+            pages: [{ placeId: 'himakajima-aichi', ports: [], routes: [{ routeId: 'KR010101', layer: 'seaRoute_KR', portIds: [], dests: [] }], destPorts: [] }],
+        });
+        expect(data.pages[0].routes[0].layer).toBe('seaRoute_overseas');
+    });
+
     it('placeId の重複は throw、壊れたデータは空', () => {
         expect(() => normalizePortPages({ places: [raw.places[0], raw.places[0]], pages: [] })).toThrow('重複');
         expect(normalizePortPages(null)).toEqual({ places: [], pages: [] });
@@ -60,6 +68,7 @@ describe('regionLabel・buildPortPagePath・placeHref', () => {
         expect(regionLabel('01')).toBe('北海道');
         expect(regionLabel('47')).toBe('沖縄県');
         expect(regionLabel('KR')).toBe('韓国');
+        expect(regionLabel('FJ')).toBe('フィジー');
         expect(buildPortPagePath('himakajima-aichi')).toBe('/port/himakajima-aichi/');
         const data = normalizePortPages(raw);
         const byId = Object.fromEntries(data.places.map((place) => [place.placeId, place]));

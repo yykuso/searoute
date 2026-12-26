@@ -86,8 +86,8 @@ export const LAYERS_CONFIG: LayersConfig = {
         geojson_international_sea_route: {
             name: '国際航路'
         },
-        geojson_KR_sea_route: {
-            name: '韓国 国内航路'
+        geojson_overseas_sea_route: {
+            name: '海外の国内航路'
         },
         geojson_airport: {
             name: '空港・航空路線'

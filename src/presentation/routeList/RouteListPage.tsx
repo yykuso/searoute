@@ -1,293 +1,68 @@
 /**
- * 航路一覧ページ（routeList.html）
- * - 国内・国際・韓国国内の3テーブルを ViewModel の状態から描画
- * - キーワード検索で一致しない行を隠し、一致箇所をハイライト
+ * 日本国内の航路一覧（routeList.html）と国際航路の一覧（internationalRouteList.html）
  */
-import { Fragment, memo, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
-import type { RouteListViewModel, RouteTableState } from '../../application/viewModels/routeListViewModel';
-import { createRouteSearchPattern, matchesRouteSearchText } from '../../domain/route';
-import { buildRouteDetailPath } from '../../domain/routePage';
-import type { RouteColumn, RouteRow } from '../../domain/route';
-import { useViewModelState } from '../hooks/useViewModelState';
-import { HEADING_BAND_CLASS, PAGE_TITLE_CLASS } from '../common/headingStyles';
-import { SiteFooter } from '../common/SiteFooter';
-import { Breadcrumbs } from '../common/Breadcrumbs';
-import { SiteHeader } from '../common/SiteHeader';
-import { CONTACT_FORM_URL } from '../common/siteInfo';
+import type { RoutePageLayer } from '../../domain/routePage';
+import { RouteListFrame, STICKY_HEADING_CLASS } from './RouteListFrame';
+import type { RouteListPageViewModel } from './RouteListFrame';
+import { RouteTable } from './RouteTable';
 
-const SEARCH_HIGHLIGHT_CLASS = 'route-search-highlight';
-
-/** 一致箇所を <span class="route-search-highlight"> で囲む */
-function highlightText(text: string, query: string): ReactNode {
-    const regex = createRouteSearchPattern(query);
-    const nodes: ReactNode[] = [];
-    let lastIndex = 0;
-    let match = regex.exec(text);
-    while (match) {
-        nodes.push(text.slice(lastIndex, match.index));
-        nodes.push(<span key={match.index} className={`${SEARCH_HIGHLIGHT_CLASS} rounded-sm bg-yellow-200`}>{match[0]}</span>);
-        lastIndex = regex.lastIndex;
-        if (match[0] === '') regex.lastIndex++;
-        match = regex.exec(text);
-    }
-    if (lastIndex === 0) return text;
-    nodes.push(text.slice(lastIndex));
-    return nodes.map((node, index) => <Fragment key={index}>{node}</Fragment>);
-}
-
-/** 列ごとの見出し（class は旧 HTML のまま。国際・韓国テーブルの情報列は "information"） */
-const HEADER_COLUMNS: Array<{ column: RouteColumn; className: string; label: string }> = [
-    { column: 'routeId', className: 'route-id', label: '航路ID' },
-    { column: 'businessName', className: 'business-name', label: '事業者名' },
-    { column: 'routeName', className: 'route-name', label: '航路名' },
-    { column: 'info', className: 'info', label: '情報' },
-    { column: 'shipName', className: 'ship-name', label: '船名' },
-    { column: 'url', className: 'url', label: '時刻表' },
-];
-
-const COLUMN_LABELS = Object.fromEntries(HEADER_COLUMNS.map(({ column, label }) => [column, label])) as Record<RouteColumn, string>;
-
-interface CellModel {
-    column: RouteColumn;
-    text: string;
-    href?: string;
-    external?: boolean;
-}
-
-function toCells(row: RouteRow, visibleColumns: RouteColumn[]): CellModel[] {
-    return visibleColumns.map((column) => {
-        if (column === 'routeName') {
-            return {
-                column,
-                text: row.routeName || '-',
-                href: buildRouteDetailPath(row.routeId),
-            };
-        }
-        if (column === 'url') {
-            return row.url ? { column, text: 'リンク', href: row.url, external: true } : { column, text: '-' };
-        }
-        return { column, text: row[column] || '-' };
-    });
-}
-
-interface RowModel {
-    row: RouteRow;
-    cells: CellModel[];
-}
-
-interface TableModel {
-    selector: string;
-    visibleColumns: RouteColumn[];
-    rows: RowModel[];
-}
-
-function toTableModel({ selector, visibleColumns, rows }: RouteTableState): TableModel {
-    return { selector, visibleColumns, rows: rows.map((row) => ({ row, cells: toCells(row, visibleColumns) })) };
-}
-
-function matchesRow({ cells }: RowModel, query: string): boolean {
-    return cells.some((cell) => matchesRouteSearchText(cell.text, query));
-}
-
-/** 1行。検索語は一致した行にだけ渡す（一致しない行は 1 文字ごとに描き直さない） */
-const RouteTableRow = memo(function RouteTableRow({ model: { row, cells }, hidden, highlightQuery }: {
-    model: RowModel;
-    hidden: boolean;
-    highlightQuery: string;
-}) {
-    let className: string | undefined;
-    if (row.note === 'season') {
-        className = 'season-row';
-    } else if (row.note === 'suspend') {
-        className = 'suspend-row';
-    }
-
-    return (
-        <tr className={className} style={hidden ? { display: 'none' } : undefined}>
-            {cells.map((cell) => {
-                const content = highlightQuery && matchesRouteSearchText(cell.text, highlightQuery)
-                    ? highlightText(cell.text, highlightQuery)
-                    : cell.text;
-                // data-label はスマホのカード表示で項目名に、data-empty は「-」のセルを隠すのに使う（src/styles/tailwind.css）
-                const cellProps = {
-                    'data-label': COLUMN_LABELS[cell.column],
-                    'data-column': cell.column,
-                    'data-empty': !cell.href && cell.text === '-' ? 'true' : undefined,
-                };
-                if (cell.href) {
-                    return (
-                        <td key={cell.column} {...cellProps}>
-                            {cell.external
-                                ? <a href={cell.href} target="_blank" rel="noopener noreferrer">{content}</a>
-                                : <a href={cell.href}>{content}</a>}
-                        </td>
-                    );
-                }
-                return <td key={cell.column} {...cellProps}>{content}</td>;
-            })}
-        </tr>
-    );
-});
-
-function RouteTable({ tableClassName, infoClassName, table, query, matchedRows }: {
+interface PageConfig {
+    layer: RoutePageLayer;
+    trail: Array<{ label: string; href: string }>;
+    crumb: string;
+    title: string;
+    intro: string;
+    heading: string;
+    anchorId: string;
     tableClassName: string;
     infoClassName: string;
-    table: TableModel | undefined;
-    query: string;
-    matchedRows: ReadonlySet<RowModel>;
-}) {
-    return (
-        <table className={tableClassName}>
-            <thead>
-                <tr>
-                    {HEADER_COLUMNS.map(({ column, className, label }) => {
-                        const visible = !table || table.visibleColumns.includes(column);
-                        return (
-                            <th key={column} className={column === 'info' ? infoClassName : className} style={table ? { display: visible ? '' : 'none' } : undefined}>{label}</th>
-                        );
-                    })}
-                </tr>
-            </thead>
-            <tbody>
-                {table?.rows.map((model, index) => {
-                    const matched = matchedRows.has(model);
-                    return (
-                        <RouteTableRow
-                            key={`${model.row.routeId}-${index}`}
-                            model={model}
-                            hidden={Boolean(query) && !matched}
-                            highlightQuery={matched ? query : ''}
-                        />
-                    );
-                })}
-            </tbody>
-        </table>
-    );
 }
 
-const TABLES = [
-    { title: '国内航路', shortLabel: '国内', anchorId: 'domestic', tableClassName: 'sea-route-table', infoClassName: 'info' },
-    { title: '国際航路', shortLabel: '国際', anchorId: 'international', tableClassName: 'international-sea-route-table', infoClassName: 'information' },
-    { title: '韓国 国内航路', shortLabel: '韓国', anchorId: 'korea', tableClassName: 'sea-route-KR-table', infoClassName: 'information' },
-];
+const DETAIL_NOTE = '航路名を選ぶと、航路の詳細ページで地図・運航頻度・時刻表（運航事業者の公式サイト）へのリンクを確認できます。';
 
-const ROUTE_LIST_INTRO = '日本全国のフェリー・旅客船・高速船の航路を、事業者名・航路名・船名で一覧にしています。'
-    + '航路名を選ぶと、航路の詳細ページで地図・運航頻度・時刻表（運航事業者の公式サイト）へのリンクを確認できます。';
+const PAGES: Record<'domestic' | 'international', PageConfig> = {
+    domestic: {
+        layer: 'seaRoute',
+        trail: [],
+        crumb: '航路一覧',
+        title: 'フェリー・旅客船 航路一覧',
+        intro: `日本全国のフェリー・旅客船・高速船の航路を、事業者名・航路名・船名で一覧にしています。${DETAIL_NOTE}`,
+        heading: '国内航路',
+        anchorId: 'domestic',
+        tableClassName: 'sea-route-table',
+        infoClassName: 'info',
+    },
+    international: {
+        layer: 'seaRoute_international',
+        trail: [{ label: '航路一覧', href: '/routeList' }],
+        crumb: '国際航路',
+        title: '国際フェリー・旅客船 航路一覧',
+        intro: `国と国を結ぶフェリー・旅客船・高速船の航路を、事業者名・航路名・船名で一覧にしています。${DETAIL_NOTE}`,
+        heading: '国際航路',
+        anchorId: 'international',
+        tableClassName: 'international-sea-route-table',
+        infoClassName: 'information',
+    },
+};
 
-/** 「掲載航路数：国内航路 N件、…」。データが無い（開発サーバーで未取得など）ときは空 */
-function routeCountText(tables: RouteTableState[]): string {
-    const counts = TABLES.flatMap(({ title, tableClassName }) => {
-        const count = tables.find((table) => table.selector === `.${tableClassName} tbody`)?.rows.length ?? 0;
-        return count > 0 ? [`${title} ${count}件`] : [];
-    });
-    return counts.length > 0 ? `掲載航路数：${counts.join('、')}。` : '';
-}
-
-export function RouteListPage({ viewModel }: {
-    viewModel: Pick<RouteListViewModel, 'getState' | 'subscribe' | 'search' | 'reset'>;
-}) {
-    const state = useViewModelState(viewModel);
-    const [searchText, setSearchText] = useState('');
-    const composingRef = useRef(false);
-    const inputRef = useRef<HTMLInputElement>(null);
-
-    const tables = useMemo(() => state.tables.map(toTableModel), [state.tables]);
-    const matchedRows = useMemo(() => new Set(
-        state.query ? tables.flatMap((table) => table.rows.filter((model) => matchesRow(model, state.query))) : [],
-    ), [tables, state.query]);
-
-    const findTable = (tableClassName: string) => tables.find((table) => table.selector === `.${tableClassName} tbody`);
-    const visibleCount = matchedRows.size;
-    // ジャンプ用チップ：データのある表だけ。件数は検索に関係なく全行数
-    const jumpTargets = TABLES.flatMap(({ shortLabel, anchorId, tableClassName }) => {
-        const count = findTable(tableClassName)?.rows.length ?? 0;
-        return count > 0 ? [{ shortLabel, anchorId, count }] : [];
-    });
-    const searchMessage = state.query && visibleCount === 0 ? '見つかりませんでした。' : '';
-
+export function RouteListPage({ kind, viewModel }: { kind: 'domestic' | 'international'; viewModel: RouteListPageViewModel }) {
+    const { layer, trail, crumb, title, intro, heading, anchorId, tableClassName, infoClassName } = PAGES[kind];
     return (
-        <div className="route-list-page min-h-screen bg-white text-sm text-slate-800">
-            <SiteHeader rootHref="./" current="routeList" />
-            <div className="mx-auto max-w-300 px-3 pb-8">
-                <div className="pt-3"><Breadcrumbs trail={[]} current="航路一覧" /></div>
-                <h1 className={PAGE_TITLE_CLASS}>フェリー・旅客船 航路一覧</h1>
-                <p className="route-list-intro mb-3 max-w-3xl leading-relaxed text-slate-600">
-                    {ROUTE_LIST_INTRO}
-                    {routeCountText(state.tables)}
-                </p>
-                <div className="sbox sticky top-(--rl-header-h) z-20 flex h-(--rl-search-h) items-center gap-3 bg-white">
-                    <div className="sbox-inner w-full max-w-md">
-                        <form role="search" className="relative" onSubmit={(event) => event.preventDefault()}>
-                            <input
-                                type="search"
-                                id="searchbox"
-                                ref={inputRef}
-                                placeholder="検索キーワードを入力"
-                                className="w-full rounded-full border border-slate-300 bg-white py-2 pr-10 pl-4 text-base outline-none focus:border-(--rl-sea-deep) focus:ring-2 focus:ring-(--rl-sea) [&::-webkit-search-cancel-button]:appearance-none"
-                                value={searchText}
-                                onChange={(event) => {
-                                    const { value } = event.target;
-                                    setSearchText(value);
-                                    if (!composingRef.current) viewModel.search(value);
-                                }}
-                                onCompositionStart={() => { composingRef.current = true; }}
-                                onCompositionEnd={(event) => {
-                                    composingRef.current = false;
-                                    viewModel.search(event.currentTarget.value);
-                                }}
-                            />
-                            {searchText && (
-                                <button
-                                    type="button"
-                                    aria-label="検索語を消去"
-                                    className="absolute top-1/2 right-2 flex size-7 -translate-y-1/2 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-800"
-                                    onClick={() => {
-                                        setSearchText('');
-                                        viewModel.reset();
-                                        inputRef.current?.focus();
-                                    }}
-                                >✕</button>
-                            )}
-                        </form>
-                    </div>
-                    {state.query && visibleCount > 0 && <p aria-live="polite" className="shrink-0 text-slate-600">{visibleCount}件</p>}
-                    <p id="search-message" className="shrink-0 text-xs text-red-600">{searchMessage}</p>
-                </div>
-                {jumpTargets.length > 0 && (
-                    <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-2">
-                        <nav aria-label="航路の種類" className="route-jump flex flex-wrap gap-2">
-                            {jumpTargets.map(({ shortLabel, anchorId, count }) => (
-                                <a key={anchorId} href={`#${anchorId}`} className="rounded-full border border-(--rl-sea) bg-(--rl-sea-tint) px-3 py-1 text-(--rl-sea-ink) hover:bg-(--rl-sea)">{shortLabel} {count}件</a>
-                            ))}
-                        </nav>
-                        <p className="route-legend flex gap-3 text-xs text-slate-600">
-                            <span className="route-legend-item route-legend-season">季節運航</span>
-                            <span className="route-legend-item route-legend-suspend">運休</span>
-                        </p>
-                    </div>
-                )}
-                <div className="feedback-callout mb-4 w-fit max-w-full border-l-4 border-(--rl-sea-deep) bg-(--rl-sea-tint) px-3 py-2">
-                    <p className="leading-relaxed">
-                        データの追加・修正依頼や機能要望は{' '}
-                        <a href={CONTACT_FORM_URL} className="font-bold text-(--rl-sea-ink) hover:underline">お問い合わせフォーム</a>{' '}
-                        から送れます。
-                    </p>
-                </div>
-                {TABLES.map(({ title, anchorId, tableClassName, infoClassName }) => (
-                    <Fragment key={tableClassName}>
-                        <h2 id={anchorId} className={`sticky top-[calc(var(--rl-header-h)+var(--rl-search-h))] z-10 flex h-(--rl-h2-h) scroll-mt-[calc(var(--rl-header-h)+var(--rl-search-h))] items-center ${HEADING_BAND_CLASS}`}>{title}</h2>
-                        <RouteTable
-                            tableClassName={tableClassName}
-                            infoClassName={infoClassName}
-                            table={findTable(tableClassName)}
-                            query={state.query}
-                            matchedRows={matchedRows}
-                        />
-                    </Fragment>
-                ))}
-            </div>
-            <SiteFooter />
-        </div>
+        <RouteListFrame
+            viewModel={viewModel}
+            layer={layer}
+            trail={trail}
+            crumb={crumb}
+            title={title}
+            // データが無い（開発サーバーで未取得など）ときは件数を出さない
+            renderIntro={(rows) => `${intro}${rows.length > 0 ? `掲載航路数：${heading} ${rows.length}件。` : ''}`}
+        >
+            {({ rows, visibleColumns, search }) => (
+                <>
+                    <h2 id={anchorId} className={STICKY_HEADING_CLASS}>{heading}</h2>
+                    <RouteTable tableClassName={tableClassName} infoClassName={infoClassName} visibleColumns={visibleColumns} rows={rows} search={search} />
+                </>
+            )}
+        </RouteListFrame>
     );
 }

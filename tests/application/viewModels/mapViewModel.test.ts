@@ -29,6 +29,24 @@ describe('mapViewModel', () => {
         expect(viewModel.getState().enabledLayers).toEqual(['geojson_sea_route', 'tile_openseamap']);
     });
 
+    it('Cookie の前のレイヤー名を読み替え、重複はまとめる', () => {
+        const viewModel = createMapViewModel({
+            getCookieImpl: (name) => (name === 'currentLayer' ? 'geojson_KR_sea_route,geojson_overseas_sea_route,geojson_port' : null),
+        });
+        expect(viewModel.getState().enabledLayers).toEqual(['geojson_overseas_sea_route', 'geojson_port']);
+    });
+
+    it('地図の読み込み後、前のレイヤー名の Cookie を新しい名前で保存し直す', async () => {
+        const setCookieImpl = vi.fn();
+        const addOverLayer = vi.fn().mockResolvedValue(undefined);
+        const viewModel = createMapViewModel({
+            getCookieImpl: (name) => (name === 'currentLayer' ? 'geojson_KR_sea_route' : null), setCookieImpl, addOverLayer,
+        });
+        await viewModel.showInitialLayers();
+        expect(addOverLayer.mock.calls).toEqual([['geojson_overseas_sea_route']]);
+        expect(setCookieImpl).toHaveBeenCalledWith('currentLayer', 'geojson_overseas_sea_route', expect.any(Number));
+    });
+
     it('changeBaseMapは同じ値なら更新しない', () => {
         const updateBaseMap = vi.fn();
         const viewModel = createMapViewModel({

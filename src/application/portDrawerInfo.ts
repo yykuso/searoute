@@ -1,6 +1,7 @@
 /**
  * 港ドロワーに出す発着航路・行き先・港ページリンクを portData.geojson から組み立てる
  */
+import { normalizeRouteLayer } from '../domain/routePage';
 import { ROUTE_LAYER_CONFIGS } from '../config/routeLayers';
 import { buildPortPagePath } from '../domain/portPage';
 import type { PortCollection } from '../domain/seaRoute';
@@ -42,7 +43,7 @@ export function buildPortDrawerInfo(portId: string | undefined, data: PortCollec
     const routes: PortDrawerRoute[] = [];
     const destinationIds: string[] = [];
     for (const route of properties.routes ?? []) {
-        const sourceId = SOURCE_ID_BY_LAYER.get(route.layer);
+        const sourceId = SOURCE_ID_BY_LAYER.get(normalizeRouteLayer(route.layer));
         if (!sourceId) continue;
         routes.push({ routeId: String(route.routeId), sourceId, routeName: route.routeName || String(route.routeId) });
         for (const placeId of route.dests ?? []) {

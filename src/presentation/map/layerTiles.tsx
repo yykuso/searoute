@@ -31,12 +31,6 @@ const horizon = (sky: string, hill: string) => (
 
 // 国の形。主な岬・湾のおおよその位置から起こした略図（地図データは使っていない）
 const JAPAN = 'M11.8 45.4L13.2 43.7L16.7 40.1L21.2 39.8L24 38.9L25.4 39.9L26.3 38.2L28.3 35.7L28.3 33.7L30.1 32.7L29.1 35.1L30 35.5L32.7 33.9L34.8 31.2L37.1 27.9L37.7 25L36.8 24.1L37.7 22.5L38.5 19.7L39.8 20.9L40.3 18.5L41.9 18.9L41.7 21.7L43.5 25.2L42.3 30L40.5 30.4L40.5 34.8L39.4 37.1L40.2 39.1L38.7 41.2L37.3 42.1L37.3 39.6L35.4 40.8L34.4 43.1L34.1 41.4L32.6 43.1L29.1 43.1L28.6 41.7L28.9 44.3L26.9 45.6L25.6 47.2L23.7 44.9L24.6 43L20.5 43.5L16.2 44.2L14.3 45.4Z M38 19L38 17.3L37.1 15.4L38.8 13.5L38.7 12.1L41.5 12.6L42.3 9.9L42.4 4.8L43.2 4.4L47.4 8.5L50 9.8L52.9 8.6L52.5 11.5L54.2 12.1L50.2 13.4L47.4 15.4L47 17.1L42.3 14.7L40.4 15.8L38.8 15.1L38.7 16.2L41 17.6Z M15.2 47.4L16.9 45.7L17.7 44.9L20.7 44L22.4 44.6L22.7 45.9L21.1 47.9L19.3 47L17.7 49.7L16.2 48.5Z M11.8 45.8L14 46.5L13.8 47.9L14.8 48.1L14.2 50.4L13.3 52.7L12.6 54.7L11.3 55.9L10.9 54.1L9.8 55L9.8 52.4L10.8 50.2L8.6 50.2L7.9 47.8L10.3 46.5Z';
-const SOUTH_KOREA = 'M19.1 16.9L23.1 15.2L25.7 12.4L31.6 12.2L34 9.8L37.9 16.5L40.9 22.2L42 30.8L41.2 35.3L38.9 38.6L35.6 41.1L31.3 41.7L27.7 43.9L23.1 45.2L19.4 44.3L21.1 36.6L22.7 31.2L19.3 25.1L23.4 23L22.4 19.3Z';
-const NORTH_OF_KOREA = 'M19.1 16.9L11.9 17.3L10.5 14L13.2 9.1L12.5 1.7L5.2 -3.2L5.2 -9.8L44.9 -9.8L38.2 -6.5L29 0.1L28.4 4.2L34 9.8L31.6 12.2L25.7 12.4L23.1 15.2Z';
-
-/** アジアとオーストラリア（中心 30,30・半径 23 の地球儀） */
-const GLOBE_LAND = 'M10 22.4L11.3 23.4L12.4 24.4L13 27.2L13.3 31.5L14.5 29.4L17.1 27.1L18.7 27L19.3 29.6L20.1 32.1L21.8 35.5L22.2 32.8L24.2 31.8L23.3 28.9L24.8 28.2L27.4 27.5L28.9 25.2L28.7 22.9L28.1 21.4L29.4 21L30.7 22.9L31.6 22.5L31.2 21L33.2 19.5L34.1 17.3L33.3 16L33.7 14.4L36.1 14.1L37.7 16.1L37.7 14.4L38.2 12L36.5 10.6L31.9 10.9L28.3 10L24.2 10.3L18.9 11.9Z M32 24L32.7 23.2L33.9 22.4L34.9 20.8L34.8 19L36 19.6L35.3 21.5L35.2 22.7L33.6 23.2L32.4 24.4Z M26.3 44.4L29.2 43.2L32.4 41.1L34.6 41.7L36.4 42.6L37 40.5L38.1 43.1L40 44.9L38.1 48.1L36.2 48.5L34.6 47.7L32 47.3L27.4 48.1Z M24 36.1L27.2 34.3L27.6 36.3L26.4 38.2L24.4 37.7Z M18.9 33.9L22.1 37.1L22.6 38.6L21 37.3Z M32.8 37.1L36.7 37.6L39.9 39.8L36.6 39.8L35.1 38.8Z M28.5 29.6L29.2 30L30.8 33.6L29.2 33.2Z';
-
 /** 24×24 の枠に描いた上向きの飛行機 */
 const PLANE = 'M12 3.2C12.9 3.2 13.4 4.4 13.4 5.8V9.4L20.4 13.8V15.8L13.4 13.6V17.4L15.6 19.1V20.6L12 19.6L8.4 20.6V19.1L10.6 17.4V13.6L3.6 15.8V13.8L10.6 9.4V5.8C10.6 4.4 11.1 3.2 12 3.2Z';
 
@@ -55,6 +49,14 @@ const voyage = (d: string, ...ports: [number, number][]) => (
         {ports.map(([cx, cy]) => (
             <g key={cx}><circle cx={cx} cy={cy} r="4.2" fill={WHITE} /><circle cx={cx} cy={cy} r="2.3" fill={RED} /></g>
         ))}
+    </>
+);
+
+/** 陸地に立てた国旗（国の数を表す。実在の国旗には似せない） */
+const flag = (x: number, y: number, color: string) => (
+    <>
+        <path d={`M${x} ${y}V${y - 21}`} stroke={NAVY} strokeWidth="2.4" strokeLinecap="round" />
+        <path d={`M${x} ${y - 21}C${x + 5} ${y - 24} ${x + 9} ${y - 18} ${x + 14} ${y - 21}V${y - 11}C${x + 9} ${y - 8} ${x + 5} ${y - 14} ${x} ${y - 11}Z`} fill={color} />
     </>
 );
 
@@ -104,7 +106,7 @@ const stop = (cx: number, cy: number, color: string) => <circle cx={cx} cy={cy} 
 const LAYER_TILES: Record<string, LayerTile> = {
     // --- 航路・港 ---
     geojson_sea_route: {
-        label: '国内航路',
+        label: '日本国内',
         art: (
             <>
                 {fill('#4aa5dc')}
@@ -113,32 +115,29 @@ const LAYER_TILES: Record<string, LayerTile> = {
             </>
         ),
     },
-    geojson_international_sea_route: {
-        label: '国際航路',
-        // 日本から海外へ向かう航路と地球
-        art: (
-            <>
-                {fill('#173f66')}
-                <g transform="translate(-4.8 -4.8) scale(1.16)">
-                <circle cx="30" cy="30" r="26.5" fill="#2c6b9e" />
-                <circle cx="30" cy="30" r="23" fill="#4aa5dc" />
-                <path d={GLOBE_LAND} fill="#a9d9a4" stroke="#a9d9a4" strokeWidth=".8" strokeLinejoin="round" />
-                <path d="M45 12.6A23 23 0 1 1 12.6 45A25 25 0 0 0 45 12.6Z" fill="#0f3554" opacity=".22" />
-                {voyage('M34.9 22.7C40.9 34.7 34.1 47.9 22.1 35.9', [34.9, 22.7], [22.1, 35.9])}
-                </g>
-            </>
-        ),
-    },
-    geojson_KR_sea_route: {
-        label: '韓国の航路',
+    geojson_overseas_sea_route: {
+        label: '海外国内',
+        // 1つの国の中の航路：旗が1本の、同じ色の島どうしを結ぶ
         art: (
             <>
                 {fill('#4aa5dc')}
-                <path d={NORTH_OF_KOREA} fill="#8cc5e6" stroke="#8cc5e6" strokeWidth="1.6" strokeLinejoin="round" />
-                {landmass(SOUTH_KOREA, '#f6f1dc', '#2c7fb5')}
-                {/* 済州島 */}
-                <ellipse cx="20.5" cy="52.5" rx="6" ry="3" fill="#f6f1dc" />
-                {voyage('M38.5 39C44 47 37 53 25 52', [38.5, 39], [25, 52])}
+                {landmass('M5 32C3 23 12 18 21 19S37 21 37 30S28 43 19 43S7 40 5 32Z M40 46C41 39 49 36 54 40S57 53 50 54S39 52 40 46Z', '#f6f1dc', '#2c7fb5')}
+                {flag(14, 30, RED)}
+                {voyage('M29 35C28 48 35 53 47 46', [29, 35], [47, 46])}
+            </>
+        ),
+    },
+    geojson_international_sea_route: {
+        label: '国際航路',
+        // 国と国を結ぶ航路：旗も陸の色も違う2つの国の間を結ぶ
+        art: (
+            <>
+                {fill('#2c6b9e')}
+                {landmass('M-4 24C6 21 18 25 19 33S14 46 7 50S-2 54 -4 54Z', '#a9d9a4', '#1c4c74')}
+                {landmass('M64 20C54 20 42 25 41 33S46 46 53 50S62 54 64 54Z', '#f6f1dc', '#1c4c74')}
+                {flag(5, 31, RED)}
+                {flag(43, 31, '#ffd257')}
+                {voyage('M14 38C20 53 40 53 46 38', [14, 38], [46, 38])}
             </>
         ),
     },
@@ -154,6 +153,22 @@ const LAYER_TILES: Record<string, LayerTile> = {
                 <path d="M10 39C15 35 20 35 25 38S36 42 41 38S47 37 49 38V45A5 5 0 0 1 44 50H15A5 5 0 0 1 10 45Z" fill="#3a9ad4" />
                 <path d="M15 11H44A5 5 0 0 1 49 16V23H10V16A5 5 0 0 1 15 11Z" fill={RED} />
                 <path d="M19 7V16M40 7V16" stroke="#7a2f25" strokeWidth="4" strokeLinecap="round" />
+            </>
+        ),
+    },
+    geojson_cruise: {
+        label: '観光周遊船',
+        // 出た港に戻る遊覧船：港は1つだけで、航路がぐるっと回って戻る
+        art: (
+            <>
+                {fill('#5fb4e3')}
+                {landmass('M-4 53C8 48 18 51 30 50S52 48 64 53V64H-4Z', '#f6f1dc', '#2c7fb5')}
+                {voyage('M30 50C12 50 6 39 6 28S15 7 30 7S54 17 54 28S48 50 30 50', [30, 50])}
+                <path d="M22 22V32M30 22V32M38 22V32" stroke="#8a5a3c" strokeWidth="2.2" />
+                <path d="M15 16H45L42 23H18Z" fill={WHITE} />
+                <path d="M15 16H21L22.5 23H18Z M27 16H33L32.5 23H27.5Z M39 16H45L42 23H37.5Z" fill={RED} />
+                <path d="M13 30H47C46 37 42 40 38 40H22C18 40 14 37 13 30Z" fill={WHITE} />
+                <path d="M13.8 34H46.2C44.8 38 42 40 38 40H22C18 40 15.2 38 13.8 34Z" fill={RED} />
             </>
         ),
     },
@@ -173,23 +188,6 @@ const LAYER_TILES: Record<string, LayerTile> = {
                 <rect x="26" y="18" width="16" height="3.6" rx="1" fill={NAVY} />
                 <path d="M15 44H62V54H11Z" fill="#8fa0ae" />
                 <path d="M15 44H62V47.5H13.8Z" fill="#c3ced7" />
-                {waves}
-            </>
-        ),
-    },
-    geojson_cruise: {
-        label: '観光周遊船',
-        // 夕暮れの遊覧船
-        art: (
-            <>
-                {horizon('#ffe1b5', '#e7a877')}
-                <circle cx="46" cy="14" r="6.5" fill="#fff4d4" />
-                <path d="M17 24V38M30 24V38M43 24V38" stroke="#8a5a3c" strokeWidth="2.4" />
-                <circle cx="23.5" cy="32" r="3.2" fill={NAVY} /><circle cx="36.5" cy="32" r="3.2" fill={NAVY} />
-                <path d="M9 18H51L47 26H13Z" fill={WHITE} />
-                <path d="M9 18H17L18.5 26H13Z M25 18H33.5L33 26H26Z M42 18H51L47 26H40Z" fill={RED} />
-                <path d="M5 36H55C54 45 49 50 43 50H18C11 50 6 45 5 36Z" fill={WHITE} />
-                <path d="M6 40.5H54C52 46 48 50 43 50H18C12 50 8 46 6 40.5Z" fill={RED} />
                 {waves}
             </>
         ),

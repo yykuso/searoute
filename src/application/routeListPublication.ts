@@ -9,7 +9,7 @@ import type { RouteTableState } from './viewModels/routeListViewModel';
 export const ROUTE_TABLE_LABELS: Record<string, string> = {
     geojson_sea_route: '国内航路',
     geojson_international_sea_route: '国際航路',
-    geojson_KR_sea_route: '韓国国内航路',
+    geojson_overseas_sea_route: '海外の国内航路',
 };
 
 /** 公開用の絶対 URL（航路詳細ページ /route/<routeId>/） */

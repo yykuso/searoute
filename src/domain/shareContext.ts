@@ -1,3 +1,5 @@
+import { normalizeRouteSourceId } from './routePage';
+
 export interface RouteShareContext {
     type: 'route';
     routeId: string | number;
@@ -50,7 +52,7 @@ const SHARE_CONTEXT_CONFIG: ShareContextConfigMap = {
                 return null;
             }
 
-            const parsed: Omit<RouteShareContext, 'type'> = { routeId, sourceId };
+            const parsed: Omit<RouteShareContext, 'type'> = { routeId, sourceId: normalizeRouteSourceId(sourceId) };
             if (!isNaN(lat) && !isNaN(lng)) {
                 parsed.lat = lat;
                 parsed.lng = lng;

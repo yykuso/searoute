@@ -24,7 +24,7 @@ function jsonLdScript(data: unknown): string {
     return `<script type="application/ld+json">${json}</script>`;
 }
 
-function breadcrumbJsonLd(items: Array<{ name: string; item: string }>): string {
+export function breadcrumbJsonLd(items: Array<{ name: string; item: string }>): string {
     return jsonLdScript({
         '@context': 'https://schema.org',
         '@type': 'BreadcrumbList',
@@ -32,7 +32,7 @@ function breadcrumbJsonLd(items: Array<{ name: string; item: string }>): string 
     });
 }
 
-function metaTags({ title, description, url, type }: { title: string; description: string; url: string; type: 'website' | 'article' }): string[] {
+export function metaTags({ title, description, url, type }: { title: string; description: string; url: string; type: 'website' | 'article' }): string[] {
     const safeTitle = escapeHtml(title);
     const safeDescription = escapeHtml(description);
     const safeUrl = escapeHtml(url);
