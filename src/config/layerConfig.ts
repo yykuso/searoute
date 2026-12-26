@@ -39,9 +39,9 @@ export const LAYERS_CONFIG: LayersConfig = {
             id: mapStyle.GSI_PALE_MAP,
             name: '地理院 淡色'
         },
-        '地理院 白地図': {
-            id: mapStyle.GSI_BLANK_MAP,
-            name: '地理院 白地図'
+        '白地図': {
+            id: mapStyle.BLANK_MAP,
+            name: '白地図'
         },
         'OpenTopoMap': {
             id: mapStyle.OTM_MAP,

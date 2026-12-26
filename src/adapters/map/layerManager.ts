@@ -155,8 +155,8 @@ const MAP_STYLE_CONFIG: Record<number, { url: string; rasterLayerId: string | nu
         url: "https://gsi-cyberjapan.github.io/gsivectortile-mapbox-gl-js/pale.json",
         rasterLayerId: null
     },
-    [mapStyle["GSI_BLANK_MAP"]]: {
-        url: "https://gsi-cyberjapan.github.io/gsivectortile-mapbox-gl-js/blank.json",
+    [mapStyle["BLANK_MAP"]]: {
+        url: "./style/blank-style.json",
         rasterLayerId: null
     },
     [mapStyle["OSM_CUSTOM_MAP"]]: {

@@ -237,9 +237,9 @@ const LAYER_TILES: Record<string, LayerTile> = {
         label: '地理院 淡色',
         art: baseMap({ sea: '#dfe7f8', shallow: '#e9effb', land: WHITE, green: '#eef3ea', road: '#ffe9b8', casing: '#d6d6d6', minor: '#dcdfe4', outline: '#b3c0e2' }),
     },
-    '地理院 白地図': {
+    '白地図': {
         label: '白地図',
-        art: baseMap({ sea: '#e4e7eb', shallow: '#e4e7eb', land: WHITE, outline: '#8a94a3' }),
+        art: baseMap({ sea: '#d3e3ee', shallow: '#d3e3ee', land: '#fafaf7', outline: '#9fb3c1' }),
     },
     OpenTopoMap: {
         label: '地形図',
