@@ -1,7 +1,7 @@
 {
   "$schema": "../../node_modules/wrangler/config-schema.json",
   // サイト本体の静的配信と、お問い合わせの受付（/api/contact だけコードを動かす）
-  "name": "searoute-site",
+  "name": "searoute",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-24",
   "workers_dev": true,
