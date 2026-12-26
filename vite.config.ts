@@ -11,7 +11,7 @@ import type { RoutePageRecord } from './src/domain/routePage';
 
 const root = fileURLToPath(new URL('.', import.meta.url));
 
-// Cloudflare Pages のコミットSHA（先頭7桁）。ローカルでは 'local'
+// コミットSHA（先頭7桁。.cloudflare/build.sh が渡す）。ローカルでは 'local'
 const BUILD_NUMBER = (process.env.VITE_BUILD_NUMBER || 'local').slice(0, 7);
 const APP_ROOT = '<div id="app"></div>';
 /** 各ページの雛形 HTML を置くフォルダー（ルートを散らかさないため）。ビルド成果物は dist 直下へ書き出す（flattenPagesOutput） */
