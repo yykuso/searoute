@@ -4,7 +4,7 @@
 
 ![システム構成図](diagrams/system-overview.drawio.svg)
 
-- サイトは静的ファイルだけで、Cloudflare Pages から配信する。全ページをビルド時に静的生成する。
+- サイトは静的ファイルだけで、Cloudflare Workers（Static Assets）から配信する。全ページをビルド時に静的生成する。
 - 航路・港データは別リポジトリ [searoute-pmtiles](https://github.com/yykuso/searoute-pmtiles) で管理し、R2 から配信する。
 - 動的な処理はお問い合わせの受付（Worker）だけ。
 - Turnstile のスクリプトは、`/contact` を開いたときだけブラウザが読み込む。
