@@ -5,7 +5,7 @@
 | 対象 | きっかけ | 反映先 |
 |---|---|---|
 | サイトとお問い合わせの受付（Worker） | `main` への push | https://searoute.info/ |
-| 同上 | `develop` への push | プレビュー https://develop.searoute.info/ （Cloudflare Access で保護） |
+| 同上 | `main` 以外への push | プレビュー `<ブランチ名>-searoute-site.yykuso.workers.dev`（Cloudflare Access で保護） |
 | 航路データ（R2） | searoute-pmtiles の `main` への push | https://pmtiles.searoute.info/ と、サイトの再ビルド |
 
 `main` へのマージには PR と、CI（[ci.yml](../.github/workflows/ci.yml)）の `check` の成功が必要です。
@@ -27,13 +27,10 @@ Workers Builds で `.cloudflare/build.sh` が次の順に実行し、`deploy/` �
 | 項目 | 値 |
 |---|---|
 | 本番ブランチ | `main` |
-| ビルドコマンド（本番） | `bash .cloudflare/build.sh` |
-| デプロイコマンド（本番） | `npx wrangler deploy -c workers/site/wrangler.jsonc` |
-| ビルドコマンド（プレビュー） | `[ "$WORKERS_CI_BRANCH" != develop ] \|\| bash .cloudflare/build.sh` |
-| プレビューコマンド | `[ "$WORKERS_CI_BRANCH" != develop ] \|\| npx wrangler preview -c workers/site/wrangler.jsonc` |
+| ビルドコマンド | `bash .cloudflare/build.sh` |
+| デプロイコマンド | `npx wrangler deploy -c workers/site/wrangler.jsonc` |
+| プレビューコマンド | `npx wrangler preview -c workers/site/wrangler.jsonc` |
 | Deploy Hook | `searoute-pmtiles`（`main` をビルドする） |
-
-Workers Builds にはブランチを名前で絞る設定がないので、プレビュー用のコマンドで `develop` 以外を何もせずに終わらせます。ほかのブランチでもビルドは起動しますが、すぐに成功で終わり、プレビューは作られません。
 
 ### ドメイン
 
