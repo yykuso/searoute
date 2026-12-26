@@ -46,11 +46,11 @@ npm run test:e2e   # E2E テスト（ビルドしてから実行）
 
 ### お問い合わせフォームを動かす
 
-1. `workers/contact/.dev.vars.example` を `.dev.vars` にコピーする
+1. `workers/site/.dev.vars.example` を `.dev.vars` にコピーする
 2. `npm run dev` と `npm run dev:contact` を起動する
 3. http://127.0.0.1:5173/contact を開く（`localhost` では送信できません）
 
-メールは送られず、内容が `workers/contact/.wrangler/` に保存されます。
+メールは送られず、内容が `workers/site/.wrangler/` に保存されます。
 
 ## フォルダー構成
 
@@ -59,7 +59,7 @@ searoute/
 ├── pages/            # 各ページの HTML の雛形（head のメタ情報を含む）
 ├── public/           # そのまま配信するファイル（画像・地図スタイル・Service Worker など）
 ├── src/              # アプリ本体（層の説明は docs/architecture.md）
-├── workers/contact/  # お問い合わせの受付（Cloudflare Workers）
+├── workers/site/     # Cloudflare Workers の設定と、お問い合わせの受付
 ├── tests/            # Vitest / Playwright
 ├── sprite-src/       # 地図アイコンの元の SVG（配信しない）
 ├── docs/             # ドキュメント

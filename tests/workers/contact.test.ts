@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { handleContact, type Env } from '../../workers/contact/src/index';
+import { handleContact, type Env } from '../../workers/site/src/index';
 
 const body = { category: 'data', message: '本文です', email: 'user@example.com', pageUrl: 'https://searoute.info/port/', website: '', token: 'token' };
 
